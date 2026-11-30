@@ -157,6 +157,11 @@ These identify the supplied archive; they do not independently authenticate its 
 Supply the unmodified 1024 MB raw BIN at `out/loader/linux-1024mb.bin`, with a
 64-character SHA-256 in the adjacent `.sha256` file. Alternatively, set
 `PS4_LOADER_BIN` and `PS4_LOADER_SHA256` explicitly when invoking make-pkg.sh.
+For the supplied reference ELF converted with the upstream Makefile's objcopy rule,
+use `bash scripts/stage-loader.sh /path/to/chromeos-ps4-v1.01-loader.zip`.
+This verifies the specific candidate BIN and installs it in the expected staging directory.
+The converted binary has not been reproduced from source or tested on a console;
+it is supplied separately rather than redistributed in this repository.
 The installer filename and boot paths remain unchanged. Retain the previously
 verified v25.2 artifact for rollback.
 
