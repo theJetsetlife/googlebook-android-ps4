@@ -49,6 +49,37 @@ does not demonstrate USB, HDMI or PID 1 success.
 
 ### Source/configuration preflight
 
+The hardware fragment is derived from the supplied, resolved working
+Strawberry 7.3.3 config, not the generic ACK defconfig. It selects 93
+hardware and diagnostic settings; the only value intentionally different
+from that reference is the built-in diagnostic command line (no ChromeOS
+arguments, no override of the loader command line). Firmware paths/list,
+module policy, tracing, preemption, LTO and Android-specific settings outside
+the fragment remain from the ACK base. The full Android profile is deferred
+until the hardware gate passes. The PS4_CCP, PS4_TRNG and PS4_DMI_SPOOF
+source implementations are not restored by configuration.
+
+From the experimental repo checkout, create an independent candidate using
+the actual current ACK .config and the native Kconfig resolver:
+
+```bash
+repo=$PWD
+cd "$HOME/android-kernel-ps4"
+review=$(mktemp -d "$HOME/ps4-ack-config.XXXXXXXX")
+bash scripts/kconfig/merge_config.sh -m -O "$review" .config \
+  "$repo/googlebook/ps4-ack-hardware.cfg"
+make LLVM=1 ARCH=x86_64 KCONFIG_CONFIG="$review/.config" olddefconfig
+python3 "$repo/googlebook/check-ack-hardware.py" "$review/.config"
+diff -u .config "$review/.config" || true
+```
+
+Only after the checker passes, back up the active .config and adopt the
+candidate. This is not a kernel source change. The fragment merged
+successfully against the supplied ACK snapshot; final native Kconfig
+resolution and hardware testing remain outstanding. The Android fragment
+can be merged later and checked with `--android`.
+
+
 From the experimental repository checkout, with the existing patched ACK
 tree intact:
 
