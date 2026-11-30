@@ -6,7 +6,9 @@ import difflib
 
 p = argparse.ArgumentParser()
 p.add_argument("tree", type=Path)
-p.add_argument("--apply", action="store_true")
+mode = p.add_mutually_exclusive_group()
+mode.add_argument("--apply", action="store_true")
+mode.add_argument("--check", action="store_true", help="Fail if the source still needs synchronization")
 args = p.parse_args()
 root = args.tree.resolve()
 header = (root / "arch/x86/include/asm/ps4.h").read_text()
@@ -133,4 +135,6 @@ for path, (old, new) in changes.items():
               fromfile="a/"+path, tofile="b/"+path)), end="")
         if args.apply:
             (root / path).write_text(new)
-print("Applied source synchronization." if args.apply else "Preview only; rerun with --apply.")
+if args.check and any(old != new for old, new in changes.values()):
+    raise SystemExit("PS4 IRQ/IOMMU dependency chain incomplete; review the diff before --apply")
+print("Source synchronization verified." if args.check else "Applied source synchronization." if args.apply else "Preview only; rerun with --apply.")
