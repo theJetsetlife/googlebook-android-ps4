@@ -1,12 +1,12 @@
 # ChromeOS for PS4
 [DOWNLOAD](https://github.com/theJetsetlife/chromeos-ps4/releases)
 
-> **Experimental v1.02 target: openFyde r144 (AMD Graphics)**, not ChromeOS Flex.
+> **Experimental v1.02 target: openFyde r150 r4 (AMD Graphics, fyDroid + Notialis)**, not ChromeOS Flex.
 > The historical release information below remains the v1.00/v1.01 baseline.
 > The experimental dependency and boot work is tracked in [docs/UPDATE-QUEUE.md](docs/UPDATE-QUEUE.md).
 > Mesa 26.3.1 is a source-build candidate, not a validated graphics port.
 > An extracted openFyde AMD ROOT-A is required for its layer ABI checks.
-> Fetch the pinned official image with `bash scripts/fetch-openfyde.sh` on the build host.
+> Import the published AMD r150 r4 archive with `bash scripts/fetch-openfyde.sh /path/to/amd64-openfyde_apu-r150-fydroid-notialis-r4.img.xz` on the build host. The direct download URL has not been independently verified.
 
 
 
