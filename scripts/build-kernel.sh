@@ -5,8 +5,16 @@
 set -euo pipefail
 VARIANT=${VARIANT:-release}
 case "$VARIANT" in release|debug) ;; *) echo "VARIANT must be release or debug" >&2; exit 1 ;; esac
-SRC=${SRC:-$HOME/linux}
-O=${O:-/mnt/build/brunch-ps4/kbuild-$VARIANT}
+B=${BUILD_ROOT:-$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)}
+if [ -z "${SRC:-}" ]; then
+  if [ -f "$B/linux-v7.3.4/Makefile" ]; then SRC="$B/linux-v7.3.4"; else SRC="$HOME/linux"; fi
+fi
+O=${O:-$B/kbuild-$VARIANT}
+expected_version=${KERNEL_VERSION:-7.3.4}
+[ -f "$SRC/Makefile" ] || { echo "Kernel source not found: $SRC" >&2; exit 1; }
+actual_version=$(awk '$1=="VERSION" {v=$3} $1=="PATCHLEVEL" {p=$3} $1=="SUBLEVEL" {s=$3} END {print v "." p "." s}' "$SRC/Makefile")
+[ "$actual_version" = "$expected_version" ] || { echo "Expected kernel $expected_version, found $actual_version in $SRC" >&2; exit 1; }
+SRC=$(cd "$SRC" && pwd -P)
 HERE=$(cd "$(dirname "$0")" && pwd)
 export KCFLAGS="-march=btver2 -mtune=btver2 -Os"
 export KAFLAGS="-march=btver2 -mtune=btver2"
@@ -32,6 +40,9 @@ while read -r blob; do
   [ -f "$SRC/extra_firmware/$blob" ] || { echo "missing firmware $SRC/extra_firmware/$blob" >&2; exit 1; }
   case " $fw " in *" $blob "*) ;; *) fw="${fw:+$fw }$blob" ;; esac
 done < <(sed -n '/^REQUIRED_PS4_AMDGPU_FW=(/,/^)/p' "$SRC/build.sh" | grep -o 'amdgpu/[^"]*\.bin')
+for blob in $fw; do
+  [ -f "$SRC/extra_firmware/$blob" ] || { echo "missing built-in firmware $blob" >&2; exit 1; }
+done
 cfg --set-str CONFIG_EXTRA_FIRMWARE "$fw"
 apply "$SRC/configs/lto-thin.cfg"
 cfg --disable CONFIG_LOCALVERSION_AUTO
