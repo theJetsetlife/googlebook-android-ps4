@@ -1,6 +1,8 @@
 # ChromeOS for PS4
 [DOWNLOAD](https://github.com/theJetsetlife/chromeos-ps4/releases)
 
+> **New experimental target: Googlebook OS / GBRUNCH (native Android).** See [Googlebook PS4 source integration](googlebook/README.md). Source acquisition, PS4 kernel audit and a gated ACK build entry point are implemented; no bootable Googlebook PKG is available. Existing openFyde research remains separate.
+
 > **Experimental v1.02 target: openFyde r150 r4 (AMD Graphics, fyDroid + Notialis)**, not ChromeOS Flex.
 > The historical release information below remains the v1.00/v1.01 baseline.
 > The experimental dependency and boot work is tracked in [docs/UPDATE-QUEUE.md](docs/UPDATE-QUEUE.md).

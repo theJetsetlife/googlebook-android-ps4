@@ -1,0 +1,57 @@
+diff --git a/drivers/ps4/sb-aeolia.c b/drivers/ps4/sb-aeolia.c
+--- a/drivers/ps4/sb-aeolia.c
++++ b/drivers/ps4/sb-aeolia.c
+@@ -375,10 +375,8 @@
+ 	unsigned int sc_devfn;
+ 	struct pci_dev *sc_dev;
+ 	struct ps4sb_dev *sc;
+-	struct device *bare_dev;
+-	struct msi_desc *desc;
++	struct msi_desc desc = {};
+ 	struct irq_alloc_info info;
+-	unsigned int desc_first;
+ 
+ 	sc_devfn = (dev->devfn & ~7) | AEOLIA_FUNC_ID_PCIE;
+ 	sc_dev = pci_get_slot(dev->bus, sc_devfn);
+@@ -400,7 +398,6 @@
+ 	/* IRQs "come from" function 4 as far as the IOMMU/system see */
+ 	//info.msi_dev = sc->pdev;
+ 	info.devid = pci_dev_id(sc->pdev);
+-	bare_dev = &sc->pdev->dev;
+ 
+ 	/* Our hwirq number is function << 8 plus subfunction.
+ 	 * Subfunction is usually 0 and implicitly increments per hwirq,
+@@ -414,14 +411,13 @@
+ 	}
+ #endif
+ 
+-	desc = msi_alloc_desc(bare_dev, nvec, NULL);
+-	if (!desc) {
+-		ret = -ENOMEM;
+-		goto fail;
+-	}
+-	desc_first = desc->msi_index;
+-
+-	info.desc = desc;
++	/* The x86 parent domain uses this descriptor only during allocation
++	 * to identify the MSI requester (southbridge function 4). Aeolia
++	 * manages its IRQs directly, without inserting PCI MSI descriptors.
++	 */
++	desc.dev = &sc->pdev->dev;
++	desc.nvec_used = nvec;
++	info.desc = &desc;
+ 	info.data = sc;
+ 
+ 	dev_dbg(&dev->dev, "aeolia_assign_irqs(%d) (%ld)\n", nvec, info.hwirq);
+@@ -430,11 +426,7 @@
+ 	if (ret >= 0) {
+ 		dev_dbg(&dev->dev, "irq_domain_alloc_irqs = %x\n", ret);
+ 		dev->irq = ret;
+-		desc->irq = ret;
+ 		ret = nvec;
+-	} else {
+-		msi_free_msi_descs_range(bare_dev, desc_first,
+-					 desc_first + nvec - 1);
+ 	}
+ 
+ fail:

@@ -1,0 +1,118 @@
+diff --git a/drivers/iommu/amd/init.c b/drivers/iommu/amd/init.c
+--- a/drivers/iommu/amd/init.c
++++ b/drivers/iommu/amd/init.c
+@@ -21,6 +21,7 @@
+ #include <linux/kmemleak.h>
+ #include <linux/cc_platform.h>
+ #include <linux/iopoll.h>
++#include <asm/ps4.h>
+ #include <asm/pci-direct.h>
+ #include <asm/iommu.h>
+ #include <asm/apic.h>
+@@ -1959,10 +1960,15 @@
+ 
+ 	init_translation_status(iommu);
+ 	if (translation_pre_enabled(iommu) && !is_kdump_kernel()) {
+-		iommu_disable(iommu);
+-		clear_translation_pre_enabled(iommu);
+-		pr_warn("Translation was enabled for IOMMU:%d but we are not in kdump mode\n",
+-			iommu->index);
++		if (ps4_is_baikal()) {
++			pr_info("PS4 Baikal: IOMMU:%d pre-enabled, preserving state\n",
++				iommu->index);
++		} else {
++			iommu_disable(iommu);
++			clear_translation_pre_enabled(iommu);
++			pr_warn("Translation was enabled for IOMMU:%d but we are not in kdump mode\n",
++				iommu->index);
++		}
+ 	}
+ 	if (amd_iommu_pre_enabled)
+ 		amd_iommu_pre_enabled = translation_pre_enabled(iommu);
+@@ -3257,10 +3263,13 @@
+ 	}
+ 
+ 	/* Disable any previously enabled IOMMUs */
+-	if (!is_kdump_kernel() || amd_iommu_disabled)
++	if (amd_iommu_pre_enabled && ps4_is_baikal())
++		pr_info("PS4 Baikal: preserving pre-enabled IOMMU\n");
++	else if (!is_kdump_kernel() || amd_iommu_disabled)
+ 		disable_iommus();
+ 
+-	if (amd_iommu_irq_remap)
++	/* PS4 southbridge MSI delivery does not use a PC IOAPIC. */
++	if (amd_iommu_irq_remap && ps4sb_status() < 0)
+ 		amd_iommu_irq_remap = check_ioapic_information();
+ 
+ 	if (amd_iommu_irq_remap) {
+@@ -3597,6 +3606,10 @@
+ {
+ 	int ret;
+ 
++	/* Match the reference Baikal boot path; leave firmware state intact. */
++	if (ps4_is_baikal())
++		goto disable_snp;
++
+ 	if (no_iommu || (iommu_detected && !gart_iommu_aperture))
+ 		goto disable_snp;
+ 
+diff --git a/drivers/iommu/amd/iommu.c b/drivers/iommu/amd/iommu.c
+--- a/drivers/iommu/amd/iommu.c
++++ b/drivers/iommu/amd/iommu.c
+@@ -32,6 +32,7 @@
+ #include <linux/percpu.h>
+ #include <linux/io-pgtable.h>
+ #include <linux/cc_platform.h>
++#include <asm/ps4.h>
+ #include <asm/irq_remapping.h>
+ #include <asm/io_apic.h>
+ #include <asm/apic.h>
+@@ -3004,6 +3005,18 @@
+ 	spin_unlock_irqrestore(&dom->lock, flags);
+ }
+ 
++static bool amd_iommu_ps4_baikal_sony_device(struct device *dev)
++{
++	struct pci_dev *pdev;
++
++	if (!ps4_is_baikal() || !dev_is_pci(dev))
++		return false;
++	pdev = to_pci_dev(dev);
++	return pdev->vendor == PCI_VENDOR_ID_SONY &&
++	       pdev->device >= PCI_DEVICE_ID_SONY_BAIKAL_ACPI &&
++	       pdev->device <= PCI_DEVICE_ID_SONY_BAIKAL_XHCI;
++}
++
+ static int amd_iommu_def_domain_type(struct device *dev)
+ {
+ 	struct iommu_dev_data *dev_data;
+@@ -3015,6 +3028,13 @@
+ 	/* Always use DMA domain for untrusted device */
+ 	if (dev_is_pci(dev) && to_pci_dev(dev)->untrusted)
+ 		return IOMMU_DOMAIN_DMA;
++
++	/* Preserve the Strawberry PS4 DMA-addressing policy. */
++	if (ps4sb_status() >= 0 && !ps4_is_baikal())
++		return IOMMU_DOMAIN_IDENTITY;
++	if (amd_iommu_ps4_baikal_sony_device(dev) &&
++	    !cc_platform_has(CC_ATTR_MEM_ENCRYPT) && !amd_iommu_snp_en)
++		return IOMMU_DOMAIN_IDENTITY;
+ 
+ 	/*
+ 	 * Do not identity map IOMMUv2 capable devices when:
+diff --git a/drivers/gpu/drm/amd/amdgpu/amdgpu_device.c b/drivers/gpu/drm/amd/amdgpu/amdgpu_device.c
+--- a/drivers/gpu/drm/amd/amdgpu/amdgpu_device.c
++++ b/drivers/gpu/drm/amd/amdgpu/amdgpu_device.c
+@@ -5692,6 +5692,12 @@
+ {
+ 
+ 	if (amdgpu_gpu_recovery == 0)
++		goto disabled;
++
++	/* Match Strawberry: PS4 APUs must not auto-enter the RAS reset path. */
++	if (amdgpu_gpu_recovery == -1 &&
++	    (adev->asic_type == CHIP_LIVERPOOL ||
++	     adev->asic_type == CHIP_GLADIUS))
+ 		goto disabled;
+ 
+ 	/* Skip soft reset check in fatal error mode */

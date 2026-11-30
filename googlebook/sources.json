@@ -1,0 +1,55 @@
+{
+  "gbrunch": {
+    "url": "https://github.com/danbyumagic/gbrunch.git",
+    "revision": "a8936fd33e50efda3f1b36e332ab30b67b709ab1"
+  },
+  "recovery": {
+    "url": "https://dl.google.com/device/recovery/ruby-user/16452207/recovery.zip",
+    "build": "16452207 / CL3B.260622.271.R1",
+    "zip_sha256": "3c4dc7f636f29a1207e71d001fd2864aa20ce8354faecd2ef1ae47582b977f6c",
+    "raw_sha256": "4f4490415d4db0721fa99ad10abd64b1b05c284b6c0e413907da948561de8c9e",
+    "raw_bytes": 19069493760
+  },
+  "ack": {
+    "revision": "3938c8d97142d5cf31543aa96f864a2cf832dda0",
+    "version": "6.18.21",
+    "clang_revision": "4a7d0a5e443c27d8f68fbd46abfab464e1355a69",
+    "clang_dir": "clang-r584948c",
+    "archive_sha256": "d9cdb66cf162a1c965d7d10fc52e0189b8be219f43b1e305ce40004e0395b1e9",
+    "tag": "android17-6.18-2026-06_r52",
+    "git_url": "https://android.googlesource.com/kernel/common",
+    "archive_url": "https://android.googlesource.com/kernel/common/+archive/3938c8d97142d5cf31543aa96f864a2cf832dda0.tar.gz",
+    "user_git_archive_sha256": "3b0df1d2670a250c2e9bb1b4373a33317e299cefa0c9751c48d1c22cd894c1b5",
+    "user_git_archive_pax_commit": "3938c8d97142d5cf31543aa96f864a2cf832dda0"
+  },
+  "strawberry": {
+    "version": "7.3.4",
+    "archive_sha256": "1907c294af846ccf34197ad6e944734c524362d2c8a90879ff508ba69ab19629"
+  },
+  "required_ps4_config": [
+    "X86_PS4",
+    "PS4_ICCNODE",
+    "PS4_CPUFREQ",
+    "PS4_TRNG",
+    "USB_XHCI_AEOLIA",
+    "DRM_AMDGPU",
+    "DRM_AMDGPU_CIK"
+  ],
+  "ps4_source_paths": [
+    "arch/x86/include/asm/ps4.h",
+    "arch/x86/platform/ps4/ps4.c",
+    "arch/x86/platform/ps4/calibrate.c",
+    "drivers/ps4/sb-aeolia.c",
+    "drivers/ps4/sb-baikal.c",
+    "drivers/ps4/sb-icc.c",
+    "drivers/ps4/ps4-led.c",
+    "drivers/ps4/sb-rtc.c",
+    "drivers/usb/host/xhci-aeolia.c",
+    "drivers/cpufreq/ps4-cpufreq.c",
+    "drivers/firmware/ps4-dmi.c",
+    "drivers/gpu/drm/amd/amdgpu/ps4_bridge.c",
+    "drivers/gpu/drm/amd/amdgpu/liverpool_clk.c",
+    "drivers/gpu/drm/amd/amdgpu/liverpool_smu.c",
+    "drivers/gpu/drm/amd/amdgpu/uvd_gladius.c"
+  ]
+}

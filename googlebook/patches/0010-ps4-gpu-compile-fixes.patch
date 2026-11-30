@@ -1,0 +1,112 @@
+diff --git a/drivers/gpu/drm/amd/amdgpu/atombios_dp.c b/drivers/gpu/drm/amd/amdgpu/atombios_dp.c
+--- a/drivers/gpu/drm/amd/amdgpu/atombios_dp.c
++++ b/drivers/gpu/drm/amd/amdgpu/atombios_dp.c
+@@ -417,6 +417,7 @@
+ void amdgpu_atombios_dp_set_link_config(struct drm_connector *connector,
+ 				 const struct drm_display_mode *mode)
+ {
++	struct amdgpu_device *adev = drm_to_adev(connector->dev);
+ 	struct amdgpu_connector *amdgpu_connector = to_amdgpu_connector(connector);
+ 	struct amdgpu_connector_atom_dig *dig_connector;
+ 	int ret;
+@@ -506,6 +507,7 @@
+ 	int dp_clock;
+ 	int dp_lane_count;
+ 	bool tp3_supported;
++	bool skip_status_check;
+ 	u8 dpcd[DP_RECEIVER_CAP_SIZE];
+ 	u8 train_set[4];
+ 	u8 link_status[DP_LINK_STATUS_SIZE];
+@@ -622,6 +624,9 @@
+ 
+ 	udelay(400);
+ 
++	if (dp_info->skip_status_check)
++		return 0;
++
+ 	/* clock recovery loop */
+ 	clock_recovery = false;
+ 	dp_info->tries = 0;
+@@ -687,6 +692,9 @@
+ 		amdgpu_atombios_dp_set_tp(dp_info, DP_TRAINING_PATTERN_3);
+ 	else
+ 		amdgpu_atombios_dp_set_tp(dp_info, DP_TRAINING_PATTERN_2);
++
++	if (dp_info->skip_status_check)
++		return 0;
+ 
+ 	/* channel equalization loop */
+ 	dp_info->tries = 0;
+diff --git a/drivers/gpu/drm/amd/amdgpu/dce_v8_0.c b/drivers/gpu/drm/amd/amdgpu/dce_v8_0.c
+--- a/drivers/gpu/drm/amd/amdgpu/dce_v8_0.c
++++ b/drivers/gpu/drm/amd/amdgpu/dce_v8_0.c
+@@ -2565,7 +2565,7 @@
+ 
+ 	amdgpu_atombios_crtc_set_pll(crtc, adjusted_mode);
+ 	amdgpu_atombios_crtc_set_dtd_timing(crtc, adjusted_mode);
+-	dce_v8_0_crtc_do_set_base(crtc, old_fb, x, y);
++	dce_v8_0_crtc_do_set_base(crtc, old_fb, x, y, 0);
+ 	amdgpu_atombios_crtc_overscan_setup(crtc, mode, adjusted_mode);
+ 	amdgpu_atombios_crtc_scaler_setup(crtc);
+ 	dce_v8_0_cursor_reset(crtc);
+diff --git a/drivers/gpu/drm/amd/amdgpu/gfx_v7_0.c b/drivers/gpu/drm/amd/amdgpu/gfx_v7_0.c
+--- a/drivers/gpu/drm/amd/amdgpu/gfx_v7_0.c
++++ b/drivers/gpu/drm/amd/amdgpu/gfx_v7_0.c
+@@ -1539,7 +1539,7 @@
+  */
+ static int gfx_v7_0_init_microcode(struct amdgpu_device *adev)
+ {
+-	const char *chip_name;
++	const char *chip_name, *cp_name;
+ 	int err;
+ 
+ 	DRM_DEBUG("\n");
+diff --git a/drivers/gpu/drm/amd/amdgpu/ps4_bridge.c b/drivers/gpu/drm/amd/amdgpu/ps4_bridge.c
+--- a/drivers/gpu/drm/amd/amdgpu/ps4_bridge.c
++++ b/drivers/gpu/drm/amd/amdgpu/ps4_bridge.c
+@@ -1228,7 +1228,7 @@
+ 
+ 	DRM_DEBUG_KMS("ps4_bridge_get_modes\n");
+ 
+-	drm_edid_free(amdgpu_connector->edid);
++	kfree(amdgpu_connector->edid);
+ 	amdgpu_connector->edid = NULL;
+ 	drm_connector_update_edid_property(connector, NULL);
+ 
+@@ -1315,7 +1315,7 @@
+ edid_ready:
+ 	if (drm_edid) {
+ 		raw_edid = drm_edid_raw(drm_edid);
+-		amdgpu_connector->edid = drm_edid_dup(drm_edid);
++		amdgpu_connector->edid = drm_edid_duplicate(raw_edid);
+ 		drm_edid_connector_update(connector, drm_edid);
+ 		count = drm_edid_connector_add_modes(connector);
+ 		DRM_DEBUG_KMS("ps4_bridge_get_modes: EDID ok, %d modes, extensions=%u\n",
+diff --git a/drivers/gpu/drm/amd/include/asic_reg/gmc/gmc_7_1_d.h b/drivers/gpu/drm/amd/include/asic_reg/gmc/gmc_7_1_d.h
+--- a/drivers/gpu/drm/amd/include/asic_reg/gmc/gmc_7_1_d.h
++++ b/drivers/gpu/drm/amd/include/asic_reg/gmc/gmc_7_1_d.h
+@@ -589,8 +589,24 @@
+ #define mmVM_CONTEXT13_PAGE_TABLE_BASE_ADDR                                     0x513
+ #define mmVM_CONTEXT14_PAGE_TABLE_BASE_ADDR                                     0x514
+ #define mmVM_CONTEXT15_PAGE_TABLE_BASE_ADDR                                     0x515
++#define mmVM_CONTEXT8_PAGE_TABLE_START_ADDR                                     0x516
++#define mmVM_CONTEXT9_PAGE_TABLE_START_ADDR                                     0x517
++#define mmVM_CONTEXT10_PAGE_TABLE_START_ADDR                                    0x518
++#define mmVM_CONTEXT11_PAGE_TABLE_START_ADDR                                    0x519
++#define mmVM_CONTEXT12_PAGE_TABLE_START_ADDR                                    0x51a
++#define mmVM_CONTEXT13_PAGE_TABLE_START_ADDR                                    0x51b
++#define mmVM_CONTEXT14_PAGE_TABLE_START_ADDR                                    0x51c
++#define mmVM_CONTEXT15_PAGE_TABLE_START_ADDR                                    0x51d
+ #define mmVM_INVALIDATE_REQUEST                                                 0x51e
+ #define mmVM_INVALIDATE_RESPONSE                                                0x51f
++#define mmVM_CONTEXT8_PAGE_TABLE_END_ADDR                                       0x524
++#define mmVM_CONTEXT9_PAGE_TABLE_END_ADDR                                       0x525
++#define mmVM_CONTEXT10_PAGE_TABLE_END_ADDR                                      0x526
++#define mmVM_CONTEXT11_PAGE_TABLE_END_ADDR                                      0x527
++#define mmVM_CONTEXT12_PAGE_TABLE_END_ADDR                                      0x528
++#define mmVM_CONTEXT13_PAGE_TABLE_END_ADDR                                      0x529
++#define mmVM_CONTEXT14_PAGE_TABLE_END_ADDR                                      0x52a
++#define mmVM_CONTEXT15_PAGE_TABLE_END_ADDR                                      0x52b
+ #define mmVM_PRT_APERTURE0_LOW_ADDR                                             0x52c
+ #define mmVM_PRT_APERTURE1_LOW_ADDR                                             0x52d
+ #define mmVM_PRT_APERTURE2_LOW_ADDR                                             0x52e

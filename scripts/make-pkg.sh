@@ -17,6 +17,9 @@ K=$B/kbuild-release/out
 
 # --- release-only checks
 [ -f "$K/bzImage" ] || { echo "no release kernel (VARIANT=release scripts/build-kernel.sh)" >&2; exit 1; }
+# Do not package a stale kernel missing the openFyde host capabilities.
+python3 "$B/scripts/check-kernel-config.py" "$K/.config" \
+  "$B/scripts/chromeos.cfg" "$B/scripts/openfyde-r150.cfg" "$B/scripts/chromeos-release.cfg"
 for opt in CONFIG_SECURITY_SELINUX CONFIG_SECURITY_LOCKDOWN_LSM CONFIG_LOCK_DOWN_KERNEL_FORCE_INTEGRITY \
            CONFIG_CPUSETS_V1 CONFIG_MEMCG_V1 CONFIG_QFMT_V2 CONFIG_SQUASHFS_XATTR CONFIG_SECURITYFS; do
   grep -q "^${opt}=y" "$K/.config" || { echo "release kernel lacks $opt" >&2; exit 1; }
