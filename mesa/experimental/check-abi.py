@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check the candidate graphics bundle against the exact ChromeOS ROOT-A."""
+"""Check the candidate graphics bundle against the exact FydeOS AMD ROOT-A."""
 import hashlib
 import re
 import subprocess
@@ -44,8 +44,14 @@ def target_path(base, relative):
 
 if (bundle / "MESA_VERSION").read_text().strip() != "26.3.1":
     fail("Incorrect candidate Mesa version")
-if not (root / "etc/lsb-release").is_file():
-    fail("ROOT-A not provided")
+release = root / "etc/lsb-release"
+if not release.is_file():
+    fail("FydeOS ROOT-A not provided")
+metadata = release.read_text()
+board = re.search(r"^CHROMEOS_RELEASE_BOARD=(.*)$", metadata, re.M)
+if not board or "fydeos_apu" not in board.group(1).lower():
+    fail("Expected FydeOS AMD Graphics ROOT-A (fydeos_apu); inspect the actual image metadata before adding another board")
+print("Target board:", board.group(1))
 lib = bundle / "usr/lib64"
 required = {"usr/lib64/dri/radeonsi_dri.so", "usr/lib64/libEGL_mesa.so.0"}
 files = {}
@@ -82,7 +88,7 @@ def provider(name):
         p = target_path(root, f"{d}/{name}")
         if p.is_file():
             return p
-    fail("Unresolved ChromeOS runtime library: " + name)
+    fail("Unresolved FydeOS runtime library: " + name)
 
 for p in files.values():
     dynamic = readelf(p, "-d")
