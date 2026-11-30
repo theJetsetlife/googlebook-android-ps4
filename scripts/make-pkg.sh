@@ -5,13 +5,13 @@
 #   initramfs  out/initramfs-release.cpio.gz
 #   layer      out/ps4-layer.sqfs
 #   image      out/chromeos.img.xz (+ size)
-#   payload    the Linux loader whose VRAM fields match out/vram.txt
+#   payload    source-built v25.3 AIO loader (v25.2 explicit rollback)
 # Output: out/pkg/IV0000-CROS00001_00-CHROMEOSPS4INSTL.pkg
 set -euo pipefail
-B=/mnt/build/brunch-ps4
+B=${BUILD_ROOT:-$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)}
 P=$B/pkg/installer
 A=$P/assets/chromeos
-PAY="$HOME/Downloads/ps4 linux/bin"
+PAY=${LEGACY_LOADER_DIR:-"$HOME/Downloads/ps4 linux/bin"}
 export OO_PS4_TOOLCHAIN=${OO_PS4_TOOLCHAIN:-$HOME/OpenOrbis/PS4Toolchain}
 K=$B/kbuild-release/out
 
@@ -36,13 +36,24 @@ LL=$(unsquashfs -l "$B/out/ps4-layer.sqfs")
 xz -t "$B/out/chromeos.img.xz"
 size=$(xz --robot -l "$B/out/chromeos.img.xz" | awk '$1=="totals"{print $5}')
 
-# --- payload whose VRAM fields match vram.txt
-vram=$(cat "$B/out/vram.txt"); payload=
-for f in "$PAY"/*.bin; do
-  read -r a b < <(python3 -I -c 'import struct,sys;d=open(sys.argv[1],"rb").read();print(*(struct.unpack_from("<I",d,o)[0] for o in (318636,318645)))' "$f" 2>/dev/null) || continue
-  [ "$a" = "$vram" ] && [ "$b" = "$vram" ] && { payload=$f; break; }
-done
-[ -n "$payload" ] || { echo "no loader payload with VRAM=$vram MB" >&2; exit 1; }
+# --- source-built loader; v25.2 remains an explicit rollback option
+vram=$(cat "$B/out/vram.txt")
+case "${LOADER_VERSION:-25.3}" in
+  25.3)
+    payload=$(BUILD_ROOT="$B" bash "$B/scripts/build-loader.sh" "$vram")
+    [ -s "$payload" ] && [ -s "$payload.sha256" ] || { echo "Missing source-built loader or manifest" >&2; exit 1; }
+    [ "$(sha256sum "$payload" | awk '{print $1}')" = "$(cat "$payload.sha256")" ] || { echo "Loader checksum mismatch" >&2; exit 1; }
+    ;;
+  25.2)
+    vram=$(cat "$B/out/vram.txt"); payload=
+    for f in "$PAY"/*.bin; do
+      read -r a b < <(python3 -I -c 'import struct,sys;d=open(sys.argv[1],"rb").read();print(*(struct.unpack_from("<I",d,o)[0] for o in (318636,318645)))' "$f" 2>/dev/null) || continue
+      [ "$a" = "$vram" ] && [ "$b" = "$vram" ] && { payload=$f; break; }
+    done
+    [ -n "$payload" ] || { echo "no loader payload with VRAM=$vram MB" >&2; exit 1; }
+    ;;
+  *) echo "Unsupported LOADER_VERSION; use 25.3 or 25.2" >&2; exit 1;;
+esac
 
 # --- stage (hard links: same filesystem, no 1 GB copies)
 rm -rf "$A"; mkdir -p "$A"
@@ -63,8 +74,9 @@ echo "$start" > "$A/chromeos.img.state-start"
 
 cd "$P"
 make -s clean >/dev/null
-make -s 2>&1 | grep -v -E '^\s*\[|parallel|^$' || true
-pkg=$(ls -1 "$P"/*.pkg | head -1)
+make -s
+pkg="$P/IV0000-CROS00001_00-CHROMEOSPS4INSTL.pkg"
+[ -s "$pkg" ] || { echo "Expected installer PKG was not generated" >&2; exit 1; }
 mkdir -p "$B/out/pkg"
 mv -f "$pkg" "$B/out/pkg/"
 echo "PKG: $B/out/pkg/$(basename "$pkg") ($(stat -c %s "$B/out/pkg/$(basename "$pkg")") bytes)"
