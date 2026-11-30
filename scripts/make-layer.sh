@@ -4,28 +4,41 @@
 # (radeonsi_dri.so + the matching libEGL_mesa.so.0 and libglapi.so.0).
 # Goes to /data/linux/boot/ps4-layer.sqfs on the PS4.
 set -euo pipefail
-B=/mnt/build/brunch-ps4
-M=$B/mesa/out
-OUT=$B/out/ps4-layer.sqfs
-for f in radeonsi_dri.so libEGL_mesa.so.0 libglapi.so.0; do
-  [ -f "$M/$f" ] || { echo "missing $M/$f (run mesa/build-mesa.sh)" >&2; exit 1; }
-done
-# Guard the two ways this can break on the PS4: AVX2-class instructions (Jaguar
-# lacks them) and glibc symbols newer than ChromeOS's.
-n_avx=$(objdump -d --no-show-raw-insn "$M"/* | grep -c -E '%ymm|%zmm|\b(shlx|sarx|shrx|rorx|mulx|pdep|pext|bzhi|vfmadd[0-9a-z]*)\b' || true)
-if [ "$n_avx" -gt 0 ]; then
-  echo "Mesa build contains AVX/AVX2/BMI2/FMA instructions - not for Jaguar" >&2; exit 1
-fi
-maxg=$(objdump -T "$M"/* | grep -o 'GLIBC_[0-9.]*' | sort -Vu | tail -1)
-[ "$(printf '%s\nGLIBC_2.41\n' "$maxg" | sort -V | tail -1)" = GLIBC_2.41 ] \
-  || { echo "Mesa needs $maxg, ChromeOS has glibc 2.41" >&2; exit 1; }
-# (count, not grep -q: with pipefail, grep -q exiting early fails the pipeline via SIGPIPE)
-[ "$(strings "$M/radeonsi_dri.so" | grep -c -x -E 'LIVERPOOL|GLADIUS')" -ge 2 ] || { echo "radeonsi lacks LIVERPOOL/GLADIUS" >&2; exit 1; }
-
+B=${BUILD_ROOT:-$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)}
+ROOTA=${ROOTA:-$B/work/reven/root}
+OUT=${LAYER_OUT:-$B/out/ps4-layer.sqfs}
+version=${MESA_VERSION:-26.3.1}
+case "$version" in
+  26.3.1)
+    M="$B/mesa/out-$version"
+    python3 "$B/mesa/experimental/check-abi.py" "$M" "$ROOTA"
+    DRI="$M/usr/lib64/dri/radeonsi_dri.so"
+    mapfile -d '' libs < <(find "$M/usr" -type f -print0)
+    ;;
+  24.0.9)
+    M="$B/mesa/out"
+    libs=("$M/radeonsi_dri.so" "$M/libEGL_mesa.so.0" "$M/libglapi.so.0")
+    DRI="$M/radeonsi_dri.so"
+    for f in "${libs[@]}"; do
+      [ -f "$f" ] || { echo "Missing $f (build Mesa first)" >&2; exit 1; }
+    done
+    ;;
+  *) echo "Unsupported MESA_VERSION" >&2; exit 1 ;;
+esac
+# Keep existing conservative Jaguar ISA checks on every packaged library.
+n_avx=$(objdump -d --no-show-raw-insn "${libs[@]}" | grep -c -E '%ymm|%zmm|\b(shlx|sarx|shrx|rorx|mulx|pdep|pext|bzhi|vfmadd[0-9a-z]*)\b' || true)
+[ "$n_avx" -eq 0 ] || { echo "Mesa contains disallowed instructions" >&2; exit 1; }
+maxg=$(objdump -T "${libs[@]}" | grep -o 'GLIBC_[0-9.]*' | sort -Vu | tail -1)
+[ "$(printf '%s\nGLIBC_2.41\n' "$maxg" | sort -V | tail -1)" = GLIBC_2.41 ] || { echo "Mesa requires $maxg" >&2; exit 1; }
+[ "$(strings "$DRI" | grep -c -x -E 'LIVERPOOL|GLADIUS')" -ge 2 ] || { echo "radeonsi lacks LIVERPOOL/GLADIUS" >&2; exit 1; }
 S=$(mktemp -d); chmod 755 "$S"; trap 'rm -rf "$S"' EXIT
-install -D -m 755 "$M/radeonsi_dri.so" "$S/usr/lib64/dri/radeonsi_dri.so"
-install -D -m 755 "$M/libEGL_mesa.so.0" "$S/usr/lib64/libEGL_mesa.so.0"
-install -D -m 755 "$M/libglapi.so.0" "$S/usr/lib64/libglapi.so.0"
+if [ "$version" = 26.3.1 ]; then
+  cp -a "$M/usr" "$S/"
+else
+  install -D -m 755 "$M/radeonsi_dri.so" "$S/usr/lib64/dri/radeonsi_dri.so"
+  install -D -m 755 "$M/libEGL_mesa.so.0" "$S/usr/lib64/libEGL_mesa.so.0"
+  install -D -m 755 "$M/libglapi.so.0" "$S/usr/lib64/libglapi.so.0"
+fi
 # Upstart overrides: "manual" = never started automatically. Firmware updaters and the
 # disk installer have no business on a PS4.
 mkdir -p "$S/etc/init"
@@ -60,15 +73,16 @@ chmod 644 "$S/etc/lsb-release" "$S/etc/ui_use_flags.txt"
 (cd "$ROOTA" && md5sum etc/lsb-release etc/ui_use_flags.txt) > "$S/etc/ps4-orig.md5"
 mkdir -p "$S/etc/init-noupdate"
 printf '# PS4 layer: lsb-release does not match ROOT-A, updater kept off.\nmanual\n' > "$S/etc/init-noupdate/update-engine.override"
-echo "mesa 24.0.9 + PS4 Liverpool/Gladius; updater -> dead server, no OS install ($(sed -n 's/^CHROMEOS_RELEASE_BUILDER_PATH=//p' "$ROOTA/etc/lsb-release"), $(date -u +%F))" > "$S/LAYER_VERSION"
-rm -f "$OUT"
+echo "mesa $version + PS4 Liverpool/Gladius; updater -> dead server, no OS install ($(sed -n 's/^CHROMEOS_RELEASE_BUILDER_PATH=//p' "$ROOTA/etc/lsb-release"), $(date -u +%F))" > "$S/LAYER_VERSION"
+mkdir -p "$(dirname "$OUT")"
 # SELinux labels (ChromeOS enforces): the same labels the ROOT-A files carry, read from
 # ROOT-A with debugfs - /usr/lib64/** cros_system_file, /etc/init/** cros_conf_file.
-P=$(mktemp); trap 'rm -rf "$S" "$P"' EXIT
+P=$(mktemp); TMP=$(mktemp -d "$(dirname "$OUT")/.layer.XXXXXXXX"); trap 'rm -rf "$S" "$P" "$TMP"' EXIT
 (cd "$S" && find . -mindepth 1 | sed 's|^\./||') | while read -r f; do
   case "$f" in etc|etc/*) ctx=u:object_r:cros_conf_file:s0 ;; *) ctx=u:object_r:cros_system_file:s0 ;; esac
   printf '%s x security.selinux=%s\n' "$f" "$ctx"
 done > "$P"
 printf '/ x security.selinux=u:object_r:cros_system_file:s0\n' >> "$P"
-mksquashfs "$S" "$OUT" -comp xz -all-root -noappend -quiet -xattrs -pf "$P"
+mksquashfs "$S" "$TMP/ps4-layer.sqfs" -comp xz -all-root -noappend -quiet -xattrs -pf "$P"
+mv -f "$TMP/ps4-layer.sqfs" "$OUT"
 echo "layer: $OUT ($(stat -c %s "$OUT") bytes), $maxg max"
