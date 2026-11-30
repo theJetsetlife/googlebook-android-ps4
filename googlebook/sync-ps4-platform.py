@@ -58,6 +58,44 @@ start = ref_gpu.index('\t/*\n\t * No RAS poison on PS4 APUs')
 end = ref_gpu.index('\t/* Skip soft reset check in fatal error mode */', start)
 anchor = '\t/* Skip soft reset check in fatal error mode */'
 edit(path, anchor, ref_gpu[start:end]+anchor)
+# DMI: copy the original identity strings and guard the fallback by the
+# actual PS4 subarchitecture. Do not expose a nonexistent raw SMBIOS table.
+copy_reference('drivers/firmware/ps4-dmi.c')
+copy_reference('drivers/firmware/ps4-dmi.h')
+ref_dmi_cfg = (ref/'drivers/firmware/Kconfig').read_text()
+dmi = ref_dmi_cfg[ref_dmi_cfg.index('config PS4_DMI_SPOOF\n'):ref_dmi_cfg.index('config ISCSI_IBFT_FIND\n')]
+dmi = dmi.replace('depends on DMI && ACPI && X86', 'depends on DMI && ACPI && X86_PS4')
+edit('drivers/firmware/Kconfig', 'config ISCSI_IBFT_FIND\n', dmi+'config ISCSI_IBFT_FIND\n')
+edit('drivers/firmware/Makefile', 'obj-$(CONFIG_DMI)\t\t+= dmi_scan.o\n',
+     'obj-$(CONFIG_DMI)\t\t+= dmi_scan.o\nobj-$(CONFIG_PS4_DMI_SPOOF)\t+= ps4-dmi.o\n')
+path = 'drivers/firmware/dmi_scan.c'
+edit(path, '#include <linux/unaligned.h>\n', '#include <linux/unaligned.h>\n#ifdef CONFIG_PS4_DMI_SPOOF\n#include <asm/ps4.h>\n#include "ps4-dmi.h"\n#endif\n')
+edit(path, '\tdmi_scan_machine();\n\tif (!dmi_available)', '\tdmi_scan_machine();\n#ifdef CONFIG_PS4_DMI_SPOOF\n\tif (ps4sb_status() >= 0) {\n\t\tif (!dmi_available) {\n\t\t\t/* The fallback is identity only, not a raw SMBIOS table. */\n\t\t\tdmi_len = 0;\n\t\t\tdmi_base = 0;\n\t\t\tsmbios_entry_point_size = 0;\n\t\t}\n\t\tps4_dmi_populate(dmi_ident);\n\t\tdmi_available = 1;\n\t\tdmi_format_ids(dmi_ids_string, sizeof(dmi_ids_string));\n\t}\n#endif\n\tif (!dmi_available)')
+edit(path, '\tdmi_memdev_walk();\n\tpr_info("DMI:', '\tif (dmi_len)\n\t\tdmi_memdev_walk();\n\tpr_info("DMI:')
+edit(path, '\ttables_kobj = kobject_create_and_add("tables", dmi_kobj);',
+     '\tif (!dmi_len)\n\t\treturn 0;\n\n\ttables_kobj = kobject_create_and_add("tables", dmi_kobj);')
+edit(path, '\tif (!dmi_available)\n\t\treturn -ENXIO;\n\n\tbuf = dmi_remap(dmi_base, dmi_len);',
+     '\tif (!dmi_available || !dmi_len)\n\t\treturn -ENXIO;\n\n\tbuf = dmi_remap(dmi_base, dmi_len);')
+# Marvell's original power-management quirks and already-ported SDHCI host.
+base = 'drivers/net/wireless/marvell/mwifiex/'
+ref_main = (ref/(base+'main.h')).read_text()
+helper = ref_main[ref_main.index('static inline bool mwifiex_is_ps4(void)'):ref_main.index('enum {', ref_main.index('static inline bool mwifiex_is_ps4(void)'))]
+edit(base+'main.h', '#include <linux/workqueue.h>\n', '#include <linux/workqueue.h>\n\n#ifdef CONFIG_X86_PS4\n#include <asm/ps4.h>\n#endif\n')
+edit(base+'main.h', 'struct mwifiex_private;\n\n', 'struct mwifiex_private;\n\n'+helper)
+edit(base+'cfg80211.c', '\tps_mode = enabled;\n', '\tif (mwifiex_is_ps4())\n\t\tenabled = false;\n\n\tps_mode = enabled;\n')
+ref_sta = (ref/(base+'sta_cmd.c')).read_text()
+start = ref_sta.index('\t\tif (priv->bss_type != MWIFIEX_BSS_TYPE_UAP) {\n\t\t\tif (mwifiex_is_ps4())')
+end = ref_sta.index('\n\t\tif (drcs)', start)
+old = (ack/(base+'sta_cmd.c')).read_text()
+start_old = old.index('\t\tif (priv->bss_type != MWIFIEX_BSS_TYPE_UAP) {\n\t\t\t/* Enable IEEE PS by default */') if ref_sta[start:end] not in old else -1
+if start_old >= 0:
+    end_old = old.index('\n\t\tif (drcs)', start_old)
+    edit(base+'sta_cmd.c', old[start_old:end_old], ref_sta[start:end])
+else:
+    changes[base+'sta_cmd.c'] = (old, old)
+sdhci = (ack/'drivers/mmc/host/sdhci-pci-core.c').read_text()
+for token in ('SDHCI_PCI_DEVICE(SONY, AEOLIA_SDHCI, aeolia)', 'SDHCI_PCI_DEVICE(SONY, BELIZE_SDHCI, aeolia)', 'SDHCI_PCI_DEVICE(SONY, BAIKAL_SDHCI, aeolia)', 'sdhci_pci_probe_slot(pdev, chip, chip->first_bar, i)'):
+    if token not in sdhci: p.error('Missing PS4 SDHCI hook: '+token)
 # Full firmware inventory from the resolved, working config. Do not distribute blobs.
 line = re.search(r'^CONFIG_EXTRA_FIRMWARE="([^"\n]+)"$', a.working_config.read_text(), re.M)
 if not line: p.error('Working config has no embedded firmware inventory')
@@ -89,7 +127,10 @@ if a.apply:
     # A separate merge fragment, not a replacement for the active hardware profile.
     fragment = ['CONFIG_EXTRA_FIRMWARE="'+' '.join(blobs)+'"',
                 'CONFIG_EXTRA_FIRMWARE_DIR="'+str(fwdir)+'"',
-                'CONFIG_HW_RANDOM=y', 'CONFIG_PS4_TRNG=y',
+                'CONFIG_HW_RANDOM=y', 'CONFIG_PS4_TRNG=y', 'CONFIG_PS4_DMI_SPOOF=y',
+                'CONFIG_MMC=y', 'CONFIG_MMC_SDHCI=y', 'CONFIG_MMC_SDHCI_PCI=y',
+                'CONFIG_MWIFIEX=y', 'CONFIG_MWIFIEX_SDIO=y',
+                'CONFIG_BT=y', 'CONFIG_BT_BREDR=y', 'CONFIG_BT_MRVL=y', 'CONFIG_BT_MRVL_SDIO=y',
                 'CONFIG_SND_HDA_RECONFIG=y', 'CONFIG_SND_HDA_GENERIC=y',
                 'CONFIG_SND_HDA_CODEC_HDMI=y', 'CONFIG_SND_HDA_CODEC_HDMI_GENERIC=y',
                 'CONFIG_SND_HDA_CODEC_HDMI_SIMPLE=y', 'CONFIG_SND_HDA_CODEC_HDMI_ATI=y',
