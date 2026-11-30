@@ -10,6 +10,7 @@ cd "$SRC"
 version=$(awk '$1=="VERSION"{v=$3} $1=="PATCHLEVEL"{p=$3} $1=="SUBLEVEL"{s=$3} END{print v "." p "." s}' Makefile)
 [[ "$version" == 6.18.21 ]] || { echo "Expected ACK 6.18.21" >&2; exit 1; }
 git merge-base --is-ancestor 3938c8d97142d5cf31543aa96f864a2cf832dda0 HEAD || { echo "Incorrect ACK baseline" >&2; exit 1; }
+python3 "$B/googlebook/check-ack-hardware.py" .config
 python3 "$B/googlebook/sync-ps4-irq.py" "$SRC" --check
 # Check resolved configuration, do not apply a generic profile or toggle the
 # optional userspace ICC node. This is hardware bring-up, not Android KMI admission.
