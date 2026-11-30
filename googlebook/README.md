@@ -23,6 +23,32 @@ original recovery nor generated Google vendor/system/boot images belong in Git.
   Uses the exact recovery config and pinned Clang, targets Jaguar, does not
   arbitrarily clear the recovery's module signature policy.
 
+## Current hardware bring-up
+
+The user reported two successful in-tree ACK 6.18.21 builds, first with the
+core PS4 platform and southbridge backport, then with Liverpool/Gladius AMDGPU
+rendering and display objects. This is compilation evidence, not a hardware
+validation result. The warning fixes in patch 0011 still need a rebuild.
+
+Run the diskless boot test using the already patched, successfully built tree
+and the original local Strawberry and Thebe archives:
+
+```sh
+bash googlebook/build-boot-test.sh /path/to/android-kernel-ps4 \
+  /path/to/linux-v7.3.4.tar.gz /path/to/thebe-initramfs-latest.tar.gz \
+  "$HOME/ps4-ack-boot-test"
+```
+
+The builder saves the previous kernel and config, embeds the 21 required
+render-engine firmware blobs locally, and produces a new kernel, a minimal
+BusyBox diagnostic ramdisk, bootargs, and VRAM setting in the output's usb
+directory. Copy the boot files to a dedicated existing FAT32 USB volume.
+Use the already working PS4 Linux loader for the console's firmware. The
+ramdisk only mounts virtual filesystems and does not install an OS or mount
+any storage automatically. Inspect /run/ps4-boot-report.txt and capture dmesg.
+The full build and hardware execution are not verified by this repository's
+CI. Video codecs and Android graphics userspace remain outstanding.
+
 ## First platform patch
 
 The first source-port stage now generates the PS4 x86 platform patch from the
@@ -42,9 +68,8 @@ python3 googlebook/stage-platform.py \
 
 Review the generated patch before applying it. This first patch intentionally
 does not complete the southbridge dependencies or GPU API backport; it cannot
-yet produce a bootable kernel. The exact ACK checkout was not accessible in
-the integration session, so generation and application have not been exercised
-against the actual target. No recovery or release artifacts have changed.
+yet produce a bootable kernel. This section describes the initial generator, now superseded for bring-up by
+the core and GPU patch series and the user's successful compilation. No recovery or release artifacts have changed.
 
 ## Local workflow
 
@@ -110,8 +135,9 @@ stage. A successful compilation is not a KMI admission or hardware test.
 At the pinned GBRUNCH revision the Intel HP test path reached a desktop.
 The AMD replacement kernel compiled and loaded its AMDGPU dependency closure
 in QEMU, but an AMD Android image and physical AMD GPU rendering were not
-demonstrated. This repository does not yet contain the PS4 ACK driver port,
-Android graphics HALs, native PS4 boot adapter or an Android installer.
+demonstrated. The experimental branch contains PS4 ACK backport generators and follow-up
+patches with user-reported compilation success. Android graphics HALs,
+Android-native boot integration, and the Android installer remain unfinished.
 
 Sources: [GBRUNCH](https://github.com/danbyumagic/gbrunch/tree/a8936fd33e50efda3f1b36e332ab30b67b709ab1),
 [AMD investigation](https://github.com/danbyumagic/gbrunch/blob/a8936fd33e50efda3f1b36e332ab30b67b709ab1/AMD.md),
