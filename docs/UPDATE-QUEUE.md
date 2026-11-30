@@ -9,7 +9,7 @@ Do not infer the FydeOS glibc, minigbm, libdrm, partition layout or verity ABI f
 | Priority | Component | Candidate | Status / acceptance criterion |
 |---|---|---|---|
 | P0 | openFyde image | AMD Graphics r150 r4 | Published filename and MD5 pinned; direct download URL not verified. Inspect actual GPT, ROOT-A verity, STATE/LVM layout, Upstart jobs and redistribution terms. |
-| P0 | Strawberry kernel | 7.3.4 | Source build wired; compile both variants, check config and console hardware. |
+| P0 | Strawberry kernel | 7.3.4 | Uploaded base config audited; r150 capability fragment and exact resolved Kconfig gate added to build and packaging. Compile and test hardware. |
 | P0 | Thebe initramfs | Supplied latest archive | Adapter and build wired; complete integrated build and exercise mount/handoff paths. |
 | P0 | Mesa | 26.3.1 | Official source checksum pinned; PS4 patches imported from DionKill; strict application, compiler build and actual FydeOS ABI/hardware tests pending. |
 | P0 | LLVM / Meson / Ninja | LLVM 19 toolchain candidate; evaluate LLVM 23.1.6 | Check Mesa minimum requirements; static compiler runtime, baseline x86-64, supported GPU targets. Do not assume latest is required. |
@@ -17,7 +17,7 @@ Do not infer the FydeOS glibc, minigbm, libdrm, partition layout or verity ABI f
 | P1 | Linux loader | v25.3 | Retain source-built embedded payload; test 14.02 and previous supported firmware. |
 | P1 | Firmware | Kernel-required AMD, Marvell, MediaTek blobs | Inventory and validate against the exact Strawberry version; no regulatory database in early initramfs. |
 | P1 | Storage tools | e2fsprogs 1.47.4 candidate; audit cryptsetup, dmsetup, BusyBox, xz and pv | Confirm shipped versions and applets, static binaries and filesystem feature compatibility; keep proven tools until tested. |
-| P1 | Android and Linux containers | fyDroid container r32 + Notialis Arch Linux | Primary target; validate binder, namespaces, cgroups, seccomp, graphics and app launch. PS4 compatibility unconfirmed. |
+| P1 | Android and Linux containers | fyDroid container r32 + Notialis Arch Linux | Primary target; Binder, binderfs, memfd, namespaces, cgroups, seccomp and AMDGPU are present in Strawberry; verify final config and runtime graphics/app launch. PS4 compatibility unconfirmed. |
 | P2 | OpenOrbis installer/toolchain | Audit upstream version and runtime modules | Keep same title ID and PKG asset contract; rebuild, verify metadata and packaging. |
 
 ## r150-specific requirements
@@ -26,6 +26,25 @@ Do not infer the FydeOS glibc, minigbm, libdrm, partition layout or verity ABI f
 - The upstream installed system uses LVM for container storage. Do not assume a freshly recreated ext4 STATE partition will retain bundled container payloads or reproduce the upstream LVM migration. Audit image data, container provisioning and disk selection before adapting the PS4 image builder. Retain at least the upstream recommended 60 GB drive capacity for planning.
 - The developer image reports root SSH access using a public ChromiumOS test key. Treat this as a release security blocker; audit and disable unintended remote access without compromising the read-only root and verification design.
 - r144 remains an explicit fallback only; Android is a required goal of this experiment.
+
+## Kernel integration audit
+
+The uploaded Strawberry 7.3.4 base config already enables Android Binder IPC,
+binderfs (binder,hwbinder,vndbinder), memfd, namespaces, cgroups, seccomp,
+AMDGPU CIK, DMA-BUF sharing, sync files, IPv4/IPv6 networking and IA32 emulation.
+The existing ChromeOS fragments supply dm-verity, SELinux, overlayfs, legacy
+cpuset/memory controllers and vsock. The upstream KVM profile requests AMD KVM;
+actual hardware virtualization availability remains to be tested.
+
+The additional `scripts/openfyde-r150.cfg` pins existing capabilities built-in
+and requests the missing system DMA-BUF heap, LVM thin/zero targets and DM uevents,
+anonymous VMA naming, and PSI enabled by default. It is applied before the
+existing release/debug policy. The latter remains unchanged. The new checker
+validates final resolved settings after olddefconfig and again before PKG staging,
+including strings, numeric settings and no accidental module substitution.
+This is a configuration-level integration; r150's exact userspace contract and
+hardware behavior remain unverified. No legacy ashmem or CMA reservation has
+been invented without evidence of need.
 
 ## Graphics implementation
 
