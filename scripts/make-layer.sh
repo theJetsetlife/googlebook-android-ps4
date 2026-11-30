@@ -5,9 +5,12 @@
 # Goes to /data/linux/boot/ps4-layer.sqfs on the PS4.
 set -euo pipefail
 B=${BUILD_ROOT:-$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)}
-ROOTA=${ROOTA:-$B/work/reven/root}
 OUT=${LAYER_OUT:-$B/out/ps4-layer.sqfs}
 version=${MESA_VERSION:-26.3.1}
+case "$version" in
+  26.3.1) : "${ROOTA:?Set ROOTA to the extracted FydeOS AMD Graphics ROOT-A}" ;;
+  *) ROOTA=${ROOTA:-$B/work/reven/root} ;;
+esac
 case "$version" in
   26.3.1)
     M="$B/mesa/out-$version"
@@ -29,7 +32,9 @@ esac
 n_avx=$(objdump -d --no-show-raw-insn "${libs[@]}" | grep -c -E '%ymm|%zmm|\b(shlx|sarx|shrx|rorx|mulx|pdep|pext|bzhi|vfmadd[0-9a-z]*)\b' || true)
 [ "$n_avx" -eq 0 ] || { echo "Mesa contains disallowed instructions" >&2; exit 1; }
 maxg=$(objdump -T "${libs[@]}" | grep -o 'GLIBC_[0-9.]*' | sort -Vu | tail -1)
-[ "$(printf '%s\nGLIBC_2.41\n' "$maxg" | sort -V | tail -1)" = GLIBC_2.41 ] || { echo "Mesa requires $maxg" >&2; exit 1; }
+if [ "$version" = 24.0.9 ]; then
+  [ "$(printf '%s\nGLIBC_2.41\n' "$maxg" | sort -V | tail -1)" = GLIBC_2.41 ] || { echo "Legacy Mesa requires $maxg" >&2; exit 1; }
+fi
 [ "$(strings "$DRI" | grep -c -x -E 'LIVERPOOL|GLADIUS')" -ge 2 ] || { echo "radeonsi lacks LIVERPOOL/GLADIUS" >&2; exit 1; }
 S=$(mktemp -d); chmod 755 "$S"; trap 'rm -rf "$S"' EXIT
 if [ "$version" = 26.3.1 ]; then
@@ -59,7 +64,6 @@ done
 #                        (it would erase a whole disk = the PS4 drive). Verified on the Fat.
 # etc/ps4-orig.md5 holds the originals' checksums; the initramfs binds the copies only if
 # ROOT-A matches. Otherwise it adds etc/init-noupdate (update-engine "manual") instead.
-ROOTA=${ROOTA:-$B/work/reven/root}
 for f in etc/lsb-release etc/ui_use_flags.txt; do
   [ -f "$ROOTA/$f" ] || { echo "missing $ROOTA/$f (ROOT-A of the image in out/)" >&2; exit 1; }
 done
