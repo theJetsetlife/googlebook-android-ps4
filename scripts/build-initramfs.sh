@@ -6,7 +6,13 @@
 set -euo pipefail
 VARIANT=${VARIANT:-release}
 case "$VARIANT" in release|debug) ;; *) echo "VARIANT must be release or debug" >&2; exit 1 ;; esac
-B=/mnt/build/brunch-ps4
+B=${BUILD_ROOT:-$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)}
+# Thebe is the v1.02 candidate. Retain the old initramfs as an explicit rollback.
+case "${INITRAMFS_BASE:-thebe}" in
+  thebe) exec bash "$B/scripts/build-thebe-initramfs.sh" "$@" ;;
+  legacy) ;;
+  *) echo "INITRAMFS_BASE must be thebe or legacy" >&2; exit 1 ;;
+esac
 ORIG=${ORIG:-"$HOME/Downloads/ps4 linux/initramfs.cpio.gz"}
 STAGE=$B/initramfs/stage
 OUT=${1:-$B/out/initramfs-$VARIANT.cpio.gz}
