@@ -1,177 +1,215 @@
-# Googlebook OS / GBRUNCH — PS4 experimental source target
+# Googlebook OS / GBRUNCH — PS4 experimental target
 
-## Active approach: reuse working PS4 hardware
+## Active recovery plan
 
-Use the original Strawberry 7.3.4 source and the exact .config from the working
-ChromeOS build. Reuse the original working PS4 Linux loader, firmware set and
-root-level boot layout. The previous ACK backport, its diagnostic ramdisk and
-custom loader are retained for reference only, not the active bring-up path.
-No further ACK patches are required for this experiment.
+Target: pinned Android Common Kernel 6.18.21, commit
+3938c8d97142d5cf31543aa96f864a2cf832dda0. Strawberry 7.3.4 is the
+read-only hardware reference, not an ABI substitute. Preserve the existing
+working AIO loader, root-level USB boot layout and supplemental CPIO firmware
+delivery. No installer or Android recovery writes during hardware bring-up.
 
-From the experimental checkout:
+The original ChromeOS v1.00 notes describe successful Aeolia and Baikal
+hardware tests; Belize and Pro were not tested. Those results must not be
+presented as validation of this ACK port. For this project's Linux boot tests,
+the console owner's interpretation is authoritative: solid white indicates
+failure. Purple/violet-blue is the kernel LED probe's intended color, but
+does not demonstrate USB, HDMI or PID 1 success.
 
-```sh
-env PS4_SOURCE=/path/to/linux-v7.3.4 \
-    PS4_WORKING_CONFIG=/path/to/working/chromeos/.config \
-    bash scripts/build-googlebook-kernel.sh --compile
+### Ordered gates
+
+1. Complete IRQ-domain selection, AMD IOMMU IOAPIC exception, Baikal
+   initialization state and PS4 DMA domain behavior as a dependency chain.
+   Preserve existing southbridge and loader implementations. The stack MSI
+   descriptor in the Aeolia port is consumed during the inspected parent
+   allocation path; no retained stack pointer was established. Do not change
+   it merely on suspicion.
+2. Validate the actual resolved ACK config against the uploaded working
+   ChromeOS config: IRQ_REMAP, AMD_IOMMU, PCI_MSI, framebuffer/EDID, PS4 xHCI,
+   eight CPUs, 250 Hz, no KASLR, no EFI/NUMA, original physical placement.
+   Preserve HPET_TIMER; disable the PC CMOS RTC and HPET character interface.
+   PS4_ICCNODE is optional and was disabled in both uploaded configs.
+3. Compile with Jaguar-safe flags. Preserve the exact config, source diff,
+   untracked-file inventory, build log and artifact SHA-256. A list of
+   untracked files is not a backup of their contents.
+4. Before hardware deployment, confirm the original loader and diagnostic
+   ramdisk contract, verify all transfers, allow storage activity to settle,
+   and record GoldHEN klog. The earlier ChromeOS notes found that the delay
+   after reserve mattered even when measured disk probes were idle; the
+   exact cause was not established. Do not attribute every white LED to disk
+   activity.
+5. Establish LED probe, USB input, DRM/HDMI and PID 1 independently. Use the
+   existing diagnostic ramdisk; do not introduce another new ramdisk unless
+   evidence points to it. If hardware fails, collect stage-specific evidence
+   rather than repeat an unchanged boot.
+6. Only after hardware admission, integrate original Android recovery
+   configuration, rebuilt module dependency closure, bootconfig and
+   Android-compatible RadeonSI/RADV, allocator/mapper and HWC3. Validate
+   Jaguar ISA, SELinux and storage policy. No force-loading stock Intel
+   modules. Preserve original recovery bytes.
+
+### Source/configuration preflight
+
+The hardware fragment is derived from the supplied, resolved working
+Strawberry 7.3.3 config, not the generic ACK defconfig. It selects 93
+hardware and diagnostic settings; the only value intentionally different
+from that reference is the built-in diagnostic command line (no ChromeOS
+arguments, no override of the loader command line). Firmware paths/list,
+module policy, tracing, preemption, LTO and Android-specific settings outside
+the fragment remain from the ACK base. The full Android profile is deferred
+until the hardware gate passes. The PS4_CCP, PS4_TRNG and PS4_DMI_SPOOF
+source implementations are not restored by configuration.
+
+From the experimental repo checkout, create an independent candidate using
+the actual current ACK .config and the native Kconfig resolver:
+
+```bash
+repo=$PWD
+cd "$HOME/android-kernel-ps4"
+review=$(mktemp -d "$HOME/ps4-ack-config.XXXXXXXX")
+bash scripts/kconfig/merge_config.sh -m -O "$review" .config \
+  "$repo/googlebook/ps4-ack-hardware.cfg"
+make LLVM=1 ARCH=x86_64 KCONFIG_CONFIG="$review/.config" olddefconfig
+python3 "$repo/googlebook/check-ack-hardware.py" "$review/.config"
+diff -u .config "$review/.config" || true
 ```
 
-The build is out-of-tree. It enables Android-facing Kconfig options, verifies
-the resolved hardware settings and preserves the full original firmware set.
-The result is a candidate kernel, not a validated Android boot image.
-Keep the original working boot files as a recovery baseline. Test the candidate
-using the original known-good loader and diagnostic boot files; do not boot an
-installer against a disk containing important data.
+Only after the checker passes, back up the active .config and adopt the
+candidate. This is not a kernel source change. The fragment merged
+successfully against the supplied ACK snapshot; final native Kconfig
+resolution and hardware testing remain outstanding. The Android fragment
+can be merged later and checked with `--android`.
 
-The Googlebook recovery and vendor modules were built for ACK 6.18.21.
-Strawberry 7.3.4 is an alternative kernel, not an ABI-compatible substitute.
-Android userspace admission, required module rebuilds, kernel interfaces,
-bootconfig, SELinux and Android graphics HALs must be evaluated separately.
-No stock vendor module should be force-loaded. If a hard ACK-specific
-dependency is demonstrated, reassess the kernel choice at that point.
 
-## Historical ACK experiment (inactive)
-
-GBRUNCH is an independent MIT-licensed compatibility project for Google's
-proprietary Android-based Googlebook OS. This target is isolated from the
-existing openFyde work and the published ChromeOS Flex PKGs. Neither the
-original recovery nor generated Google vendor/system/boot images belong in Git.
-
-## Implemented in this repository
-
-- `googlebook/sources.json`: pinned GBRUNCH commit, official Lenovo Ruby
-  recovery URL and SHA-256 checksums, Android Common Kernel and Clang revisions,
-  and supplied Strawberry 7.3.4 source archive checksum.
-- `googlebook/prepare.py`: clone the pinned upstream checkout; locally fetch and
-  verify the recovery; extract it sparsely and read-only; inspect GPT, dynamic
-  partition metadata, boot and vendor ramdisk contents using upstream tools;
-  extract the exact original kernel config and vmlinux; fetch pinned ACK inputs.
-- `googlebook/audit-ps4-port.py`: inventory platform, southbridge, HDMI/GPU,
-  USB and shared kernel call sites in the actual Strawberry reference archive;
-  compare with ACK without overwriting either source tree.
-- `googlebook/ps4-ack.cfg` and `scripts/build-googlebook-kernel.sh`: configure
-  and optionally build a *reviewed, already ported* ACK tree. Fails if the
-  required PS4 sources are absent or Kconfig silently drops required features.
-  Uses the exact recovery config and pinned Clang, targets Jaguar, does not
-  arbitrarily clear the recovery's module signature policy.
-
-## Current hardware bring-up
-
-The user reported two successful in-tree ACK 6.18.21 builds, first with the
-core PS4 platform and southbridge backport, then with Liverpool/Gladius AMDGPU
-rendering and display objects. This is compilation evidence, not a hardware
-validation result. The warning fixes in patch 0011 still need a rebuild.
-
-Run the diskless boot test using the already patched, successfully built tree
-and the original local Strawberry and Thebe archives:
+From the experimental repository checkout, with the existing patched ACK
+tree intact:
 
 ```sh
-bash googlebook/build-boot-test.sh /path/to/android-kernel-ps4 \
-  /path/to/linux-v7.3.4.tar.gz /path/to/thebe-initramfs-latest.tar.gz \
-  "$HOME/ps4-ack-boot-test"
+python3 googlebook/sync-ps4-irq.py "$HOME/android-kernel-ps4"
 ```
 
-The builder saves the previous kernel and config, embeds the 21 required
-render-engine firmware blobs locally, and produces a new kernel, a minimal
-BusyBox diagnostic ramdisk, bootargs, and VRAM setting in the output's usb
-directory. Copy the boot files to a dedicated existing FAT32 USB volume.
-Use the already working PS4 Linux loader for the console's firmware. The
-ramdisk only mounts virtual filesystems and does not install an OS or mount
-any storage automatically. Inspect /run/ps4-boot-report.txt and capture dmesg.
-The full build and hardware execution are not verified by this repository's
-CI. Video codecs and Android graphics userspace remain outstanding.
-
-## First platform patch
-
-The first source-port stage now generates the PS4 x86 platform patch from the
-verified Strawberry archive. It copies the original platform setup, calibration
-and header sources, and inserts the PS4 subarchitecture enum, Kconfig, Kbuild
-and early dispatch hooks without replacing shared ACK files. The generator
-requires the exact pristine ACK Git commit, checks anchors and the numeric boot
-ABI, and runs `git apply --check` before keeping its output.
+Review the preview. The synchronizer is intended to be idempotent and fails
+on unexpected anchors. Apply only the identified reference behavior:
 
 ```sh
-python3 googlebook/prepare.py ack-git
-python3 googlebook/stage-platform.py \
-  --strawberry /path/to/linux-v7.3.4.tar.gz \
-  --ack work/googlebook/ack-git \
-  --out work/googlebook/0001-ps4-platform.patch
+python3 googlebook/sync-ps4-irq.py "$HOME/android-kernel-ps4" --apply
+env ACK_PS4_SOURCE="$HOME/android-kernel-ps4" bash scripts/build-googlebook-kernel.sh
 ```
 
-Review the generated patch before applying it. This first patch intentionally
-does not complete the southbridge dependencies or GPU API backport; it cannot
-yet produce a bootable kernel. This section describes the initial generator, now superseded for bring-up by
-the core and GPU patch series and the user's successful compilation. No recovery or release artifacts have changed.
-
-## Local workflow
-
-On an x86-64 Linux build host, install git, curl, Python 3.11+, make, standard
-kernel build dependencies, and lz4. Allow ample scratch storage for the
-recovery (~7.8 GB compressed, ~19 GB logical raw), kernel source, compiler
-and objects. The default workspace is gitignored.
+The build entry point validates rather than silently modifies the current
+configuration. If the preflight fails, resolve the specific reported
+difference before compiling. A passing preflight is not hardware proof.
 
 ```sh
-python3 googlebook/prepare.py source
-python3 googlebook/prepare.py inspect
-python3 googlebook/prepare.py ack
-python3 googlebook/audit-ps4-port.py \
-  --strawberry /path/to/linux-v7.3.4.tar.gz \
-  --ack work/googlebook/ack/source \
-  --out work/googlebook/port-audit.json
+env ACK_PS4_SOURCE="$HOME/android-kernel-ps4" bash scripts/build-googlebook-kernel.sh --clean-build
 ```
 
-For offline recovery import use `prepare.py inspect --recovery-zip /path/to/recovery.zip`.
-The original raw recovery is never used as a writable installation target.
+The full build is optional until the preflight passes. No automatic USB
+deployment. The current local build #6 source and config were not uploaded
+after the last corrections, so the exact latest tree and resolved settings
+cannot be assumed. The revised scripts are not yet compiled or hardware
+tested.
 
-After actually porting the PS4 drivers and common call sites to the pinned ACK
-revision in a dedicated Git checkout, configure with:
+## Existing tools
 
-```sh
-ACK_PS4_SOURCE=/path/to/reviewed-ack-ps4 \
-  bash scripts/build-googlebook-kernel.sh
+- `sources.json`, `prepare.py`: pinned recovery, GBRUNCH and ACK acquisition.
+- `audit-ps4-port.py`: source inventory and comparison.
+- `sync-ps4-irq.py`: existing IRQ/IOMMU synchronizer.
+- `../scripts/build-googlebook-kernel.sh`: gated ACK hardware build.
+- `build-diagnostic-initramfs.py`: diagnostic-only Thebe BusyBox ramdisk.
+- Earlier numbered patches and custom loader are historical development
+  artifacts, not instructions to reapply or use the custom loader.
+- `ps4-ack.cfg`: historical Android requirements fragment, not the current
+  hardware build config.
+
+## References
+
+- [Original boot map](../docs/BOOT-MAP.md)
+- [GBRUNCH pinned source](https://github.com/danbyumagic/gbrunch/tree/a8936fd33e50efda3f1b36e332ab30b67b709ab1)
+- [ACK pinned source](https://android.googlesource.com/kernel/common/+/3938c8d97142d5cf31543aa96f864a2cf832dda0)
+- [Strawberry](https://gitlab.com/rmuxnet/linux)
+
+No native Googlebook boot or production PKG is established.
+
+## Build #9 parity audit — not a complete hardware port
+
+Build #9, 14,656,512 bytes (SHA-256 bebd35ce9fe5e94e551cafaf18b2698f4826254a65b7a075232f017e30eede8b),
+passes the original 99-option gate. It is still a rendering-only port, not
+the original release's full hardware implementation. The uploaded working
+configuration has 1,892 enabled symbols and 37 firmware blobs (3,393,495 bytes
+uncompressed); build #9 has 1,625 enabled symbols and 21 blobs (263,456 bytes).
+The working config uses Zstd/ThinLTO and build #9 gzip/no LTO. The project notes
+do not record the original compressed bzImage size; size is not a pass criterion.
+
+`sync-ps4-platform.py` copies the original RNG registration layer and DMI
+identity helper, restores the GPU automatic-recovery safeguard and original
+Marvell power-management hooks, and stages the working 37-blob firmware inventory
+locally. It checks SDHCI hooks for all three families. DMI fallback is restricted
+to PS4 and does not fabricate a raw SMBIOS table. The separate generated
+platform.cfg enables the corresponding drivers and HDMI audio codecs.
+No firmware binaries are committed. Default execution is preview only;
+`--apply` synchronizes the ACK source and stages firmware without modifying
+the active config. Run with the extracted Strawberry 7.3.4 tree and actual
+working 7.3.3 config.
+
+The synchronizer passed two applications on an isolated copy of the supplied ACK
+source files; the second produced no changes. All 37 firmware checksums passed.
+The 24 additional configuration requirements passed a compatibility resolution
+using an older Kconfig parser in an isolated shadow tree; native ACK compilation
+and console validation remain outstanding.
+
+Merge the generated platform.cfg in addition to the already verified hardware
+profile, resolve with ACK's native olddefconfig, and validate the resulting
+config using `check-ack-hardware.py --platform-fragment /path/to/platform.cfg`.
+Use the same check on extract-ikconfig output after the next build. Do not
+replace the original loader or diagnostic ramdisk.
+
+Still incomplete: Liverpool/Gladius UVD/VCE and the job/fence/firmware
+initialization dependencies; MediaTek MT7668 vendor WLAN/BT source; optional
+CCP storage acceleration; original build-profile parity (ThinLTO/Zstd);
+Android userspace and vendor ABI. Firmware staging does not implement the
+missing drivers. Keep the current diskless build separate from the release
+and do not claim hardware completion based on config or image size.
+
+## Full hardware integration candidate
+
+Use the already patched ACK 6.18.21 tree and the original extracted Strawberry
+7.3.4 archive. The original source and loader remain unchanged. The new entry
+point previews all source synchronizers, applies the IRQ/IOMMU, platform,
+codec and MediaTek changes, stages all 37 reference firmware files, resolves
+Kconfig natively, checks the combined profile (including ThinLTO and Zstd),
+then performs a clean Jaguar-targeted build and verifies the embedded config.
+
+```bash
+bash googlebook/build-ps4-complete.sh \
+  "$HOME/android-kernel-ps4" \
+  /path/to/linux-v7.3.4 \
+  /path/to/working-chromeos.config \
+  "$HOME/ps4-ack-full-build"
 ```
 
-Use a fresh `GOOGLEBOOK_KERNEL_OUT` and append `--compile` for the compilation
-stage. A successful compilation is not a KMI admission or hardware test.
+The output directory must not already exist. It contains build.log, source
+previews/diffs, initial/resolved/embedded config, firmware checksums and,
+only after successful compilation and verification, bzImage, vmlinux,
+System.map and SHA256SUMS. This entry point modifies the supplied ACK checkout,
+not the reference or a USB drive. The status inventory and tracked diffs are
+not a backup of untracked source; preserve your existing checkout separately.
 
-## Architecture and acceptance gates
+Sources: the 7.3.4 supplied Strawberry reference, the closer [6.18.21
+Strawberry branch](https://github.com/k-e034/ps4-linux-12xx/tree/1cbade11dfc0bb8a6432aed834b41e80a0a956fe),
+and the [6.18 MT7668 callback adaptation](https://github.com/meerzulee/linux-psx/blob/master/platforms/ps4/patches/6.18-baikal/0500-network-mt7668/0008-mt76x8-cfg80211-6.18-radio-index.patch).
+The older Strawberry branch lacks the later native video codecs and is
+not a replacement for the all-family reference. The codec synchronizer
+imports the later UVD/VCE implementations with ACK job/fence adaptations.
+The MediaTek synchronizer restores ACK's output-cookie semantics and
+corrects TX-power forwarding; BT power policy is scoped to MT7668.
 
-1. Port PS4 x86 platform early setup and southbridge IRQ routing, USB, RTC,
-   storage, network, audio and display drivers to Android 6.18.21. Strawberry
-   7.3.4 is a hardware reference, not a compatible replacement kernel.
-2. Validate Jaguar ISA compatibility across the kernel, Android userspace and
-   graphics libraries; neither AMD Ryzen nor Intel laptop support establishes
-   Jaguar compatibility.
-3. Audit the exact Android KMI/module closure. Rebuild required modules against
-   the new kernel. Test first in QEMU without a physical disk; then boot on PS4
-   with a non-destructive external USB layout and logging. No stock Intel modules
-   should be force-loaded into an incompatible kernel.
-4. Implement Android-compatible RadeonSI/RADV, AMD minigbm, allocator/mapper
-   and HWC3 integration for Liverpool/Gladius. The existing Linux desktop Mesa
-   build is not an Android HAL. Validate GPU binding, scanout and compositor
-   independently.
-5. Adapt the embedded PS4 loader handoff to Android's first-stage ramdisk and
-   bootconfig, with persistent diagnostics. GBRUNCH's GRUB/UEFI entry is not
-   directly usable by the PS4 Linux loader.
-6. Implement a separate installer and Android dynamic-partition/userdata
-   storage layout. The old ChromeOS image installer expects STATE and ROOT-A,
-   and must not be pointed at Googlebook recovery data. No internal disk writes
-   until a separate external USB trial has passed.
-7. Evaluate recovery-derived assets, AVB state, SELinux, hardware-backed
-   security, and redistribution rights before any PKG release. Preserve original
-   recovery bytes; local compatibility assembly does not establish stock AVB
-   trust. Ship redistributable code only unless rights are established.
-
-## Upstream status
-
-At the pinned GBRUNCH revision the Intel HP test path reached a desktop.
-The AMD replacement kernel compiled and loaded its AMDGPU dependency closure
-in QEMU, but an AMD Android image and physical AMD GPU rendering were not
-demonstrated. The experimental branch contains PS4 ACK backport generators and follow-up
-patches with user-reported compilation success. Android graphics HALs,
-Android-native boot integration, and the Android installer remain unfinished.
-
-Sources: [GBRUNCH](https://github.com/danbyumagic/gbrunch/tree/a8936fd33e50efda3f1b36e332ab30b67b709ab1),
-[AMD investigation](https://github.com/danbyumagic/gbrunch/blob/a8936fd33e50efda3f1b36e332ab30b67b709ab1/AMD.md),
-[Android kernel source](https://android.googlesource.com/kernel/common/+/3938c8d97142d5cf31543aa96f864a2cf832dda0),
-[Strawberry](https://gitlab.com/rmuxnet/linux).
+Validation: individual source application tests passed on isolated copies
+of the supplied ACK files (20 changed codec files; 213 changed MediaTek
+paths; second application zero changes for both). Native Kconfig compilation
+in the assistant environment fails because flex is unavailable. There is no
+new compiled kernel or hardware validation from these changes yet.
+CCP storage acceleration remains excluded from the diskless candidate;
+the original loader, firmware sources and diagnostic ramdisk are retained.
+Android recovery userspace, vendor modules/KMI and graphics HAL admission
+are separate gates. Do not infer boot success from image size or source
+application alone.
