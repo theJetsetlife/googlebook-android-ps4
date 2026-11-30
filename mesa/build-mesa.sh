@@ -6,6 +6,11 @@
 # surfaceless platform, glvnd, shared glapi, LLVM linked statically.
 set -euo pipefail
 HERE=$(cd "$(dirname "$0")" && pwd)
+case "${MESA_VERSION:-26.3.1}" in
+  26.3.1) exec bash "$HERE/experimental/build.sh" ;;
+  24.0.9) ;;
+  *) echo "Unsupported MESA_VERSION" >&2; exit 1 ;;
+esac
 IMG=ps4-mesa-build:debian12
 docker build -q -t "$IMG" "$HERE" >/dev/null
 rm -rf "$HERE/build" "$HERE/out"; mkdir -p "$HERE/out"
