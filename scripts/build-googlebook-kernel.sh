@@ -56,7 +56,7 @@ done < "$B/googlebook/ps4-ack.cfg"
 "$SRC/scripts/config" --file "$OUT/.config" --disable CONFIG_LOCALVERSION_AUTO
 export LD_LIBRARY_PATH="$WORK/ack/clang-r584948c/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
 export KCFLAGS="-march=btver2 -mtune=btver2"
-MAKE=(make -C "$SRC" O="$OUT" ARCH=x86_64 LLVM="$CLANG/" -j"${JOBS:-$(nproc)}")
+MAKE=(make -C "$SRC" O="$OUT" ARCH=x86_64 LLVM="$CLANG/" HOSTCFLAGS="-Wno-error=unused-but-set-global" -j"${JOBS:-$(nproc)}")
 "${MAKE[@]}" olddefconfig
 python3 "$B/scripts/check-kernel-config.py" "$OUT/.config" "$B/googlebook/ps4-ack.cfg"
 if [ "${1:-}" = --compile ]; then
