@@ -1,6 +1,6 @@
 # Experimental v1.02 update queue — FydeOS on PS4
 
-Target OS: openFyde AMD Graphics (amd64-openfyde_apu), r144, the official prebuilt open-source baseline. The public
+Target OS: openFyde AMD Graphics (amd64-openfyde_apu), r150 fyDroid + Notialis r4 developer image (2026-10-27), selected for Android and Linux container support. The public
 v1.00/v1.01 releases and historical Flex documentation describe the previous baseline.
 Do not infer the FydeOS glibc, minigbm, libdrm, partition layout or verity ABI from Flex.
 
@@ -8,7 +8,7 @@ Do not infer the FydeOS glibc, minigbm, libdrm, partition layout or verity ABI f
 
 | Priority | Component | Candidate | Status / acceptance criterion |
 |---|---|---|---|
-| P0 | openFyde image | AMD Graphics r144 | Official image URL and SHA-256 pinned; download and inspect actual GPT, ROOT-A verity, STATE filesystem, Upstart jobs and redistribution terms. |
+| P0 | openFyde image | AMD Graphics r150 r4 | Published filename and MD5 pinned; direct download URL not verified. Inspect actual GPT, ROOT-A verity, STATE/LVM layout, Upstart jobs and redistribution terms. |
 | P0 | Strawberry kernel | 7.3.4 | Source build wired; compile both variants, check config and console hardware. |
 | P0 | Thebe initramfs | Supplied latest archive | Adapter and build wired; complete integrated build and exercise mount/handoff paths. |
 | P0 | Mesa | 26.3.1 | Official source checksum pinned; PS4 patches imported from DionKill; strict application, compiler build and actual FydeOS ABI/hardware tests pending. |
@@ -17,8 +17,15 @@ Do not infer the FydeOS glibc, minigbm, libdrm, partition layout or verity ABI f
 | P1 | Linux loader | v25.3 | Retain source-built embedded payload; test 14.02 and previous supported firmware. |
 | P1 | Firmware | Kernel-required AMD, Marvell, MediaTek blobs | Inventory and validate against the exact Strawberry version; no regulatory database in early initramfs. |
 | P1 | Storage tools | e2fsprogs 1.47.4 candidate; audit cryptsetup, dmsetup, BusyBox, xz and pv | Confirm shipped versions and applets, static binaries and filesystem feature compatibility; keep proven tools until tested. |
-| P1 | Android and Linux containers | openFyde r150 fyDroid + Notialis test image | Evaluate separately after r144 boot works; availability and compatibility on PS4 are unconfirmed. |
+| P1 | Android and Linux containers | fyDroid container r32 + Notialis Arch Linux | Primary target; validate binder, namespaces, cgroups, seccomp, graphics and app launch. PS4 compatibility unconfirmed. |
 | P2 | OpenOrbis installer/toolchain | Audit upstream version and runtime modules | Keep same title ID and PKG asset contract; rebuild, verify metadata and packaging. |
+
+## r150-specific requirements
+
+- The AMD r4 release reports Mesa 26.2.5 and AMD Android display-buffer fixes. Preserve this as a matching-version port candidate if Mesa 26.3.1 breaks the graphics contract. Validate RadeonSI, RADV and Android buffer sharing against the real image; the current host Mesa build is RadeonSI-only and does not establish Vulkan support.
+- The upstream installed system uses LVM for container storage. Do not assume a freshly recreated ext4 STATE partition will retain bundled container payloads or reproduce the upstream LVM migration. Audit image data, container provisioning and disk selection before adapting the PS4 image builder. Retain at least the upstream recommended 60 GB drive capacity for planning.
+- The developer image reports root SSH access using a public ChromiumOS test key. Treat this as a release security blocker; audit and disable unintended remote access without compromising the read-only root and verification design.
+- r144 remains an explicit fallback only; Android is a required goal of this experiment.
 
 ## Graphics implementation
 
@@ -51,11 +58,12 @@ Do not infer the FydeOS glibc, minigbm, libdrm, partition layout or verity ABI f
 
 ## Image acquisition
 
-Run `bash scripts/fetch-openfyde.sh` on the build host. It downloads the official r144 AMD image, verifies the published SHA-256, decompresses it into `dl/openfyde/r144/` and marks the raw image read-only. The existing Flex artifacts are untouched. The download is not yet completed in the assistant environment. Do not package the image until its verity, storage layout, installer safety and runtime compatibility have been checked.
+The published AMD archive is `amd64-openfyde_apu-r150-fydroid-notialis-r4.img.xz`, MD5 `23d97db0bdfff285ade4d31c78a34a0e`. Import it using `bash scripts/fetch-openfyde.sh /path/to/archive.img.xz`. The script checks the published MD5, records a local SHA-256 and decompresses the archive into `dl/openfyde/r150-r4/` with a read-only raw image. MD5 is an integrity check, not cryptographic authentication. No direct r150 download URL has been independently verified and the image has not been retrieved or inspected. `OPENFYDE_RELEASE=r144 bash scripts/fetch-openfyde.sh` selects the older fallback explicitly. Do not package r150 until the release gates have passed.
 
 ## Upstream references
 
-- [openFyde AMD r144 official release](https://github.com/openFyde/overlay-amd64-openfyde_apu/releases/tag/r144)
+- [openFyde r150 r4 developer announcement](https://www.reddit.com/r/FydeOS/comments/1xgm2fp/openfyde_r150_fydroid_notialis_r4_android_apps/)
+- [openFyde AMD r144 official fallback release](https://github.com/openFyde/overlay-amd64-openfyde_apu/releases/tag/r144)
 - [FydeOS v23 / fyDroid](https://fydeos.io/blog/release-note-v23/)
 - [Mesa 26.3.1](https://docs.mesa3d.org/relnotes/26.3.1.html)
 - [LLVM releases](https://releases.llvm.org/)
