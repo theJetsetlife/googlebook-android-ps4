@@ -1,0 +1,126 @@
+#!/usr/bin/env bash
+# Build a separate Googlebook diagnostic loader from the pinned upstream source.
+set -euo pipefail
+[[ $# == 2 ]] || { echo "Usage: $0 PS4_LOADER_SOURCE_ZIP NEW_OUTPUT_DIR" >&2; exit 2; }
+archive=$(realpath "$1")
+out=$(realpath -m "$2")
+[[ ! -e "$out" ]] || { echo "Choose a new output directory" >&2; exit 1; }
+echo "77b2cddd888d312ec757bdd9b131307d81c386630f232f5b6fbd14c9726bde7e  $archive" | sha256sum -c -
+for tool in unzip python3 gcc make ld ar objcopy; do command -v "$tool" >/dev/null || { echo "Missing $tool" >&2; exit 1; }; done
+mkdir -p "$out"
+unzip -q "$archive" -d "$out"
+src="$out/ps4-linux-loader-master"
+python3 - "$src/linux/main-aio.c" <<'PY'
+from pathlib import Path
+import sys
+p=Path(sys.argv[1]); s=p.read_text()
+a=s.index('int read_file('); b=s.index('// evf_open',a)
+s=s[:a]+r'''static int read_file(const char *path, char **ptr, unsigned long long *sz,
+                     unsigned long long limit)
+{
+    int fd = open(path, O_RDONLY);
+    if (fd < 0) return -1;
+    off_t length = lseek(fd, 0, SEEK_END);
+    if (length <= 0 || (unsigned long long)length > limit ||
+        lseek(fd, 0, SEEK_SET) < 0) { close(fd); return -1; }
+    char *buf = mmap(NULL, (size_t)length + 1, PROT_READ | PROT_WRITE,
+                     MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
+    if (buf == MAP_FAILED) { close(fd); return -1; }
+    size_t done = 0;
+    while (done < (size_t)length) {
+        ssize_t n = read(fd, buf + done, (size_t)length - done);
+        if (n <= 0) { munmap(buf, (size_t)length + 1); close(fd); return -1; }
+        done += (size_t)n;
+    }
+    close(fd);
+    buf[length] = '\0';
+    *ptr = buf; *sz = (unsigned long long)length;
+    return 0;
+}
+
+static unsigned int le32(const unsigned char *p)
+{
+    return (unsigned int)p[0] | ((unsigned int)p[1] << 8) |
+           ((unsigned int)p[2] << 16) | ((unsigned int)p[3] << 24);
+}
+
+static int validate_boot_set(char *kernel, unsigned long long ks,
+                             char *initrd, unsigned long long rs,
+                             char *cmdline, unsigned long long cs,
+                             char *vram, unsigned long long vs, int *mb)
+{
+    const unsigned char *k = (const unsigned char *)kernel;
+    if (ks < 0x264 || k[0x1fe] != 0x55 || k[0x1ff] != 0xaa ||
+        k[0x202] != 'H' || k[0x203] != 'd' || k[0x204] != 'r' || k[0x205] != 'S' ||
+        (k[0x206] | (k[0x207] << 8)) < 0x20c || !(k[0x236] & 1)) return -1;
+    if (rs < 3 || (unsigned char)initrd[0] != 0x1f ||
+        (unsigned char)initrd[1] != 0x8b || initrd[2] != 8) return -1;
+    while (cs && (cmdline[cs-1] == '\n' || cmdline[cs-1] == '\r')) cmdline[--cs] = 0;
+    if (!cs || cs >= le32(k + 0x238)) return -1;
+    for (unsigned long long i = 0; i < cs; i++)
+        if ((unsigned char)cmdline[i] < 32 || (unsigned char)cmdline[i] > 126) return -1;
+    while (vs && (vram[vs-1] == '\n' || vram[vs-1] == '\r')) vram[--vs] = 0;
+    if (!vs || vs > 4) return -1;
+    int n = 0;
+    for (unsigned long long i = 0; i < vs; i++) {
+        if (vram[i] < '0' || vram[i] > '9') return -1;
+        n = n * 10 + vram[i] - '0';
+    }
+    if (n < 32 || n > 4096) return -1;
+    *mb = n;
+    return 0;
+}
+
+'''+s[b:]
+a=s.index('    // Linux files loading from USB or HDD'); b=s.index('    // Launch kernel exploit',a)
+s=s[:a]+r'''    // A complete Googlebook boot set must come from one USB device.
+    char *kernel = NULL, *initrd = NULL, *cmdline = NULL, *vramstr = NULL;
+    unsigned long long kernel_size = 0, initrd_size = 0, cmdline_size = 0, vramstr_size = 0;
+    int vram_mb = 0, ready = 0;
+    const char *paths[2][4] = {
+        {"/mnt/usb0/googlebook/bzImage", "/mnt/usb0/googlebook/initramfs.cpio.gz",
+         "/mnt/usb0/googlebook/bootargs.txt", "/mnt/usb0/googlebook/vram.txt"},
+        {"/mnt/usb1/googlebook/bzImage", "/mnt/usb1/googlebook/initramfs.cpio.gz",
+         "/mnt/usb1/googlebook/bootargs.txt", "/mnt/usb1/googlebook/vram.txt"}
+    };
+    for (int i = 0; i < 2; i++) {
+        if (!read_file(paths[i][0], &kernel, &kernel_size, 128ULL << 20) &&
+            !read_file(paths[i][1], &initrd, &initrd_size, 64ULL << 20) &&
+            !read_file(paths[i][2], &cmdline, &cmdline_size, 4096) &&
+            !read_file(paths[i][3], &vramstr, &vramstr_size, 16) &&
+            !validate_boot_set(kernel, kernel_size, initrd, initrd_size,
+                               cmdline, cmdline_size, vramstr, vramstr_size, &vram_mb)) {
+            ready = 1;
+            munmap(vramstr, vramstr_size + 1);
+            break;
+        }
+        if (kernel) munmap(kernel, kernel_size + 1);
+        if (initrd) munmap(initrd, initrd_size + 1);
+        if (cmdline) munmap(cmdline, cmdline_size + 1);
+        if (vramstr) munmap(vramstr, vramstr_size + 1);
+        kernel = initrd = cmdline = vramstr = NULL;
+        kernel_size = initrd_size = cmdline_size = vramstr_size = 0;
+    }
+    if (!ready) {
+        alert("Googlebook: no complete valid boot set in USB /googlebook/");
+        return 1;
+    }
+    alert("Googlebook: validated diagnostic boot set");
+
+'''+s[b:]
+p.write_text(s)
+PY
+# Verify the changed userspace entry point without assembling the upstream blobs.
+(cd "$src/linux" && gcc -fsyntax-only -isystem ../freebsd-headers -nostdinc -ffreestanding -DVRAM_MB_DEFAULT=1024 main-aio.c)
+if [[ ${PREPARE_ONLY:-0} == 1 ]]; then echo "Prepared source: $src"; exit 0; fi
+command -v yasm >/dev/null || { echo "Install yasm, then run make -C '$src/linux' payloads/linux-1024mb.bin" >&2; exit 1; }
+make -C "$src/linux" -j"${JOBS:-$(nproc)}" payloads/linux-1024mb.bin
+install -m 644 "$src/linux/payloads/linux-1024mb.bin" "$out/googlebook-loader.bin"
+python3 - "$out/googlebook-loader.bin" <<'PY'
+from pathlib import Path
+import sys
+p=Path(sys.argv[1]); b=p.read_bytes()
+if not b or b[:4]==b'\x7fELF' or len(b)>512*1024: raise SystemExit('Unexpected raw payload format/size')
+PY
+(cd "$out" && sha256sum googlebook-loader.bin > googlebook-loader.bin.sha256)
+echo "Loader: $out/googlebook-loader.bin"
