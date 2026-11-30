@@ -15,21 +15,24 @@ from pathlib import Path
 import sys
 p=Path(sys.argv[1]); s=p.read_text()
 a=s.index('int read_file('); b=s.index('// evf_open',a)
-s=s[:a]+r'''static int read_file(const char *path, char **ptr, unsigned long long *sz,
+s=s[:a]+r'''static const char *read_problem;
+static int read_file(const char *path, char **ptr, unsigned long long *sz,
                      unsigned long long limit)
 {
     int fd = open(path, O_RDONLY);
-    if (fd < 0) return -1;
+    if (fd < 0) { read_problem = "open failed"; return -1; }
     off_t length = lseek(fd, 0, SEEK_END);
-    if (length <= 0 || (unsigned long long)length > limit ||
-        lseek(fd, 0, SEEK_SET) < 0) { close(fd); return -1; }
+    if (length <= 0) { read_problem = "seek/empty file"; close(fd); return -1; }
+    if ((unsigned long long)length > limit) { read_problem = "file exceeds size limit"; close(fd); return -1; }
+    if (lseek(fd, 0, SEEK_SET) < 0) { read_problem = "seek to start failed"; close(fd); return -1; }
     char *buf = mmap(NULL, (size_t)length + 1, PROT_READ | PROT_WRITE,
                      MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
-    if (buf == MAP_FAILED) { close(fd); return -1; }
+    if (buf == MAP_FAILED) { read_problem = "memory mapping failed"; close(fd); return -1; }
     size_t done = 0;
     while (done < (size_t)length) {
-        ssize_t n = read(fd, buf + done, (size_t)length - done);
-        if (n <= 0) { munmap(buf, (size_t)length + 1); close(fd); return -1; }
+        size_t remaining = (size_t)length - done;
+        ssize_t n = read(fd, buf + done, remaining > 1048576 ? 1048576 : remaining);
+        if (n <= 0) { read_problem = "read failed or premature EOF"; munmap(buf, (size_t)length + 1); close(fd); return -1; }
         done += (size_t)n;
     }
     close(fd);
@@ -77,14 +80,17 @@ s=s[:a]+r'''    // A complete Googlebook boot set must come from one USB device.
     char *kernel = NULL, *initrd = NULL, *cmdline = NULL, *vramstr = NULL;
     unsigned long long kernel_size = 0, initrd_size = 0, cmdline_size = 0, vramstr_size = 0;
     int vram_mb = 0, ready = 0;
-    const char *paths[2][4] = {
+    const char *paths[4][4] = {
         {"/mnt/usb0/googlebook/bzImage", "/mnt/usb0/googlebook/initramfs.cpio.gz",
          "/mnt/usb0/googlebook/bootargs.txt", "/mnt/usb0/googlebook/vram.txt"},
         {"/mnt/usb1/googlebook/bzImage", "/mnt/usb1/googlebook/initramfs.cpio.gz",
-         "/mnt/usb1/googlebook/bootargs.txt", "/mnt/usb1/googlebook/vram.txt"}
+         "/mnt/usb1/googlebook/bootargs.txt", "/mnt/usb1/googlebook/vram.txt"},
+        {"/mnt/usb0/bzImage", "/mnt/usb0/initramfs.cpio.gz", "/mnt/usb0/bootargs.txt", "/mnt/usb0/vram.txt"},
+        {"/mnt/usb1/bzImage", "/mnt/usb1/initramfs.cpio.gz", "/mnt/usb1/bootargs.txt", "/mnt/usb1/vram.txt"}
     };
-    for (int i = 0; i < 2; i++) {
+    for (int i = 0; i < 4; i++) {
         const char *problem = NULL;
+        read_problem = NULL;
         if (read_file(paths[i][0], &kernel, &kernel_size, 128ULL << 20))
             problem = paths[i][0];
         else if (read_file(paths[i][1], &initrd, &initrd_size, 64ULL << 20))
@@ -95,13 +101,15 @@ s=s[:a]+r'''    // A complete Googlebook boot set must come from one USB device.
             problem = paths[i][3];
         else if (validate_boot_set(kernel, kernel_size, initrd, initrd_size,
                                    cmdline, cmdline_size, vramstr, vramstr_size, &vram_mb))
-            problem = i == 0 ? "Googlebook usb0: file validation failed" :
-                               "Googlebook usb1: file validation failed";
+            problem = "Googlebook: boot set header/content validation failed";
         if (!problem) {
             ready = 1;
             munmap(vramstr, vramstr_size + 1);
             break;
         }
+        log_msg(problem);
+        if (read_problem) log_msg(read_problem);
+        if (read_problem && (i == 0 || i == 2)) alert(read_problem);
         alert(problem);
         if (kernel) munmap(kernel, kernel_size + 1);
         if (initrd) munmap(initrd, initrd_size + 1);
@@ -111,7 +119,7 @@ s=s[:a]+r'''    // A complete Googlebook boot set must come from one USB device.
         kernel_size = initrd_size = cmdline_size = vramstr_size = 0;
     }
     if (!ready) {
-        alert("Googlebook: no complete valid boot set in USB /googlebook/");
+        alert("Googlebook: no valid boot set in USB /googlebook/ or root");
         return 1;
     }
     alert("Googlebook: validated diagnostic boot set");
