@@ -23,6 +23,29 @@ original recovery nor generated Google vendor/system/boot images belong in Git.
   Uses the exact recovery config and pinned Clang, targets Jaguar, does not
   arbitrarily clear the recovery's module signature policy.
 
+## First platform patch
+
+The first source-port stage now generates the PS4 x86 platform patch from the
+verified Strawberry archive. It copies the original platform setup, calibration
+and header sources, and inserts the PS4 subarchitecture enum, Kconfig, Kbuild
+and early dispatch hooks without replacing shared ACK files. The generator
+requires the exact pristine ACK Git commit, checks anchors and the numeric boot
+ABI, and runs `git apply --check` before keeping its output.
+
+```sh
+python3 googlebook/prepare.py ack-git
+python3 googlebook/stage-platform.py \
+  --strawberry /path/to/linux-v7.3.4.tar.gz \
+  --ack work/googlebook/ack-git \
+  --out work/googlebook/0001-ps4-platform.patch
+```
+
+Review the generated patch before applying it. This first patch intentionally
+does not complete the southbridge dependencies or GPU API backport; it cannot
+yet produce a bootable kernel. The exact ACK checkout was not accessible in
+the integration session, so generation and application have not been exercised
+against the actual target. No recovery or release artifacts have changed.
+
 ## Local workflow
 
 On an x86-64 Linux build host, install git, curl, Python 3.11+, make, standard
