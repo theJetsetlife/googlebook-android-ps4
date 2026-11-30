@@ -84,16 +84,25 @@ s=s[:a]+r'''    // A complete Googlebook boot set must come from one USB device.
          "/mnt/usb1/googlebook/bootargs.txt", "/mnt/usb1/googlebook/vram.txt"}
     };
     for (int i = 0; i < 2; i++) {
-        if (!read_file(paths[i][0], &kernel, &kernel_size, 128ULL << 20) &&
-            !read_file(paths[i][1], &initrd, &initrd_size, 64ULL << 20) &&
-            !read_file(paths[i][2], &cmdline, &cmdline_size, 4096) &&
-            !read_file(paths[i][3], &vramstr, &vramstr_size, 16) &&
-            !validate_boot_set(kernel, kernel_size, initrd, initrd_size,
-                               cmdline, cmdline_size, vramstr, vramstr_size, &vram_mb)) {
+        const char *problem = NULL;
+        if (read_file(paths[i][0], &kernel, &kernel_size, 128ULL << 20))
+            problem = paths[i][0];
+        else if (read_file(paths[i][1], &initrd, &initrd_size, 64ULL << 20))
+            problem = paths[i][1];
+        else if (read_file(paths[i][2], &cmdline, &cmdline_size, 4096))
+            problem = paths[i][2];
+        else if (read_file(paths[i][3], &vramstr, &vramstr_size, 16))
+            problem = paths[i][3];
+        else if (validate_boot_set(kernel, kernel_size, initrd, initrd_size,
+                                   cmdline, cmdline_size, vramstr, vramstr_size, &vram_mb))
+            problem = i == 0 ? "Googlebook usb0: file validation failed" :
+                               "Googlebook usb1: file validation failed";
+        if (!problem) {
             ready = 1;
             munmap(vramstr, vramstr_size + 1);
             break;
         }
+        alert(problem);
         if (kernel) munmap(kernel, kernel_size + 1);
         if (initrd) munmap(initrd, initrd_size + 1);
         if (cmdline) munmap(cmdline, cmdline_size + 1);
