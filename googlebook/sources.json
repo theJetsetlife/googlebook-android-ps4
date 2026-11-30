@@ -18,7 +18,9 @@
     "archive_sha256": "d9cdb66cf162a1c965d7d10fc52e0189b8be219f43b1e305ce40004e0395b1e9",
     "tag": "android17-6.18-2026-06_r52",
     "git_url": "https://android.googlesource.com/kernel/common",
-    "archive_url": "https://android.googlesource.com/kernel/common/+archive/3938c8d97142d5cf31543aa96f864a2cf832dda0.tar.gz"
+    "archive_url": "https://android.googlesource.com/kernel/common/+archive/3938c8d97142d5cf31543aa96f864a2cf832dda0.tar.gz",
+    "user_git_archive_sha256": "3b0df1d2670a250c2e9bb1b4373a33317e299cefa0c9751c48d1c22cd894c1b5",
+    "user_git_archive_pax_commit": "3938c8d97142d5cf31543aa96f864a2cf832dda0"
   },
   "strawberry": {
     "version": "7.3.4",
