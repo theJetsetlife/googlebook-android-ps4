@@ -57,13 +57,13 @@ new = replace_once(new,
     "\tif (amd_iommu_irq_remap && ps4sb_status() < 0)\n\t\tamd_iommu_irq_remap = check_ioapic_information();")
 # Restore the remaining original IOMMU lifecycle decisions as a unit.
 # Accept both the old 0012 implementation and the previously synced state.
-if "PS4 Baikal:" not in new:
+if "if (ps4_is_baikal()) {" not in new:
     new = replace_once(new,
-        '''		iommu_disable(iommu);
+        r'''		iommu_disable(iommu);
 		clear_translation_pre_enabled(iommu);
 		pr_warn("Translation was enabled for IOMMU:%d but we are not in kdump mode\n",
 			iommu->index);''',
-        '''		if (ps4_is_baikal()) {
+        r'''		if (ps4_is_baikal()) {
 			pr_info("PS4 Baikal: IOMMU:%d pre-enabled, preserving state\n",
 				iommu->index);
 		} else {
