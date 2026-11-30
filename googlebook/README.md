@@ -169,3 +169,47 @@ CCP storage acceleration; original build-profile parity (ThinLTO/Zstd);
 Android userspace and vendor ABI. Firmware staging does not implement the
 missing drivers. Keep the current diskless build separate from the release
 and do not claim hardware completion based on config or image size.
+
+## Full hardware integration candidate
+
+Use the already patched ACK 6.18.21 tree and the original extracted Strawberry
+7.3.4 archive. The original source and loader remain unchanged. The new entry
+point previews all source synchronizers, applies the IRQ/IOMMU, platform,
+codec and MediaTek changes, stages all 37 reference firmware files, resolves
+Kconfig natively, checks the combined profile (including ThinLTO and Zstd),
+then performs a clean Jaguar-targeted build and verifies the embedded config.
+
+```bash
+bash googlebook/build-ps4-complete.sh \
+  "$HOME/android-kernel-ps4" \
+  /path/to/linux-v7.3.4 \
+  /path/to/working-chromeos.config \
+  "$HOME/ps4-ack-full-build"
+```
+
+The output directory must not already exist. It contains build.log, source
+previews/diffs, initial/resolved/embedded config, firmware checksums and,
+only after successful compilation and verification, bzImage, vmlinux,
+System.map and SHA256SUMS. This entry point modifies the supplied ACK checkout,
+not the reference or a USB drive. The status inventory and tracked diffs are
+not a backup of untracked source; preserve your existing checkout separately.
+
+Sources: the 7.3.4 supplied Strawberry reference, the closer [6.18.21
+Strawberry branch](https://github.com/k-e034/ps4-linux-12xx/tree/1cbade11dfc0bb8a6432aed834b41e80a0a956fe),
+and the [6.18 MT7668 callback adaptation](https://github.com/meerzulee/linux-psx/blob/master/platforms/ps4/patches/6.18-baikal/0500-network-mt7668/0008-mt76x8-cfg80211-6.18-radio-index.patch).
+The older Strawberry branch lacks the later native video codecs and is
+not a replacement for the all-family reference. The codec synchronizer
+imports the later UVD/VCE implementations with ACK job/fence adaptations.
+The MediaTek synchronizer restores ACK's output-cookie semantics and
+corrects TX-power forwarding; BT power policy is scoped to MT7668.
+
+Validation: individual source application tests passed on isolated copies
+of the supplied ACK files (20 changed codec files; 213 changed MediaTek
+paths; second application zero changes for both). Native Kconfig compilation
+in the assistant environment fails because flex is unavailable. There is no
+new compiled kernel or hardware validation from these changes yet.
+CCP storage acceleration remains excluded from the diskless candidate;
+the original loader, firmware sources and diagnostic ramdisk are retained.
+Android recovery userspace, vendor modules/KMI and graphics HAL admission
+are separate gates. Do not infer boot success from image size or source
+application alone.
