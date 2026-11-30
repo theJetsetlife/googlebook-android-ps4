@@ -6,10 +6,24 @@ itself is Google's image, unchanged and verified at every boot. This project add
 PS4 needs around it: the boot and install, a PS4 Linux kernel, PS4 graphics drivers and a
 few fixes.
 
-**Version 1.00** (2026-11-12): ChromeOS Flex 16805.36.0, Strawberry PS4 Linux 7.3.3, Mesa 24.0.9.
+**Version 1.01 (pre-release):** ChromeOS Flex 16805.36.0, Strawberry PS4 Linux 7.3.3, Mesa 24.0.9 and updated Linux loader v25.3 targeting firmware 14.02.
+
+- [Download v1.01 (experimental)](https://github.com/theJetsetlife/chromeos-ps4/releases/tag/v1.01)
+- [Download v1.00 (stable)](https://github.com/theJetsetlife/chromeos-ps4/releases/tag/v1.00)
+
+## What's new in 1.01
+
+- Updated AIO Linux loader dependency to v25.3, targeting PS4 firmware 14.02.
+- The loader is embedded in the installer PKG; no separate loader download is required.
+- Existing ChromeOS image, kernel, Mesa graphics stack, title ID and storage layout are retained.
+- Firmware 14.02 remains experimental pending full hardware validation.
+
+The v1.01 build changes are maintained on the [loader-v25.3 branch](https://github.com/theJetsetlife/chromeos-ps4/tree/loader-v25.3).
 ---
 
 ## What works
+
+The table below describes the existing v1.00 compatibility baseline. The v1.01 pre-release has not yet been independently regression-tested.
 
 | | Fat PS4 (Aeolia/belize) | PS4 Slim (Baikal) | PS4 Pro (Baikal) 
 |---|---|---|----|
@@ -31,17 +45,19 @@ few fixes.
 ## How to use
 
 ### What you need
-- A jailbroken PS4 on **firmware 5.05 up to 14.00** (the range the Linux loader supports)
-  with **GoldHEN** (tested with 2.4) and its **BinLoader** turned on (port 9090).
+- A jailbroken PS4 with **GoldHEN** (tested with 2.4) and its **BinLoader** turned on (port 9090).
+  - **v1.00:** upstream-supported firmware versions from 5.05 through 14.00.
+  - **v1.01:** adds experimental 14.02 support. Not every intermediate firmware is necessarily supported. Do not update console firmware solely to use this pre-release.
 - A TV on HDMI.
 - Free space on the PS4 drive: the storage size you pick + about 4 GB, plus 10 GB that
   always stay free. With the recommended 32 GB that is about 47 GB.
 - For a USB install: a USB drive (it is erased) and a USB keyboard.
 
 ### Install
-1. Copy `IV0000-CROS00001_00-CHROMEOSPS4INSTL.pkg` to the PS4 (for example to `/data/pkg`
+1. Download the PKG for your chosen version (`CHROMEOS-PS4-V1.01.pkg` for v1.01 or
+   `IV0000-CROS00001_00-CHROMEOSPS4INSTL.pkg` for v1.00), copy it to the PS4 (for example to `/data/pkg`
    over FTP) and install it with GoldHEN's Package Installer.
-2. Launch **ChromeOS for PS4**. It copies its files (about 1 GB).
+2. Launch **ChromeOS for PS4**. It copies its files (about 1 GB), including the embedded Linux loader.
 3. Answer the two questions (X selects, O cancels and closes the app):
    - **Where:** *PS4 drive* (games and saves stay) or *USB drive* (that drive is erased).
    - **Size** (PS4 drive only): *Next size* goes through 32 GB (recommended), 64, 128,
@@ -65,7 +81,7 @@ Restart from ChromeOS returns to OrbisOS (the PS4 system).
 
 ### Updating
 Install the newer PKG over the old one and launch it. It copies the new files once;
-ChromeOS and your data stay.
+ChromeOS and your data are intended to stay. Back up important data before testing a pre-release.
 
 ### Uninstall
 Delete these over FTP, then delete the app:
@@ -126,6 +142,8 @@ More detail: [docs/BOOT-MAP.md](docs/BOOT-MAP.md).
 ---
 
 ## Building from source
+
+The instructions below describe the original v1.00 build on `main`. For v1.01, see the [updated build instructions](https://github.com/theJetsetlife/chromeos-ps4/tree/loader-v25.3#building-from-source) on the development branch.
 
 Host: x86-64 Linux with clang/LLVM, Docker (for Mesa), xz, squashfs-tools, sgdisk and the
 [OpenOrbis PS4 Toolchain](https://github.com/OpenOrbis/OpenOrbis-PS4-Toolchain)
