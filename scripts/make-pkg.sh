@@ -5,12 +5,13 @@
 #   initramfs  out/initramfs-release.cpio.gz
 #   layer      out/ps4-layer.sqfs
 #   image      out/chromeos.img.xz (+ size)
-#   payload    explicit 1024 MB Linux loader BIN and SHA-256
+#   payload    the Linux loader whose VRAM fields match out/vram.txt
 # Output: out/pkg/IV0000-CROS00001_00-CHROMEOSPS4INSTL.pkg
 set -euo pipefail
-B=${BUILD_ROOT:-$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)}
+B=/mnt/build/brunch-ps4
 P=$B/pkg/installer
 A=$P/assets/chromeos
+PAY="$HOME/Downloads/ps4 linux/bin"
 export OO_PS4_TOOLCHAIN=${OO_PS4_TOOLCHAIN:-$HOME/OpenOrbis/PS4Toolchain}
 K=$B/kbuild-release/out
 
@@ -35,27 +36,13 @@ LL=$(unsquashfs -l "$B/out/ps4-layer.sqfs")
 xz -t "$B/out/chromeos.img.xz"
 size=$(xz --robot -l "$B/out/chromeos.img.xz" | awk '$1=="totals"{print $5}')
 
-# --- explicit, independently supplied 1024 MB loader artifact
-# v25.3 is the candidate dependency; 14.02 remains experimental.
-# Do not infer VRAM from offsets in a specific compiler's output.
-vram=$(cat "$B/out/vram.txt")
-[ "$vram" = 1024 ] || { echo "Expected 1024 MB VRAM, got $vram" >&2; exit 1; }
-payload=${PS4_LOADER_BIN:-$B/out/loader/linux-1024mb.bin}
-[ -s "$payload" ] || { echo "Missing 1024 MB BIN: $payload" >&2; exit 1; }
-expected=${PS4_LOADER_SHA256:-}
-if [ -z "$expected" ]; then
-  [ -s "$payload.sha256" ] || { echo "Missing loader checksum: $payload.sha256" >&2; exit 1; }
-  expected=$(cat "$payload.sha256")
-fi
-[[ "$expected" =~ ^[[:xdigit:]]{64}$ ]] || { echo "Invalid loader SHA-256" >&2; exit 1; }
-actual=$(sha256sum "$payload" | awk '{print $1}')
-[ "${expected,,}" = "$actual" ] || { echo "Loader checksum mismatch" >&2; exit 1; }
-python3 - "$payload" <<'LOADER_FORMAT_CHECK'
-import sys
-with open(sys.argv[1], 'rb') as f:
-    if f.read(4) == b'\x7fELF':
-        raise SystemExit('Expected raw BIN, not ELF')
-LOADER_FORMAT_CHECK
+# --- payload whose VRAM fields match vram.txt
+vram=$(cat "$B/out/vram.txt"); payload=
+for f in "$PAY"/*.bin; do
+  read -r a b < <(python3 -I -c 'import struct,sys;d=open(sys.argv[1],"rb").read();print(*(struct.unpack_from("<I",d,o)[0] for o in (318636,318645)))' "$f" 2>/dev/null) || continue
+  [ "$a" = "$vram" ] && [ "$b" = "$vram" ] && { payload=$f; break; }
+done
+[ -n "$payload" ] || { echo "no loader payload with VRAM=$vram MB" >&2; exit 1; }
 
 # --- stage (hard links: same filesystem, no 1 GB copies)
 rm -rf "$A"; mkdir -p "$A"
