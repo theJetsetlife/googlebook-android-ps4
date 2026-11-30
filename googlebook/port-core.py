@@ -75,13 +75,17 @@ def transform(base,ref):
     s=once(s,'\trc = ahci_host_activate(host, &ahci_sht);','#ifdef CONFIG_X86_PS4\n\trc = ahci_host_activate(host, pdev->vendor == PCI_VENDOR_ID_SONY ? &ahci_ps4_sht : &ahci_sht);\n#else\n\trc = ahci_host_activate(host, &ahci_sht);\n#endif')
     s=once(s,'\tata_pci_remove_one(pdev);','\tata_pci_remove_one(pdev);\n#ifdef CONFIG_X86_PS4\n\tif (pdev->vendor == PCI_VENDOR_ID_SONY)\n\t\tps4sb_free_irqs(pdev->irq, 1);\n#endif')
     out[p]=s
+    # The host sorttable utility reads long_size only with MCOUNT sorting enabled.
+    # Newer Clang diagnoses the other configuration under -Werror.
+    p='scripts/sorttable.c'
+    out[p]=once(base[p],'static int long_size;','static int __maybe_unused long_size;')
     return out
 
 def main():
     p=argparse.ArgumentParser(description=__doc__);p.add_argument('--ack',type=pathlib.Path,required=True);p.add_argument('--strawberry',type=pathlib.Path,required=True);p.add_argument('--out',type=pathlib.Path,required=True);a=p.parse_args()
     if a.out.exists():p.error('Output exists')
     if digest(a.ack)!=ACK_SHA or digest(a.strawberry)!=REF_SHA:p.error('Source archive checksum mismatch')
-    names=set(SPANS)|set(COPY)|set(EXTRA)
+    names=set(SPANS)|set(COPY)|set(EXTRA)|{'scripts/sorttable.c'}
     base=load(a.ack,'ack-6.18.21/',names);ref=load(a.strawberry,'linux-v7.3.4/',names)
     out=transform(base,ref);patch=[]
     with tempfile.TemporaryDirectory() as tmp:
