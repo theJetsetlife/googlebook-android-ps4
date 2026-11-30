@@ -129,3 +129,43 @@ tested.
 - [Strawberry](https://gitlab.com/rmuxnet/linux)
 
 No native Googlebook boot or production PKG is established.
+
+## Build #9 parity audit — not a complete hardware port
+
+Build #9, 14,656,512 bytes (SHA-256 bebd35ce9fe5e94e551cafaf18b2698f4826254a65b7a075232f017e30eede8b),
+passes the original 99-option gate. It is still a rendering-only port, not
+the original release's full hardware implementation. The uploaded working
+configuration has 1,892 enabled symbols and 37 firmware blobs (3,393,495 bytes
+uncompressed); build #9 has 1,625 enabled symbols and 21 blobs (263,456 bytes).
+The working config uses Zstd/ThinLTO and build #9 gzip/no LTO. The project notes
+do not record the original compressed bzImage size; size is not a pass criterion.
+
+`sync-ps4-platform.py` copies the original RNG registration layer and DMI
+identity helper, restores the GPU automatic-recovery safeguard and original
+Marvell power-management hooks, and stages the working 37-blob firmware inventory
+locally. It checks SDHCI hooks for all three families. DMI fallback is restricted
+to PS4 and does not fabricate a raw SMBIOS table. The separate generated
+platform.cfg enables the corresponding drivers and HDMI audio codecs.
+No firmware binaries are committed. Default execution is preview only;
+`--apply` synchronizes the ACK source and stages firmware without modifying
+the active config. Run with the extracted Strawberry 7.3.4 tree and actual
+working 7.3.3 config.
+
+The synchronizer passed two applications on an isolated copy of the supplied ACK
+source files; the second produced no changes. All 37 firmware checksums passed.
+The 24 additional configuration requirements passed a compatibility resolution
+using an older Kconfig parser in an isolated shadow tree; native ACK compilation
+and console validation remain outstanding.
+
+Merge the generated platform.cfg in addition to the already verified hardware
+profile, resolve with ACK's native olddefconfig, and validate the resulting
+config using `check-ack-hardware.py --platform-fragment /path/to/platform.cfg`.
+Use the same check on extract-ikconfig output after the next build. Do not
+replace the original loader or diagnostic ramdisk.
+
+Still incomplete: Liverpool/Gladius UVD/VCE and the job/fence/firmware
+initialization dependencies; MediaTek MT7668 vendor WLAN/BT source; optional
+CCP storage acceleration; original build-profile parity (ThinLTO/Zstd);
+Android userspace and vendor ABI. Firmware staging does not implement the
+missing drivers. Keep the current diskless build separate from the release
+and do not claim hardware completion based on config or image size.
