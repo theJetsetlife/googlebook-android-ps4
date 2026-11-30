@@ -147,6 +147,24 @@ Host: x86-64 Linux with clang/LLVM, Docker (for Mesa), xz, squashfs-tools, sgdis
 - The PS4 must get binaries built for plain x86-64 (the Jaguar CPU has no AVX2). Never
   link a modern host's static libraries into them.
 
+### Linux loader dependency (v25.3 candidate)
+
+The next build targets upstream [PS4 Linux Loader v25.3](https://github.com/ps4-linux/ps4-linux-loader/releases/tag/v25.3).
+The supplied source archive identifies revision `741b0ef96780afbb262ea7ea3958bcb3dcd09067`.
+Its ZIP SHA-256 is `77b2cddd888d312ec757bdd9b131307d81c386630f232f5b6fbd14c9726bde7e`.
+These identify the supplied archive; they do not independently authenticate its upstream provenance.
+
+Supply the unmodified 1024 MB raw BIN at `out/loader/linux-1024mb.bin`, with a
+64-character SHA-256 in the adjacent `.sha256` file. Alternatively, set
+`PS4_LOADER_BIN` and `PS4_LOADER_SHA256` explicitly when invoking make-pkg.sh.
+The installer filename and boot paths remain unchanged. Retain the previously
+verified v25.2 artifact for rollback.
+
+Firmware 14.02 is experimental (upstream marks it with a question mark).
+Do not advertise it as verified until an end-to-end console test succeeds.
+No kernel offsets or upstream loader source are modified by this packaging change.
+The release 1.00 compatibility information above continues to describe the shipped build.
+
 ### Source layout
 
 | Path | What |
