@@ -25,16 +25,19 @@ exec > >(tee "$O/build.log") 2>&1
 # Preview all stages first. Fail on an unexpected source anchor.
 python3 "$B/googlebook/sync-ps4-irq.py" "$A" > "$O/irq.preview"
 python3 "$B/googlebook/sync-ps4-sdhci.py" "$A" > "$O/sdhci.preview"
+python3 "$B/googlebook/sync-ps4-decompressor.py" "$A" > "$O/decompressor.preview"
 python3 "$B/googlebook/sync-ps4-platform.py" "$A" "$R" "$C" "$O/firmware" > "$O/platform.preview"
 python3 "$B/googlebook/sync-ps4-codecs.py" "$A" "$R" > "$O/codecs.preview"
 python3 "$B/googlebook/sync-ps4-mediatek.py" "$A" "$R"
 python3 "$B/googlebook/sync-ps4-irq.py" "$A" --apply > "$O/irq.applied"
 python3 "$B/googlebook/sync-ps4-sdhci.py" "$A" --apply > "$O/sdhci.applied"
+python3 "$B/googlebook/sync-ps4-decompressor.py" "$A" --apply > "$O/decompressor.applied"
 python3 "$B/googlebook/sync-ps4-platform.py" "$A" "$R" "$C" "$O/firmware" --apply > "$O/platform.applied"
 python3 "$B/googlebook/sync-ps4-codecs.py" "$A" "$R" --apply > "$O/codecs.applied"
 python3 "$B/googlebook/sync-ps4-mediatek.py" "$A" "$R" --apply
 python3 "$B/googlebook/sync-ps4-irq.py" "$A" --check
 python3 "$B/googlebook/sync-ps4-sdhci.py" "$A" --check
+python3 "$B/googlebook/sync-ps4-decompressor.py" "$A" --check
 (cd "$O/firmware" && sha256sum -c SHA256SUMS)
 cat "$O/firmware/platform.cfg" > "$O/complete.cfg"
 cat >> "$O/complete.cfg" <<'CFG'
