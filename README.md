@@ -6,10 +6,22 @@ itself is Google's image, unchanged and verified at every boot. This project add
 PS4 needs around it: the boot and install, a PS4 Linux kernel, PS4 graphics drivers and a
 few fixes.
 
-**Version 1.00** (2026-11-12): ChromeOS Flex 16805.36.0, Strawberry PS4 Linux 7.3.3, Mesa 24.0.9.
+**Version 1.01 (pre-release candidate):** ChromeOS Flex 16805.36.0, Strawberry PS4 Linux 7.3.3, Mesa 24.0.9 and Linux loader v25.3. Adds experimental firmware 14.02 support.
+
+**Stable release:** Version 1.00 (2026-11-12), with Linux loader v25.2. See [Releases](https://github.com/theJetsetlife/chromeos-ps4/releases) for available PKGs.
+
+## What's new in 1.01
+
+- Linux loader v25.3, built from source and embedded directly in the installer PKG.
+- Firmware 14.02 is targeted by the updated loader; full ChromeOS boot on this firmware is not yet verified.
+- The existing installer, title ID, ChromeOS image, kernel, graphics stack and storage layout are unchanged.
+- No separate loader download is required by users of the complete PKG.
+
 ---
 
 ## What works
+
+The following is the existing v1.00 compatibility baseline; v1.01 has not yet been independently regression-tested.
 
 | | Fat PS4 (Aeolia/belize) | PS4 Slim (Baikal) | PS4 Pro (Baikal) 
 |---|---|---|----|
@@ -31,8 +43,9 @@ few fixes.
 ## How to use
 
 ### What you need
-- A jailbroken PS4 on **firmware 5.05 up to 14.00** (the range the Linux loader supports)
-  with **GoldHEN** (tested with 2.4) and its **BinLoader** turned on (port 9090).
+- A jailbroken PS4 with **GoldHEN** (tested with 2.4) and its **BinLoader** turned on (port 9090).
+  The v1.00 loader targets firmware 5.05 through 14.00; v1.01 targets firmware 14.02 in addition to the existing upstream supported versions. Not every intermediate firmware is necessarily supported.
+  **14.02 is experimental** pending hardware testing; do not update console firmware solely to use this release.
 - A TV on HDMI.
 - Free space on the PS4 drive: the storage size you pick + about 4 GB, plus 10 GB that
   always stay free. With the recommended 32 GB that is about 47 GB.
@@ -41,7 +54,7 @@ few fixes.
 ### Install
 1. Copy `IV0000-CROS00001_00-CHROMEOSPS4INSTL.pkg` to the PS4 (for example to `/data/pkg`
    over FTP) and install it with GoldHEN's Package Installer.
-2. Launch **ChromeOS for PS4**. It copies its files (about 1 GB).
+2. Launch **ChromeOS for PS4**. It copies its files (about 1 GB), including the embedded Linux loader.
 3. Answer the two questions (X selects, O cancels and closes the app):
    - **Where:** *PS4 drive* (games and saves stay) or *USB drive* (that drive is erased).
    - **Size** (PS4 drive only): *Next size* goes through 32 GB (recommended), 64, 128,
@@ -65,7 +78,7 @@ Restart from ChromeOS returns to OrbisOS (the PS4 system).
 
 ### Updating
 Install the newer PKG over the old one and launch it. It copies the new files once;
-ChromeOS and your data stay.
+the existing installer is designed to preserve ChromeOS and your data. Back up important data before testing a pre-release.
 
 ### Uninstall
 Delete these over FTP, then delete the app:
@@ -147,7 +160,7 @@ Host: x86-64 Linux with clang/LLVM, Docker (for Mesa), xz, squashfs-tools, sgdis
 - The PS4 must get binaries built for plain x86-64 (the Jaguar CPU has no AVX2). Never
   link a modern host's static libraries into them.
 
-### v1.01 development build: Linux loader v25.3
+### v1.01 build: embedded Linux loader v25.3
 
 The development branch builds the upstream AIO loader from source as part of
 `scripts/make-pkg.sh`. The supplied v25.3 source archive identifies commit
@@ -170,16 +183,17 @@ bash scripts/make-pkg.sh
 LOADER_VERSION=25.2 bash scripts/make-pkg.sh
 ```
 
-The loader still stages as `ps4-chromeos-loader.bin` and is included in the
-original package build stamp. The existing installer, kernel, initramfs,
+The resulting loader is embedded inside the PKG at
+`assets/chromeos/ps4-chromeos-loader.bin` and is included in the original package
+build stamp. The installer handles it automatically; users do not need a separate
+loader archive. The existing installer, kernel, initramfs,
 boot paths, storage and dm-verity logic are unchanged. The new build records
 a loader SHA-256 and checks the installer's 512 KiB payload limit. A checksum
 does not establish firmware compatibility. No offset definitions or reference
 ELF conversions are injected into the upstream source.
 
 14.02 remains experimental until the source build and full ChromeOS boot have
-been tested. The release 1.00 compatibility table above describes the shipped
-build, not this development branch.
+been tested. The compatibility table above describes the v1.00 baseline.
 
 ### Source layout
 
