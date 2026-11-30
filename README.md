@@ -21,6 +21,30 @@ few fixes.
 The v1.01 build changes are maintained in this repository.
 ---
 
+## Upcoming v1.02: kernel and initramfs update
+
+Development on `main` now targets Strawberry Linux **7.3.4** and the
+[Thebe initramfs](https://gitlab.com/gaycorp/thebe-initramfs), the successor to initramfs-ps4.
+The new source builds are candidates, not a published v1.02 release. The existing
+v1.00 and v1.01 downloads are unchanged.
+
+Thebe's own gzip build is used as the base. A ChromeOS-specific entry point
+retains our installation and root handoff, release error handling, debug hooks,
+LED reporting, and existing firmware-free initramfs policy. The old `pv` utility
+and static dmsetup remain necessary. The kernel's existing ChromeOS configuration
+fragments are retained.
+
+Extract the supplied `linux-v7.3.4.tar.gz` and
+`thebe-initramfs-latest.tar.gz` into the project root, or point `SRC` and
+`THEBE_SOURCE_DIR` to their extracted directories. For the exact uploaded Thebe
+archive, `THEBE_SOURCE_ARCHIVE` can be set instead.
+
+The original initramfs remains available using `INITRAMFS_BASE=legacy`.
+For a 7.3.3 rollback, set `SRC` to the old kernel source and `KERNEL_VERSION=7.3.3`.
+Do not treat a successful build as confirmation of console compatibility.
+The full updated kernel, integrated initramfs and internal/external boot
+paths still require validation before the next PKG is released.
+
 ## What works
 
 The table below describes the existing v1.00 compatibility baseline. The v1.01 pre-release has not yet been independently regression-tested.
