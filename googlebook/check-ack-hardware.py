@@ -19,12 +19,15 @@ def parse(path):
 p = argparse.ArgumentParser(description=__doc__)
 p.add_argument('config', type=Path)
 p.add_argument('--android', action='store_true', help='Also enforce the Android-facing profile')
+p.add_argument('--platform-fragment', type=Path, help='Also enforce the staged platform and firmware profile')
 a = p.parse_args()
 root = Path(__file__).resolve().parent
 expected = parse(root / 'ps4-ack-hardware.cfg')
 expected.update({'HPET_EMULATE_RTC': 'n', 'RANDOMIZE_MEMORY': 'n', 'HZ_1000': 'n'})
 if a.android:
     expected.update(parse(root / 'ps4-ack-android.cfg'))
+if a.platform_fragment:
+    expected.update(parse(a.platform_fragment))
 actual = parse(a.config)
 errors = []
 for name, value in expected.items():
