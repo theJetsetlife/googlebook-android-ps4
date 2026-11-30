@@ -15,7 +15,10 @@
     "version": "6.18.21",
     "clang_revision": "4a7d0a5e443c27d8f68fbd46abfab464e1355a69",
     "clang_dir": "clang-r584948c",
-    "archive_sha256": "d9cdb66cf162a1c965d7d10fc52e0189b8be219f43b1e305ce40004e0395b1e9"
+    "archive_sha256": "d9cdb66cf162a1c965d7d10fc52e0189b8be219f43b1e305ce40004e0395b1e9",
+    "tag": "android17-6.18-2026-06_r52",
+    "git_url": "https://android.googlesource.com/kernel/common",
+    "archive_url": "https://android.googlesource.com/kernel/common/+archive/3938c8d97142d5cf31543aa96f864a2cf832dda0.tar.gz"
   },
   "strawberry": {
     "version": "7.3.4",
