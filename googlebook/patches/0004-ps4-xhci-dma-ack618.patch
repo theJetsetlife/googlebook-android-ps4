@@ -1,0 +1,92 @@
+diff --git a/drivers/ata/ahci.c b/drivers/ata/ahci.c
+--- a/drivers/ata/ahci.c
++++ b/drivers/ata/ahci.c
+@@ -1104,6 +1104,9 @@
+ 		return dma_set_mask_and_coherent(&pdev->dev, DMA_BIT_MASK(31));
+ #endif
+ 
++	if (hpriv->flags & AHCI_HFLAG_31BIT_ONLY)
++		return dma_set_mask_and_coherent(&pdev->dev, DMA_BIT_MASK(31));
++
+ 	if (hpriv->cap & HOST_CAP_64) {
+ 		dma_bits = 64;
+ 		if (hpriv->flags & AHCI_HFLAG_43BIT_ONLY)
+diff --git a/drivers/ata/ahci.h b/drivers/ata/ahci.h
+--- a/drivers/ata/ahci.h
++++ b/drivers/ata/ahci.h
+@@ -247,6 +247,7 @@
+ 	AHCI_HFLAG_43BIT_ONLY		= BIT(27), /* 43bit DMA addr limit */
+ 	AHCI_HFLAG_INTEL_PCS_QUIRK	= BIT(28), /* apply Intel PCS quirk */
+ 	AHCI_HFLAG_ATAPI_DMA_QUIRK	= BIT(29), /* force ATAPI to use DMA */
++	AHCI_HFLAG_31BIT_ONLY		= BIT(30), /* 31bit DMA addr limit */
+ 
+ 	/* ap->flags bits */
+ 
+diff --git a/drivers/usb/host/xhci-aeolia.c b/drivers/usb/host/xhci-aeolia.c
+--- a/drivers/usb/host/xhci-aeolia.c
++++ b/drivers/usb/host/xhci-aeolia.c
+@@ -140,7 +140,7 @@
+ 	if (!xhci_aeolia_is_baikal(dev)) {
+ 		struct usb_hcd *usb3_hcd = xhci_get_usb3_hcd(xhci);
+ 
+-		if (usb3_hcd && GET_MAX_PSA_SIZE(xhci->hcc_params) >= 4 &&
++		if (usb3_hcd && HCC_MAX_PSA(xhci->hcc_params) >= 4 &&
+ 		    !(xhci->quirks & XHCI_BROKEN_STREAMS))
+ 			usb3_hcd->can_do_streams = 1;
+ 	}
+diff --git a/drivers/usb/host/xhci.c b/drivers/usb/host/xhci.c
+--- a/drivers/usb/host/xhci.c
++++ b/drivers/usb/host/xhci.c
+@@ -5508,22 +5508,25 @@
+ 	if (xhci->quirks & XHCI_NO_64BIT_SUPPORT)
+ 		xhci->hcc_params &= ~BIT(0);
+ 
+-	/* Set dma_mask and coherent_dma_mask to 64-bits,
+-	 * if xHC supports 64-bit addressing */
+-	if (HCC_64BIT_ADDR(xhci->hcc_params) &&
+-			!dma_set_mask(dev, DMA_BIT_MASK(64))) {
+-		xhci_dbg(xhci, "Enabling 64-bit DMA addresses.\n");
+-		dma_set_coherent_mask(dev, DMA_BIT_MASK(64));
+-	} else {
+-		/*
+-		 * This is to avoid error in cases where a 32-bit USB
+-		 * controller is used on a 64-bit capable system.
+-		 */
+-		retval = dma_set_mask(dev, DMA_BIT_MASK(32));
+-		if (retval)
+-			return retval;
+-		xhci_dbg(xhci, "Enabling 32-bit DMA addresses.\n");
+-		dma_set_coherent_mask(dev, DMA_BIT_MASK(32));
++	/* Preserve the controller-specific DMA mask set before HCD setup. */
++	if (!(xhci->quirks & XHCI_PLAT_DMA)) {
++		/* Set dma_mask and coherent_dma_mask to 64-bits,
++		 * if xHC supports 64-bit addressing */
++		if (HCC_64BIT_ADDR(xhci->hcc_params) &&
++				!dma_set_mask(dev, DMA_BIT_MASK(64))) {
++			xhci_dbg(xhci, "Enabling 64-bit DMA addresses.\n");
++			dma_set_coherent_mask(dev, DMA_BIT_MASK(64));
++		} else {
++			/*
++			 * This is to avoid error in cases where a 32-bit USB
++			 * controller is used on a 64-bit capable system.
++			 */
++			retval = dma_set_mask(dev, DMA_BIT_MASK(32));
++			if (retval)
++				return retval;
++			xhci_dbg(xhci, "Enabling 32-bit DMA addresses.\n");
++			dma_set_coherent_mask(dev, DMA_BIT_MASK(32));
++		}
+ 	}
+ 
+ 	xhci_dbg(xhci, "Calling HCD init\n");
+diff --git a/drivers/usb/host/xhci.h b/drivers/usb/host/xhci.h
+--- a/drivers/usb/host/xhci.h
++++ b/drivers/usb/host/xhci.h
+@@ -1655,6 +1655,7 @@
+ #define XHCI_CDNS_SCTX_QUIRK	BIT_ULL(48)
+ #define XHCI_ETRON_HOST	BIT_ULL(49)
+ #define XHCI_LIMIT_ENDPOINT_INTERVAL_9 BIT_ULL(50)
++#define XHCI_PLAT_DMA		BIT_ULL(51) /* preserve platform DMA mask */
+ 
+ 	unsigned int		num_active_eps;
+ 	unsigned int		limit_active_eps;
