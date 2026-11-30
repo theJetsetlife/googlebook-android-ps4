@@ -3,6 +3,16 @@
 # Fails on unported ACK rather than silently producing a generic PC kernel.
 set -euo pipefail
 B=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)
+# Host build tools, unrelated to the ChromeOS Flex operating system.
+missing=()
+for tool in make gcc flex bison bc perl python3 git; do
+  command -v "$tool" >/dev/null 2>&1 || missing+=("$tool")
+done
+if (( ${#missing[@]} )); then
+  printf 'Missing host kernel build tools: %s\n' "${missing[*]}" >&2
+  echo 'CachyOS/Arch: sudo pacman -S --needed base-devel flex bison bc perl python git openssl libelf' >&2
+  exit 1
+fi
 : "${ACK_PS4_SOURCE:?Set ACK_PS4_SOURCE to your reviewed PS4 port of the pinned ACK}"
 WORK=${GOOGLEBOOK_WORK:-$B/work/googlebook}
 SRC=$(realpath "$ACK_PS4_SOURCE")
