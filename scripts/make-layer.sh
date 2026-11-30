@@ -8,7 +8,7 @@ B=${BUILD_ROOT:-$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)}
 OUT=${LAYER_OUT:-$B/out/ps4-layer.sqfs}
 version=${MESA_VERSION:-26.3.1}
 case "$version" in
-  26.3.1) : "${ROOTA:?Set ROOTA to the extracted FydeOS AMD Graphics ROOT-A}" ;;
+  26.3.1) : "${ROOTA:?Set ROOTA to the extracted openFyde AMD Graphics ROOT-A}" ;;
   *) ROOTA=${ROOTA:-$B/work/reven/root} ;;
 esac
 case "$version" in
