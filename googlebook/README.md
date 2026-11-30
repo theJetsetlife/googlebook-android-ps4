@@ -1,5 +1,37 @@
 # Googlebook OS / GBRUNCH — PS4 experimental source target
 
+## Active approach: reuse working PS4 hardware
+
+Use the original Strawberry 7.3.4 source and the exact .config from the working
+ChromeOS build. Reuse the original working PS4 Linux loader, firmware set and
+root-level boot layout. The previous ACK backport, its diagnostic ramdisk and
+custom loader are retained for reference only, not the active bring-up path.
+No further ACK patches are required for this experiment.
+
+From the experimental checkout:
+
+```sh
+env PS4_SOURCE=/path/to/linux-v7.3.4 \
+    PS4_WORKING_CONFIG=/path/to/working/chromeos/.config \
+    bash scripts/build-googlebook-kernel.sh --compile
+```
+
+The build is out-of-tree. It enables Android-facing Kconfig options, verifies
+the resolved hardware settings and preserves the full original firmware set.
+The result is a candidate kernel, not a validated Android boot image.
+Keep the original working boot files as a recovery baseline. Test the candidate
+using the original known-good loader and diagnostic boot files; do not boot an
+installer against a disk containing important data.
+
+The Googlebook recovery and vendor modules were built for ACK 6.18.21.
+Strawberry 7.3.4 is an alternative kernel, not an ABI-compatible substitute.
+Android userspace admission, required module rebuilds, kernel interfaces,
+bootconfig, SELinux and Android graphics HALs must be evaluated separately.
+No stock vendor module should be force-loaded. If a hard ACK-specific
+dependency is demonstrated, reassess the kernel choice at that point.
+
+## Historical ACK experiment (inactive)
+
 GBRUNCH is an independent MIT-licensed compatibility project for Google's
 proprietary Android-based Googlebook OS. This target is isolated from the
 existing openFyde work and the published ChromeOS Flex PKGs. Neither the
