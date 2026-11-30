@@ -38,6 +38,33 @@ def source(work):
         sys.exit("Wrong source revision")
     return src
 
+def checkout_ack(work):
+    """Keep a genuine, pinned Git checkout separate from GBRUNCH's audited archive."""
+    dst = work / "ack-git"
+    revision = LOCK["ack"]["revision"]
+    url = "https://android.googlesource.com/kernel/common"
+    if not dst.exists():
+        dst.mkdir()
+        run("git", "-C", dst, "init")
+        run("git", "-C", dst, "remote", "add", "origin", url)
+    def git(*args):
+        return subprocess.check_output(["git", "-C", str(dst), *args], text=True).strip()
+    if git("remote", "get-url", "origin") != url:
+        sys.exit("Unexpected ACK remote")
+    if git("status", "--porcelain"):
+        sys.exit("ACK checkout has changes; preserve them before syncing")
+    head = subprocess.run(["git", "-C", str(dst), "rev-parse", "--verify", "HEAD"],
+                          capture_output=True, text=True)
+    if head.returncode == 0 and head.stdout.strip() != revision:
+        sys.exit("ACK checkout has a different HEAD; preserve existing port commits")
+    if head.returncode != 0:
+        run("git", "-C", dst, "fetch", "--depth=1", "--no-tags", "origin", revision)
+        run("git", "-C", dst, "checkout", "--detach", revision)
+    if git("rev-parse", "HEAD") != revision:
+        sys.exit("Wrong ACK checkout revision")
+    print("Pinned ACK Git checkout:", dst)
+    return dst
+
 def recovery(work, archive=None):
     r = LOCK["recovery"]
     cache = work / "recovery"
@@ -87,7 +114,7 @@ def inspect(src, raw, work):
 
 def main():
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("stage", choices=("source", "recovery", "ack", "inspect"))
+    p.add_argument("stage", choices=("source", "recovery", "ack", "ack-git", "inspect"))
     p.add_argument("--work", type=Path, default=ROOT / "work/googlebook")
     p.add_argument("--recovery-zip", type=Path)
     a = p.parse_args()
@@ -96,6 +123,8 @@ def main():
     src = source(work)
     if a.stage == "source":
         print(src)
+    elif a.stage == "ack-git":
+        checkout_ack(work)
     elif a.stage == "ack":
         run(sys.executable, src / "tools/prepare_amd_build_inputs.py", "--full-source", "--work", work / "ack")
     else:
