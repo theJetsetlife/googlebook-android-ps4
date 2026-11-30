@@ -18,7 +18,7 @@ few fixes.
 - Existing ChromeOS image, kernel, Mesa graphics stack, title ID and storage layout are retained.
 - Firmware 14.02 remains experimental pending full hardware validation.
 
-The v1.01 build changes are maintained on the [loader-v25.3 branch](https://github.com/theJetsetlife/chromeos-ps4/tree/loader-v25.3).
+The v1.01 build changes are maintained in this repository.
 ---
 
 ## What works
@@ -143,8 +143,6 @@ More detail: [docs/BOOT-MAP.md](docs/BOOT-MAP.md).
 
 ## Building from source
 
-The instructions below describe the original v1.00 build on `main`. For v1.01, see the [updated build instructions](https://github.com/theJetsetlife/chromeos-ps4/tree/loader-v25.3#building-from-source) on the development branch.
-
 Host: x86-64 Linux with clang/LLVM, Docker (for Mesa), xz, squashfs-tools, sgdisk and the
 [OpenOrbis PS4 Toolchain](https://github.com/OpenOrbis/OpenOrbis-PS4-Toolchain)
 (`OO_PS4_TOOLCHAIN`).
@@ -164,6 +162,41 @@ Host: x86-64 Linux with clang/LLVM, Docker (for Mesa), xz, squashfs-tools, sgdis
   SELinux). `make-pkg.sh` refuses debug parts.
 - The PS4 must get binaries built for plain x86-64 (the Jaguar CPU has no AVX2). Never
   link a modern host's static libraries into them.
+
+### v1.01 build: embedded Linux loader v25.3
+
+The v1.01 build compiles the upstream AIO loader from source as part of
+`scripts/make-pkg.sh`. The supplied v25.3 source archive identifies commit
+`741b0ef96780afbb262ea7ea3958bcb3dcd09067`; its Makefile includes a firmware
+14.02 target. This identifies the supplied source, not a hardware-tested release.
+
+Place the extracted `ps4-linux-loader-master/` directory at the project root
+(or set `LOADER_SOURCE_DIR`). Alternatively set `LOADER_SOURCE_ZIP` to the
+original source ZIP; the script verifies that archive against its recorded
+SHA-256. Install GCC, GNU binutils, make, yasm and Python 3. The build runs in
+a temporary copy and uses the existing `out/vram.txt` to select the upstream
+raw BIN target. The original source and the v25.2 artifact are left untouched.
+
+```sh
+# Build just the loader (1024 MB example)
+bash scripts/build-loader.sh 1024
+# Build the complete installer from the existing release artifacts
+bash scripts/make-pkg.sh
+# Explicit rollback to the original v25.2 selection mechanism
+LOADER_VERSION=25.2 bash scripts/make-pkg.sh
+```
+
+The resulting loader is embedded inside the PKG at
+`assets/chromeos/ps4-chromeos-loader.bin` and is included in the original package
+build stamp. The installer handles it automatically; users do not need a separate
+loader archive. The existing installer, kernel, initramfs,
+boot paths, storage and dm-verity logic are unchanged. The new build records
+a loader SHA-256 and checks the installer's 512 KiB payload limit. A checksum
+does not establish firmware compatibility. No offset definitions or reference
+ELF conversions are injected into the upstream source.
+
+14.02 remains experimental until the source build and full ChromeOS boot have
+been tested. The compatibility table above describes the v1.00 baseline.
 
 ### Source layout
 

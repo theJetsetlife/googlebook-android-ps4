@@ -1,7 +1,7 @@
 # ChromeOS for PS4 - installer PKG (OpenOrbis). Built by scripts/make-pkg.sh, which
 # stages the release files into assets/chromeos/ first.
 TITLE       := ChromeOS for PS4
-VERSION     := 1.00
+VERSION     := 1.01
 TITLE_ID    := CROS00001
 CONTENT_ID  := IV0000-CROS00001_00-CHROMEOSPS4INSTL
 
