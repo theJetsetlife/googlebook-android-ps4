@@ -42,7 +42,7 @@ def checkout_ack(work):
     """Keep a genuine, pinned Git checkout separate from GBRUNCH's audited archive."""
     dst = work / "ack-git"
     revision = LOCK["ack"]["revision"]
-    url = "https://android.googlesource.com/kernel/common"
+    url = LOCK["ack"]["git_url"]
     if not dst.exists():
         dst.mkdir()
         run("git", "-C", dst, "init")
@@ -58,7 +58,10 @@ def checkout_ack(work):
     if head.returncode == 0 and head.stdout.strip() != revision:
         sys.exit("ACK checkout has a different HEAD; preserve existing port commits")
     if head.returncode != 0:
-        run("git", "-C", dst, "fetch", "--depth=1", "--no-tags", "origin", revision)
+        tag = "refs/tags/" + LOCK["ack"]["tag"]
+        run("git", "-C", dst, "fetch", "--depth=1", "--no-tags", "origin", tag)
+        if git("rev-parse", "FETCH_HEAD^{commit}") != revision:
+            sys.exit("Official release tag does not match pinned ACK revision")
         run("git", "-C", dst, "checkout", "--detach", revision)
     if git("rev-parse", "HEAD") != revision:
         sys.exit("Wrong ACK checkout revision")
