@@ -80,15 +80,11 @@ s=s[:a]+r'''    // A complete Googlebook boot set must come from one USB device.
     char *kernel = NULL, *initrd = NULL, *cmdline = NULL, *vramstr = NULL;
     unsigned long long kernel_size = 0, initrd_size = 0, cmdline_size = 0, vramstr_size = 0;
     int vram_mb = 0, ready = 0;
-    const char *paths[4][4] = {
-        {"/mnt/usb0/googlebook/bzImage", "/mnt/usb0/googlebook/initramfs.cpio.gz",
-         "/mnt/usb0/googlebook/bootargs.txt", "/mnt/usb0/googlebook/vram.txt"},
-        {"/mnt/usb1/googlebook/bzImage", "/mnt/usb1/googlebook/initramfs.cpio.gz",
-         "/mnt/usb1/googlebook/bootargs.txt", "/mnt/usb1/googlebook/vram.txt"},
+    const char *paths[2][4] = {
         {"/mnt/usb0/bzImage", "/mnt/usb0/initramfs.cpio.gz", "/mnt/usb0/bootargs.txt", "/mnt/usb0/vram.txt"},
         {"/mnt/usb1/bzImage", "/mnt/usb1/initramfs.cpio.gz", "/mnt/usb1/bootargs.txt", "/mnt/usb1/vram.txt"}
     };
-    for (int i = 0; i < 4; i++) {
+    for (int i = 0; i < 2; i++) {
         const char *problem = NULL;
         read_problem = NULL;
         if (read_file(paths[i][0], &kernel, &kernel_size, 128ULL << 20))
@@ -109,7 +105,7 @@ s=s[:a]+r'''    // A complete Googlebook boot set must come from one USB device.
         }
         log_msg(problem);
         if (read_problem) log_msg(read_problem);
-        if (read_problem && (i == 0 || i == 2)) alert(read_problem);
+        if (read_problem) alert(read_problem);
         alert(problem);
         if (kernel) munmap(kernel, kernel_size + 1);
         if (initrd) munmap(initrd, initrd_size + 1);
@@ -119,7 +115,7 @@ s=s[:a]+r'''    // A complete Googlebook boot set must come from one USB device.
         kernel_size = initrd_size = cmdline_size = vramstr_size = 0;
     }
     if (!ready) {
-        alert("Googlebook: no valid boot set in USB /googlebook/ or root");
+        alert("Googlebook: no valid boot set at USB root");
         return 1;
     }
     alert("Googlebook: validated diagnostic boot set");
