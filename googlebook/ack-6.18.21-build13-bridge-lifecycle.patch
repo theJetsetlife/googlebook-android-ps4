@@ -1,0 +1,162 @@
+--- a/drivers/gpu/drm/amd/amdgpu/ps4_bridge.c
++++ b/drivers/gpu/drm/amd/amdgpu/ps4_bridge.c
+@@ -213,6 +213,15 @@
+ 
+ int ps4_bridge_register(struct drm_connector *connector,
+ 			     struct drm_encoder *encoder);
++
++/* Legacy DCE8 encoder lifecycle (non-atomic modesetting). */
++void ps4_bridge_legacy_mode_set(struct drm_encoder *encoder,
++                                const struct drm_display_mode *mode,
++                                const struct drm_display_mode *adjusted_mode);
++void ps4_bridge_legacy_pre_enable(struct drm_encoder *encoder);
++void ps4_bridge_legacy_enable(struct drm_encoder *encoder);
++void ps4_bridge_legacy_disable(struct drm_encoder *encoder);
++void ps4_bridge_legacy_post_disable(struct drm_encoder *encoder);
+ 
+ static int ps4_bridge_read_edid_block(void *data, u8 *buf,
+ 				       unsigned int block, size_t len);
+@@ -964,6 +973,64 @@
+ 	mutex_unlock(&mn_bridge->mutex);
+ }
+ 
++/* DCE8 uses legacy CRTC helpers. Explicitly drive the PS4 bridge from
++ * the encoder callbacks, rather than relying on atomic bridge helpers.
++ * Calls are serialized by the DRM modeset locks; the bridge mutex protects
++ * ICC transactions and state shared with the HDMI event path.
++ */
++static struct ps4_bridge *ps4_bridge_for_encoder(struct drm_encoder *encoder)
++{
++	struct ps4_bridge *bridge = g_bridge;
++
++	return bridge && bridge->encoder == encoder ? bridge : NULL;
++}
++
++void ps4_bridge_legacy_mode_set(struct drm_encoder *encoder,
++				const struct drm_display_mode *mode,
++				const struct drm_display_mode *adjusted_mode)
++{
++	struct ps4_bridge *bridge = ps4_bridge_for_encoder(encoder);
++
++	if (bridge)
++		ps4_bridge_mode_set(&bridge->bridge, mode, adjusted_mode);
++}
++
++void ps4_bridge_legacy_pre_enable(struct drm_encoder *encoder)
++{
++	struct ps4_bridge *bridge = ps4_bridge_for_encoder(encoder);
++
++	if (bridge && bridge->has_mode && !bridge->enabled) {
++		drm_info(encoder->dev, "ps4_bridge: legacy pre-enable\n");
++		ps4_bridge_pre_enable(&bridge->bridge);
++	}
++}
++
++void ps4_bridge_legacy_enable(struct drm_encoder *encoder)
++{
++	struct ps4_bridge *bridge = ps4_bridge_for_encoder(encoder);
++
++	if (bridge && bridge->has_mode && !bridge->enabled) {
++		drm_info(encoder->dev, "ps4_bridge: legacy enable\n");
++		ps4_bridge_enable(&bridge->bridge);
++	}
++}
++
++void ps4_bridge_legacy_disable(struct drm_encoder *encoder)
++{
++	struct ps4_bridge *bridge = ps4_bridge_for_encoder(encoder);
++
++	if (bridge && bridge->enabled)
++		ps4_bridge_disable(&bridge->bridge);
++}
++
++void ps4_bridge_legacy_post_disable(struct drm_encoder *encoder)
++{
++	struct ps4_bridge *bridge = ps4_bridge_for_encoder(encoder);
++
++	if (bridge && bridge->has_mode)
++		ps4_bridge_post_disable(&bridge->bridge);
++}
++
+ /* Hardcoded modes, since we don't really know how to do custom modes yet.
+  * Other CEA modes *should* work (and are allowed if externally added) */
+ 
+--- a/drivers/gpu/drm/amd/amdgpu/dce_v8_0.c
++++ b/drivers/gpu/drm/amd/amdgpu/dce_v8_0.c
+@@ -3302,6 +3302,33 @@
+ 	.set_powergating_state = dce_v8_0_set_powergating_state,
+ };
+ 
++#ifdef CONFIG_X86_PS4
++void ps4_bridge_legacy_mode_set(struct drm_encoder *encoder,
++				const struct drm_display_mode *mode,
++				const struct drm_display_mode *adjusted_mode);
++void ps4_bridge_legacy_pre_enable(struct drm_encoder *encoder);
++void ps4_bridge_legacy_enable(struct drm_encoder *encoder);
++void ps4_bridge_legacy_disable(struct drm_encoder *encoder);
++void ps4_bridge_legacy_post_disable(struct drm_encoder *encoder);
++#endif
++
++static void dce_v8_0_encoder_dpms(struct drm_encoder *encoder, int mode)
++{
++#ifdef CONFIG_X86_PS4
++	if (mode == DRM_MODE_DPMS_ON)
++		ps4_bridge_legacy_pre_enable(encoder);
++	else
++		ps4_bridge_legacy_disable(encoder);
++#endif
++
++	amdgpu_atombios_encoder_dpms(encoder, mode);
++
++#ifdef CONFIG_X86_PS4
++	if (mode == DRM_MODE_DPMS_ON)
++		ps4_bridge_legacy_enable(encoder);
++#endif
++}
++
+ static void
+ dce_v8_0_encoder_mode_set(struct drm_encoder *encoder,
+ 			  struct drm_display_mode *mode,
+@@ -3312,7 +3339,11 @@
+ 	amdgpu_encoder->pixel_clock = adjusted_mode->clock;
+ 
+ 	/* need to call this here rather than in prepare() since we need some crtc info */
+-	amdgpu_atombios_encoder_dpms(encoder, DRM_MODE_DPMS_OFF);
++	dce_v8_0_encoder_dpms(encoder, DRM_MODE_DPMS_OFF);
++#ifdef CONFIG_X86_PS4
++	ps4_bridge_legacy_post_disable(encoder);
++	ps4_bridge_legacy_mode_set(encoder, mode, adjusted_mode);
++#endif
+ 
+ 	/* set scaler clears this on some chips */
+ 	dce_v8_0_set_interleave(encoder->crtc, mode);
+@@ -3368,7 +3399,7 @@
+ 	struct amdgpu_device *adev = drm_to_adev(dev);
+ 
+ 	/* need to call this here as we need the crtc set up */
+-	amdgpu_atombios_encoder_dpms(encoder, DRM_MODE_DPMS_ON);
++	dce_v8_0_encoder_dpms(encoder, DRM_MODE_DPMS_ON);
+ 	amdgpu_atombios_scratch_regs_lock(adev, false);
+ }
+ 
+@@ -3377,7 +3408,10 @@
+ 	struct amdgpu_encoder *amdgpu_encoder = to_amdgpu_encoder(encoder);
+ 	struct amdgpu_encoder_atom_dig *dig;
+ 
+-	amdgpu_atombios_encoder_dpms(encoder, DRM_MODE_DPMS_OFF);
++	dce_v8_0_encoder_dpms(encoder, DRM_MODE_DPMS_OFF);
++#ifdef CONFIG_X86_PS4
++	ps4_bridge_legacy_post_disable(encoder);
++#endif
+ 
+ 	if (amdgpu_atombios_encoder_is_digital(encoder)) {
+ 		if (amdgpu_atombios_encoder_get_encoder_mode(encoder) == ATOM_ENCODER_MODE_HDMI)
+@@ -3428,7 +3462,7 @@
+ };
+ 
+ static const struct drm_encoder_helper_funcs dce_v8_0_dig_helper_funcs = {
+-	.dpms = amdgpu_atombios_encoder_dpms,
++	.dpms = dce_v8_0_encoder_dpms,
+ 	.mode_fixup = amdgpu_atombios_encoder_mode_fixup,
+ 	.prepare = dce_v8_0_encoder_prepare,
+ 	.mode_set = dce_v8_0_encoder_mode_set,
