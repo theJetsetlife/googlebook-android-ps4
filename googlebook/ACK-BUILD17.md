@@ -14,7 +14,14 @@ These are the exact patches used in the local development sequence, not a standa
 1. [Build #16 MT7668](ack-build16-mt7668.patch): reserved P2P BSS mapping, lookup bounds, consumed SDIO counter clearing, kernel_read conversion and TC4 diagnostics. SHA-256: fe3e8741d411cb270db4ad61a1524bfc66d31051301a24025572403c04bc955d.
 2. [Build #17 consolidated](ack-build17-consolidated.patch): CPUFreq safe MSR accesses and error handling, codec availability checks, GPU clock/power initialization error reporting, DCE8 audio descriptors/stereo allocation, board-specific NVRAM fallback. SHA-256: 105044299d09930f13f6a086e0d7055c9e89dc8a6e28f7cc24033f755ac4b5d9.
 
-Apply only to their corresponding preimages; #17 includes the earlier stage-one patch, which must not be applied separately. The prior #13 aggregate patch is not sufficient by itself to reproduce #17: intervening local source, resolved config and firmware additions need to be retained. The uploaded source snapshot preceding #17 includes the Android config and F2FS_UNFAIR_RWSEM=y, plus regulatory.db and regulatory.db.p7s in the embedded firmware list. The exact final local config and bzImage hash are not yet published. No firmware or proprietary recovery assets are included here.
+Apply only to their corresponding preimages; #17 includes the earlier stage-one patch, which must not be applied separately. The prior #13 aggregate patch is not sufficient by itself to reproduce #17: intervening local source, resolved config and firmware additions need to be retained. The uploaded source snapshot preceding #17 includes the Android config and F2FS_UNFAIR_RWSEM=y, plus regulatory.db and regulatory.db.p7s in the embedded firmware list. The exact running #17 bzImage was subsequently supplied and its embedded configuration extracted. The binary and full config remain local; no firmware or proprietary recovery assets are included here.
+
+## Verified build artifact
+
+- bzImage: 17,708,032 bytes, SHA-256 `0887369d9e7c76ac22a8237fee0f5784f6f5a316c3928c7b1c440999a4e9de9c`.
+- x86 Linux boot protocol 2.15, Zstandard-compressed kernel, embedded version #17 matches the hardware report above.
+- Extracted embedded IKCONFIG: 155,004 bytes, SHA-256 `eb77a1661da9fafab5b94d7c93d47aad736f7d404f7baba3670aa33902a49c6a`.
+- Embedded config confirms F2FS_UNFAIR_RWSEM=y, IKCONFIG=y, IKCONFIG_PROC=y, and 39 firmware entries including the signed regulatory database. The kernel includes embedded firmware; keep the binary local pending redistribution review.
 
 ## Hardware evidence
 
