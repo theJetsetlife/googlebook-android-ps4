@@ -1,0 +1,12 @@
+BOOT23 host regression results (executed on x86-64 AVX2/BMI2/FMA host):
+114688 test_ops native comparisons
+131072 test_extra native comparisons
+253952 test_batch native comparisons
+3074 test_dispatch simulated register/memory checks
+375561 test_fma native matching cases; 24439 rejected unsupported FMA cases (not matches)
+6147 test_fma_dispatch checks
+81931 test_boot23 native comparisons and simulated dispatch/fault/rejection checks
+TOTAL 966425 passed, 24439 unsupported FMA cases rejected separately.
+4 additional synthetic source-transform checks (successful insertion, duplicate, missing anchor, duplicate anchors).
+Python syntax checks passed. Graphics property diff applied with git apply --check and git apply to exact extracted original vendor build.prop. Original SHA256 79d3f689f4df0deda4493f2be37436ea713b34dc14c36363e46c3de4968b96bd; candidate SHA256 f40b448907fa4f64c051eca596eb3da285b2f29cdb737d233b8fd1e9ddda63e3.
+Actual Linux decoder/FPU integration, full ACK compile, and PS4 hardware pending. Mock tests are not kernel tests. Graphics candidate staging cannot be validated end-to-end without built Android artifacts. Module ABI errors remain unresolved; no changes made to vendor_dlkm. No reduction of emulation overhead claimed. BOOT22 baseline hardware results separately in hardware-boot22.txt.
