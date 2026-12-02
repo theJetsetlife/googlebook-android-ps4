@@ -24,7 +24,13 @@ Updated 2026-12-02. This records software and image evidence only; no physical c
 
 The source `vbmeta_a` is a release-key `SHA256_RSA4096` image with verification flags clear. Its vendor hashtree descriptor expects image size 379,772,928 bytes and root digest `43a15dd0d4c2a7b99bc045628f4e51357359df7e63d83b2f9f4da8c3c55f2499`. Recomputing the hashtree for the modified vendor yields `316b6d9c915177a2d864980409e62da3aa6eca498857f11e313bcca7e9968408`; it does not match the signed descriptor. The stock BOOT28 probe's first-stage fstab requests `avb=vbmeta` for vendor, so the unmodified probe and modified vendor image are not a valid verified-boot pair.
 
-A separate local test bundle at `/home/majorxghost/BOOT28-work/BOOT28/kernel-probe-vendor-avbtest` preserves the original probe and removes `avb=vbmeta` only from the two vendor mount entries in a copied initramfs. System, product and system_ext AVB entries remain intact. Its `SHA256SUMS` verifies. This is an unverified development test path, not a production signing solution, and has not been booted. The original USB probe remains unchanged.
+A separate local test bundle at `/home/majorxghost/BOOT28-work/BOOT28/kernel-probe-vendor-avbtest` preserves the original probe and removes `avb=vbmeta` only from the two vendor mount entries in a copied initramfs. System, product and system_ext AVB entries remain intact. Its `SHA256SUMS` verifies. This is an unverified development test path, not a production signing solution, and has not been booted. The original USB probe at `/run/media/majorxghost/781E-BE0E/BOOT28-kernel-probe` remains unchanged and its `SHA256SUMS` passes. The separate vendor AVB-test bundle was copied to `/run/media/majorxghost/781E-BE0E/BOOT28-kernel-probe-vendor-avbtest`; its checksums pass. The bundle has not been booted.
+
+## Gaming compatibility coverage
+
+- The Ruby Android 17 system image sets `ro.dalvik.vm.native.bridge=libhoudini.so`, maps ARM64 apps to the x86_64 runtime, and enables the second Berberis native bridge. The image contains `houdini64`, `libhoudini.so`, `libndk_translation.so` and the ARM64 binfmt runner. Their presence is static evidence only; no translated game has been launched.
+- The vendor image contains the x86_64 Mesa GLES/EGL stack (`libgallium_dri.so`, `libEGL_mesa.so`), Radeon Vulkan ICD (`vulkan.radeon.so`) and Minigbm allocator/mapper components. The files are Android NDK r28c/API 35 prebuilts carried from the Ruby image and retained in the API 37 candidate. Actual RadeonSI/RADV device initialization and frame pacing remain unverified.
+- The extracted system, product and vendor `/lib` directories contain no 32-bit shared libraries. This candidate therefore has no 32-bit Android app ABI; 32-bit-only games are outside its current compatibility set. The intended gaming target is native x86_64 and ARM64 games through the included native bridge.
 
 ## Remaining acceptance work
 

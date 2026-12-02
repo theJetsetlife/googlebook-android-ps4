@@ -25,7 +25,7 @@ Updated 2026-12-02. This ledger tracks the Android 17 Googlebook/PS4 target. It 
 
 ## Hardware validation pending
 
-- The BOOT28 kernel probe on USB remains intact and its recorded checksums passed. QEMU smoke boot reached Android first-stage init but stopped because the VM had no boot partition; this does not constitute PS4 validation.
+- The original BOOT28 kernel probe on USB remains intact and its recorded checksums pass. A separate vendor AVB-test probe is also on USB with its own checksummed directory; it has not been booted. QEMU smoke boot reached Android first-stage init but stopped because the VM had no boot partition; this does not constitute PS4 validation.
 - Physical PS4 boot, Android service startup, display output, GPU acceleration and game performance still require testing on the console. No successful hardware result is claimed.
 
 ## Remaining
@@ -35,5 +35,5 @@ Updated 2026-12-02. This ledger tracks the Android 17 Googlebook/PS4 target. It 
 - Resolve the vendor AVB mismatch: the modified vendor root digest differs from the original release-signed `vbmeta_a` descriptor. A separate development-only probe drops AVB verification for vendor while retaining the original USB probe unchanged; the test bundle has not been booted.
 - Finish runtime/security HAL and SELinux validation, including service registration.
 - The independent raw candidate and host preflight report are assembled; final verified-boot policy and physical acceptance remain open.
-- Validate gaming with both OpenGL/RadeonSI and Vulkan/RADV on Jaguar, including representative Android game launch/render tests, input, shader-cache behavior and sustained 1080p frame pacing.
+- Validate gaming with both OpenGL/RadeonSI and Vulkan/RADV on Jaguar, including native x86_64 and translated ARM64 game launch/render tests, input, shader-cache behavior and sustained 1080p frame pacing. The current candidate has no 32-bit Android app ABI, so 32-bit-only games are unsupported.
 - Perform hardware boot, HDMI scanout, Android services, Ruby desktop, GPU acceleration, input, network, audio and frame-pacing tests. No complete Android userspace build or hardware acceptance is claimed.
