@@ -1,0 +1,42 @@
+{
+  "target": "Android 17 Ruby API 37, local ACK 6.18.21 BOOT26",
+  "upstream": "https://github.com/odiecay/android-tv-ps4",
+  "ref": "v0.1",
+  "patches": [
+    {
+      "file": "patches/0001-ps4-primary-formats.patch",
+      "upstream_path": "releases/android16/kernel/patches/0003-Android-TV-for-PS4-16-Pro-primary-formats-memfd-ashm.patch",
+      "upstream_blob": "44c6773975e8b6b5a574c2f5da4a816a15a271eb",
+      "scope": "drivers/gpu/drm/amd/amdgpu/dce_v8_0.c",
+      "default": true
+    },
+    {
+      "file": "patches/0002-bridge-1080p-limit.patch",
+      "upstream_path": "releases/android16/kernel/patches/0017-drm-amdgpu-ps4_bridge-offer-modes-up-to-1080p-only-a.patch",
+      "upstream_blob": "8063a2881d5071599d7d4a60a00ee885b0e87bd3",
+      "scope": "whole patch",
+      "default": true
+    },
+    {
+      "file": "patches/0003-bridge-edid-fallback.patch",
+      "upstream_path": "releases/android16/kernel/patches/0026-drm-amdgpu-ps4_bridge-ignore-an-invalid-firmware-EDI.patch",
+      "upstream_blob": "3af34dc652094cbba7d0dc2b79526fe9b14746d1",
+      "scope": "whole patch",
+      "default": true
+    },
+    {
+      "file": "patches/0004-optional-baikal-clock.patch",
+      "upstream_path": "releases/android16/kernel/patches/0025-drm-amdgpu-dce_v8_0-Baikal-fall-back-to-the-mode-s-p.patch",
+      "upstream_blob": "707f3ac95d794d1d8d7b412ad949afc1ed8a6308",
+      "scope": "whole patch",
+      "default": false
+    },
+    {
+      "file": "patches/0005-optional-bridge-logging.patch",
+      "upstream_path": "releases/android16/kernel/patches/0029-drm-amdgpu-ps4_bridge-log-what-Slim-Pro-reports-need.patch",
+      "upstream_blob": "a7426ae021827b62448cde338a4d8fcf581b5cd4",
+      "scope": "whole patch",
+      "default": false
+    }
+  ]
+}
