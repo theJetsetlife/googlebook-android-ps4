@@ -36,7 +36,7 @@ Only when all entries are staged/already present and the combined patch
 passes git apply --check, apply explicitly using a NEW output directory:
 
 ```fish
-python3 googlebook/boot27/stage-display.py --kernel ~/android-kernel-ps4 --out ~/GB01/boot27-display-apply --apply
+python3 googlebook/boot27/stage-display.py --kernel ~/android-kernel-ps4 --out ~/GB01/boot27-display-apply --apply --expect-report ~/GB01/boot27-display-check/report.json
 ```
 
 Do not build/deploy if any conflict exists. The program never uses fuzzy patch
@@ -69,3 +69,5 @@ References:
 - https://android.googlesource.com/platform/hardware/interfaces/+/refs/heads/android17-release/graphics/composer/aidl/android/hardware/graphics/composer3/DisplayCommand.aidl
 
 No compile or hardware validation is claimed. Retain known-good BOOT26 media.
+
+The stager pins exact patch blobs, checkout HEAD, target-file hashes and the combined diff. Explicit application requires a matching successful dry-run report. This is a source staging gate, not a hardware test.

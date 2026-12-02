@@ -4,6 +4,7 @@ Dry-run by default. Never rebuild or replace userspace or boot media.
 """
 import argparse
 import difflib
+import hashlib
 import json
 import pathlib
 import re
@@ -27,7 +28,11 @@ def main():
     p.add_argument("--out", required=True, type=pathlib.Path)
     p.add_argument("--apply", action="store_true")
     p.add_argument("--include-optional", action="store_true")
+    p.add_argument("--expect-report", type=pathlib.Path,
+                   help="Required with --apply: successful dry-run report for the same source and patches")
     a = p.parse_args()
+    if a.apply and not a.expect_report:
+        p.error("--apply requires --expect-report from a successful dry run")
     src = a.kernel.resolve()
     out = a.out.resolve()
     if not (src / "Makefile").is_file():
@@ -40,6 +45,13 @@ def main():
         p.error("PS4 display sources missing")
     if out.exists() or out == src or src in out.parents:
         p.error("choose a new output directory outside the kernel checkout")
+    root = git(src, "rev-parse", "--show-toplevel")
+    if root.returncode or pathlib.Path(root.stdout.decode().strip()).resolve() != src:
+        p.error("kernel must be the Git checkout root")
+    rev = git(src, "rev-parse", "HEAD")
+    if rev.returncode:
+        p.error("cannot identify kernel HEAD")
+    head = rev.stdout.decode().strip()
     specs = json.loads((HERE / "sources.json").read_text())["patches"]
     chosen = [x for x in specs if x["default"] or a.include_optional]
     out.mkdir(parents=True)
@@ -54,6 +66,9 @@ def main():
             original[path] = dest.read_bytes()
         for x in chosen:
             data = (HERE / x["file"]).read_bytes()
+            blob = hashlib.sha1(b"blob " + str(len(data)).encode() + b"\0" + data).hexdigest()
+            if blob != x.get("local_blob"):
+                raise RuntimeError("patch blob integrity mismatch: " + x["file"])
             paths = re.findall(rb"^diff --git a/(\S+) b/(\S+)$", data, re.M)
             if not paths or any(a != b or a.decode() not in TARGETS for a,b in paths):
                 raise RuntimeError("unexpected patch paths: " + x["file"])
@@ -81,17 +96,31 @@ def main():
         combined = b"".join(parts)
         (out / "boot27-display.patch").write_bytes(combined)
         conflicts = any(x["status"] == "conflict" for x in report)
-        state = {"target": "Android 17 API 37", "kernel": str(src), "patches": report,
-                 "complete": not conflicts, "applied": False}
-        (out / "report.json").write_text(json.dumps(state, indent=2)+"\n")
+        state = {"target": "Android 17 API 37", "kernel": str(src), "head": head,
+                 "source_sha256": {p: hashlib.sha256(v).hexdigest() for p,v in original.items()},
+                 "patches": report, "patch_blobs": {x["file"]: x["local_blob"] for x in chosen},
+                 "combined_sha256": hashlib.sha256(combined).hexdigest(),
+                 "complete": False, "applied": False}
+        def save_report():
+            (out / "report.json").write_text(json.dumps(state, indent=2)+"\n")
+        save_report()
         if conflicts:
             print("Conflicts require manual backport; kernel unchanged. Partial diff is for review only.")
             return 2
+        if any((src/path).read_bytes() != original[path] for path in TARGETS):
+            raise RuntimeError("source changed since staging")
         if combined:
             check = git(src, "apply", "--check", "-", data=combined)
             if check.returncode:
                 print(check.stderr.decode(errors="replace"))
                 return 3
+        if a.apply:
+            expected = json.loads(a.expect_report.read_text())
+            keys = ("kernel", "head", "source_sha256", "patch_blobs", "combined_sha256")
+            if not expected.get("complete") or expected.get("applied") or any(expected.get(k) != state[k] for k in keys):
+                raise RuntimeError("dry-run report does not match this checkout and patch batch")
+        state["complete"] = True
+        save_report()
         if a.apply and combined:
             if any((src/path).read_bytes() != original[path] for path in TARGETS):
                 raise RuntimeError("source changed since staging")
@@ -99,7 +128,7 @@ def main():
             if result.returncode:
                 raise RuntimeError(result.stderr.decode(errors="replace"))
             state["applied"] = True
-            (out / "report.json").write_text(json.dumps(state, indent=2)+"\n")
+            save_report()
         print("Batch validated against checkout; build and hardware tests still required.")
         return 0
 
