@@ -26,12 +26,12 @@ The candidate files are staged at `android17-generated/candidate-vendor-overlay/
 - `vendor/bin/hw/android.hardware.security.keymint-service`
 - `vendor/lib64/libkeymint.so`
 - `vendor/bin/hw/android.hardware.gatekeeper-service`
-- VINTF fragments for KeyMint V4, SecureClock V1, SharedSecret V1, Gatekeeper V1, and Gatekeeper's SharedSecret V1 instance
+- VINTF fragments for KeyMint V4, SecureClock V1, Gatekeeper V1, and a consolidated SharedSecret V1 fragment
 - init service definitions for the KeyMint and software Gatekeeper services
 
 The C++ KeyMint service registers `IKeyMintDevice/default`, `ISecureClock/default`, `ISharedSecret/default`, and `IRemotelyProvisionedComponent/default`. It is a software implementation: it does not provide hardware-backed keys, secure hardware security level, or a hardware attestation claim. The software Gatekeeper is likewise nonsecure and is not backed by Trusty.
 
-The Ruby image's Trusty Gatekeeper binary, init fragment, and VINTF fragment are listed as candidate removals to avoid two providers. The OEM init copy removes the two `gbrunch.keymint` and `gbrunch.gatekeeper` service stanzas that referenced absent OEM binaries. Existing base files remain unchanged. Existing SELinux labels cover the standard KeyMint and Gatekeeper executable paths and service names; this candidate makes no SELinux policy changes and does not relax enforcement.
+The Ruby image's Trusty Gatekeeper binary, init fragment, and VINTF fragment are listed as candidate removals to avoid two providers. The recovered BOOT28 stage-v2 vendor candidate already declares both SharedSecret instances in `gb01-sharedsecret.xml`; the candidate replaces that fragment at the same path and removes the two newly introduced duplicate fragments. Its VINTF candidate therefore contains each SharedSecret instance exactly once. The OEM init copy removes the two `gbrunch.keymint` and `gbrunch.gatekeeper` service stanzas that referenced absent OEM binaries. Existing base files remain unchanged. Existing SELinux labels cover the standard KeyMint and Gatekeeper executable paths and service names; this candidate makes no SELinux policy changes and does not relax enforcement.
 
 ## Static checks
 
@@ -40,7 +40,7 @@ The Ruby image's Trusty Gatekeeper binary, init fragment, and VINTF fragment are
 - Gatekeeper service SHA-256: `d809c0e16c497456e278aa257073844a9fa358758b5dc6af4870d76a7e036327`
 - All three were built with `-march=btver2` and explicit AVX2/FMA/BMI/BMI2/ADX/SHA disables. Static disassembly found no AVX2, FMA, F16C, or AVX-512 in KeyMint or its library. Gatekeeper has AVX1 YMM mnemonics (`vmovups`, `vptest`, `vxorps`), but no AVX2/FMA/F16C/AVX-512. `VPTEST` is an AVX instruction, not an AVX2-only instruction.
 - The transitive `DT_NEEDED` name check found 30 objects for KeyMint plus its library and 26 for Gatekeeper, with zero names missing from the recovered runtime files. This checks file availability only; linker namespaces and runtime load success were not checked.
-- Candidate VINTF XML files parse as XML. `checkvintf` was not available, so active system/vendor/ODM/APEX manifest and FCM compatibility has not been established.
+- Candidate VINTF XML files parse as XML. A comparison against recovered archive manifests found and corrected duplicate SharedSecret declarations by replacing the existing BOOT28 stage-v2 fragment. `checkvintf` was not available, so full active system/vendor/ODM/APEX manifest and FCM compatibility has not been established.
 
 ## Required verification
 
