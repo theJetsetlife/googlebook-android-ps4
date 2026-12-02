@@ -1,0 +1,28 @@
+first_init               7.735084s
+system_mount             9.110629s
+vendor_mount             9.123117s
+selinux_enforcing        12.637660s
+second_init              15.088122s
+cgroups                  17.428648s
+apex46                   22.443313s
+apex_exit                22.478858s
+linkerconfig             23.957772s
+coldboot                 78.374619s
+mmap_randomization       78.321361s
+servicemanager           79.261877s
+vold                     81.844820s
+zygote                   136.877688s
+surfaceflinger           139.935635s
+boot_completed           NOT OBSERVED
+panic                    0
+SIGILL                   0
+unhandled                472
+module ABI mismatch      11
+logd                             starts=105 exits={'received SIGILL': 105}
+vendor.graphics.allocator        starts=364 exits={'exited with status 1': 364}
+vendor.hwcomposer-3              starts=365 exits={'received SIGILL': 366}
+surfaceflinger                   starts=364 exits={'received SIGKILL': 363}
+zygote                           starts=367 exits={'received SIGKILL': 364}
+zygote_next                      starts=0 exits={}
+Unhandled encodings: {'c4e27516c0c4c179110331f6b80000': 105, '6767c442bbf6f0664d0f38f6e8664c': 1, 'c4e27918e0c5fb1032c5fb106e08c5': 366}
+Android init reports SIGILL: 472

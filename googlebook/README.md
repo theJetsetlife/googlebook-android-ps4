@@ -213,3 +213,10 @@ the original loader, firmware sources and diagnostic ramdisk are retained.
 Android recovery userspace, vendor modules/KMI and graphics HAL admission
 are separate gates. Do not infer boot success from image size or source
 application alone.
+
+## BOOT25 graphics and offline PKG inputs
+
+See [BOOT25](boot25/README.md) for the hardware-tested graphics milestone,
+pinned build tools, offline Android GPT seed preparation and remaining PKG
+release gates. The original openFyde installer is not compatible with this
+layout and remains unchanged.

@@ -1,0 +1,209 @@
+--- a/drivers/cpufreq/ps4-cpufreq.c
++++ b/drivers/cpufreq/ps4-cpufreq.c
+@@ -37,18 +37,30 @@
+ {
+ 	u32 requested = ps4_freq_table[index].driver_data;
+ 	u64 val;
+-	int i, cpu;
++	int i, cpu, ret;
+ 
+-	rdmsrq_on_cpu(policy->cpu, MSR_AMD_PSTATE_CUR_LIMIT, &val);
+-	if (requested < (val & PSTATE_CURLIMIT_MASK))
+-		requested = val & PSTATE_CURLIMIT_MASK;
++	/* Check all members before starting a shared-policy transition. */
++	for_each_cpu(cpu, policy->cpus) {
++		ret = rdmsrq_safe_on_cpu(cpu, MSR_AMD_PSTATE_CUR_LIMIT, &val);
++		if (ret)
++			return ret;
++		if (requested < (val & PSTATE_CURLIMIT_MASK) ||
++		    requested > ((val & PSTATE_MAXVAL_MASK) >> 4))
++			return -EAGAIN;
++	}
+ 
+-	for_each_cpu(cpu, policy->cpus)
+-		wrmsrq_on_cpu(cpu, MSR_AMD_PERF_CTL, requested & PSTATE_CMD_MASK);
++	for_each_cpu(cpu, policy->cpus) {
++		ret = wrmsrq_safe_on_cpu(cpu, MSR_AMD_PERF_CTL,
++					 requested & PSTATE_CMD_MASK);
++		if (ret)
++			return ret;
++	}
+ 
+ 	for_each_cpu(cpu, policy->cpus) {
+ 		for (i = 0; i < 100; i++) {
+-			rdmsrq_on_cpu(cpu, MSR_AMD_PERF_STATUS, &val);
++			ret = rdmsrq_safe_on_cpu(cpu, MSR_AMD_PERF_STATUS, &val);
++			if (ret)
++				return ret;
+ 			if ((val & PSTATE_STATUS_MASK) == requested)
+ 				break;
+ 			udelay(100);
+@@ -68,7 +80,8 @@
+ 	u64 val;
+ 	int i;
+ 
+-	rdmsrq_on_cpu(cpu, MSR_AMD_PERF_STATUS, &val);
++	if (rdmsrq_safe_on_cpu(cpu, MSR_AMD_PERF_STATUS, &val))
++		return 0;
+ 
+ 	for (i = 0; ps4_freq_table[i].frequency != CPUFREQ_TABLE_END; i++) {
+ 		if (ps4_freq_table[i].driver_data == (val & PSTATE_STATUS_MASK))
+@@ -104,7 +117,8 @@
+ 	int j;
+ 
+ 	for (i = 0; i < PS4_NUM_PSTATES; i++) {
+-		rdmsrq(MSR_AMD_PSTATE_DEF_BASE + i, val);
++		if (rdmsrq_safe(MSR_AMD_PSTATE_DEF_BASE + i, &val))
++			return -EIO;
+ 		if (!(val & PSTATE_EN))
+ 			continue;
+ 
+@@ -140,6 +154,8 @@
+ 		return -ENODEV;
+ 
+ 	n = ps4_cpufreq_build_table();
++	if (n < 0)
++		return n;
+ 	if (n == 0) {
+ 		pr_err("ps4-cpufreq: no valid P-states found\n");
+ 		return -ENODEV;
+--- a/drivers/gpu/drm/amd/amdgpu/cik.c
++++ b/drivers/gpu/drm/amd/amdgpu/cik.c
+@@ -150,6 +150,15 @@
+ static int cik_query_video_codecs(struct amdgpu_device *adev, bool encode,
+ 				  const struct amdgpu_video_codecs **codecs)
+ {
++	if (adev->asic_type == CHIP_LIVERPOOL || adev->asic_type == CHIP_GLADIUS) {
++		struct amdgpu_ip_block *block;
++
++		/* Do not advertise codecs on revisions without an initialized IP. */
++		block = amdgpu_device_ip_get_ip_block(adev, encode ?
++				AMD_IP_BLOCK_TYPE_VCE : AMD_IP_BLOCK_TYPE_UVD);
++		if (!block || !block->status.valid || !block->status.sw)
++			return -EINVAL;
++	}
+ 	if (encode && (amdgpu_vce_is_native(adev) || amdgpu_vce_is_gladius(adev))) {
+ 		*codecs = &liverpool_video_codecs_encode;
+ 		return 0;
+@@ -2619,8 +2628,15 @@
+ 
+ 	if (adev->asic_type == CHIP_LIVERPOOL ||
+ 	    adev->asic_type == CHIP_GLADIUS) {
+-		liverpool_clk_force_max(adev);
+-		liverpool_smu_sysfs_init(adev);
++		int r;
++
++		/* Keep the known boot policy, but do not silently lose failures. */
++		r = liverpool_clk_force_max(adev);
++		if (r)
++			dev_warn(adev->dev, "PS4 GPU clock initialization failed: %d\n", r);
++		r = liverpool_smu_sysfs_init(adev);
++		if (r)
++			dev_warn(adev->dev, "PS4 GPU power controls unavailable: %d\n", r);
+ 	}
+ 
+ 	return 0;
+--- a/drivers/gpu/drm/amd/amdgpu/dce_v8_0.c
++++ b/drivers/gpu/drm/amd/amdgpu/dce_v8_0.c
+@@ -1291,10 +1291,10 @@
+ 		AZALIA_F0_CODEC_PIN_CONTROL_CHANNEL_SPEAKER__SPEAKER_ALLOCATION_MASK);
+ 	/* set HDMI mode */
+ 	tmp |= AZALIA_F0_CODEC_PIN_CONTROL_CHANNEL_SPEAKER__HDMI_CONNECTION_MASK;
+-	if (sad_count)
++	if (sad_count > 0 && sadb)
+ 		tmp |= (sadb[0] << AZALIA_F0_CODEC_PIN_CONTROL_CHANNEL_SPEAKER__SPEAKER_ALLOCATION__SHIFT);
+ 	else
+-		tmp |= (5 << AZALIA_F0_CODEC_PIN_CONTROL_CHANNEL_SPEAKER__SPEAKER_ALLOCATION__SHIFT); /* stereo */
++		tmp |= (1 << AZALIA_F0_CODEC_PIN_CONTROL_CHANNEL_SPEAKER__SPEAKER_ALLOCATION__SHIFT); /* FL/FR only */
+ 	WREG32_AUDIO_ENDPT(offset, ixAZALIA_F0_CODEC_PIN_CONTROL_CHANNEL_SPEAKER, tmp);
+ 
+ 	kfree(sadb);
+@@ -1310,7 +1310,7 @@
+ 	struct drm_connector *connector;
+ 	struct drm_connector_list_iter iter;
+ 	struct amdgpu_connector *amdgpu_connector = NULL;
+-	struct cea_sad *sads;
++	struct cea_sad *sads = NULL;
+ 	int i, sad_count;
+ 
+ 	static const u16 eld_reg_to_type[][2] = {
+@@ -1350,9 +1350,9 @@
+ 	sad_count = drm_edid_to_sad(amdgpu_connector->edid, &sads);
+ 	if (sad_count < 0)
+ 		DRM_ERROR("Couldn't read SADs: %d\n", sad_count);
+-	if (sad_count <= 0)
+-		return;
+-	BUG_ON(!sads);
++	/* Clear stale capabilities on a sink change, even with no SADs. */
++	if (sad_count < 0 || !sads)
++		sad_count = 0;
+ 
+ 	for (i = 0; i < ARRAY_SIZE(eld_reg_to_type); i++) {
+ 		u32 value = 0;
+--- a/drivers/net/wireless/mediatek/mt76x8/drv_wlan/MT6632/wlan/os/linux/platform.c
++++ b/drivers/net/wireless/mediatek/mt76x8/drv_wlan/MT6632/wlan/os/linux/platform.c
+@@ -76,6 +76,7 @@
+ #include <linux/types.h>
+ #include <linux/module.h>
+ #include <linux/fs.h>
++#include <linux/firmware.h>
+ 
+ #include <linux/uaccess.h>
+ #include "precomp.h"
+@@ -91,6 +92,7 @@
+ */
+ #define WIFI_NVRAM_FILE_NAME   "/data/nvram/APCFG/APRDEB/WIFI"
+ #define WIFI_NVRAM_CUSTOM_NAME "/data/nvram/APCFG/APRDEB/WIFI_CUSTOM"
++#define WIFI_BOARD_NVRAM_FIRMWARE "mediatek/mt7668-board-nvram.bin"
+ 
+ /*******************************************************************************
+ *                             D A T A   T Y P E S
+@@ -416,15 +418,42 @@
+ /*----------------------------------------------------------------------------*/
+ BOOLEAN kalCfgDataRead16(IN P_GLUE_INFO_T prGlueInfo, IN UINT_32 u4Offset, OUT PUINT_16 pu2Data)
+ {
+-	if (pu2Data == NULL)
++	int ret;
++#if CFG_SUPPORT_NVRAM
++	const struct firmware *fw;
++#endif
++
++	if (!pu2Data || u4Offset > sizeof(WIFI_CFG_PARAM_STRUCT) - sizeof(*pu2Data))
+ 		return FALSE;
+ 
+-	if (nvram_read(WIFI_NVRAM_FILE_NAME,
+-		       (char *)pu2Data, sizeof(unsigned short), u4Offset) != sizeof(unsigned short)) {
++	ret = nvram_read(WIFI_NVRAM_FILE_NAME, (char *)pu2Data,
++			 sizeof(*pu2Data), u4Offset);
++	if (ret == sizeof(*pu2Data))
++		return TRUE;
++
++#if CFG_SUPPORT_NVRAM
++	/* Built-in firmware can be available before Android mounts /data.
++	 * Only accept a complete board-specific NVRAM record. Raw EEPROM
++	 * images are not interchangeable with this manufacturing structure.
++	 */
++	if (ret != -ENOENT || !prGlueInfo || !prGlueInfo->prDev)
+ 		return FALSE;
+-	} else {
+-		return TRUE;
+-	}
++	ret = request_firmware_direct(&fw, WIFI_BOARD_NVRAM_FIRMWARE,
++				      prGlueInfo->prDev);
++	if (ret)
++		return FALSE;
++	if (fw->size != sizeof(WIFI_CFG_PARAM_STRUCT)) {
++		pr_warn_ratelimited("mt7668: board NVRAM size %zu, expected %zu\n",
++				    fw->size, sizeof(WIFI_CFG_PARAM_STRUCT));
++		release_firmware(fw);
++		return FALSE;
++	}
++	memcpy(pu2Data, fw->data + u4Offset, sizeof(*pu2Data));
++	release_firmware(fw);
++	return TRUE;
++#else
++	return FALSE;
++#endif
+ }
+ 
+ /*----------------------------------------------------------------------------*/

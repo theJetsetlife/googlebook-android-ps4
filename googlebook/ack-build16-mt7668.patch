@@ -1,0 +1,140 @@
+--- a/drivers/net/wireless/mediatek/mt76x8/drv_wlan/MT6632/wlan/os/linux/include/gl_os.h
++++ b/drivers/net/wireless/mediatek/mt76x8/drv_wlan/MT6632/wlan/os/linux/include/gl_os.h
+@@ -476,7 +476,8 @@
+ 	INT_32 i4TxPendingCmdNum;
+ 
+ 	/* Tx: for NetDev to BSS index mapping */
+-	NET_INTERFACE_INFO_T arNetInterfaceInfo[HW_BSSID_NUM];
++	/* Include the reserved P2P device BSS index (HW_BSSID_NUM). */
++	NET_INTERFACE_INFO_T arNetInterfaceInfo[HW_BSSID_NUM + 1];
+ 
+ 	/* Rx: for BSS index to NetDev mapping */
+ 	/* P_NET_INTERFACE_INFO_T  aprBssIdxToNetInterfaceInfo[HW_BSSID_NUM]; */
+--- a/drivers/net/wireless/mediatek/mt76x8/drv_wlan/MT6632/wlan/common/wlan_lib.c
++++ b/drivers/net/wireless/mediatek/mt76x8/drv_wlan/MT6632/wlan/common/wlan_lib.c
+@@ -6617,6 +6617,8 @@
+ /*----------------------------------------------------------------------------*/
+ PVOID wlanGetNetInterfaceByBssIdx(IN P_GLUE_INFO_T prGlueInfo, IN UINT_8 ucBssIndex)
+ {
++	if (ucBssIndex >= ARRAY_SIZE(prGlueInfo->arNetInterfaceInfo))
++		return NULL;
+ 	return prGlueInfo->arNetInterfaceInfo[ucBssIndex].pvNetInterface;
+ }
+ 
+--- a/drivers/net/wireless/mediatek/mt76x8/drv_wlan/MT6632/wlan/os/linux/hif/sdio/hal_api.c
++++ b/drivers/net/wireless/mediatek/mt76x8/drv_wlan/MT6632/wlan/os/linux/hif/sdio/hal_api.c
+@@ -796,6 +796,10 @@
+ 	KAL_ACQUIRE_SPIN_LOCK(prAdapter, SPIN_LOCK_TX_RESOURCE);
+ 	for (i = TC0_INDEX; i < TC5_INDEX; i++) {
+ 		u2ReturnCnt = au2TxDoneCnt[nicTxGetTxQByTc(prAdapter, i)];
++		if (i == TC4_INDEX && u2ReturnCnt)
++			pr_info_ratelimited("mt7668: TC4 return=%u pending=%u free=%u max=%u\n",
++				(u32)u2ReturnCnt, prAdapter->prGlueInfo->rHifInfo.au4PendingTxDoneCount[i],
++				prTcqStatus->au4FreePageCount[i], prTcqStatus->au4MaxNumOfPage[i]);
+ 		nicTxReleaseResource(prAdapter, i, u2ReturnCnt, FALSE);
+ 		prAdapter->prGlueInfo->rHifInfo.au4PendingTxDoneCount[i] -= u2ReturnCnt;
+ 	}
+@@ -845,7 +849,11 @@
+ 		/* Get Tx done resource from pending interrupt status */
+ 		kalMemCopy(au4WTSR, &prHifInfo->prSDIOCtrl->rTxInfo, sizeof(UINT_32) * 8);
+ 
+-		/* Clear pending Tx done interrupt */
++		/* Consume the cached counters as well as the interrupt bit.
++		 * Enhance-status processing can reassert TX_DONE from nonzero counters.
++		 */
++		kalMemZero(&prHifInfo->prSDIOCtrl->rTxInfo,
++			   sizeof(prHifInfo->prSDIOCtrl->rTxInfo));
+ 		prHifInfo->prSDIOCtrl->u4WHISR &= ~WHISR_TX_DONE_INT;
+ 	} else
+ 		HAL_READ_TX_RELEASED_COUNT(prAdapter, au4WTSR);
+--- a/drivers/net/wireless/mediatek/mt76x8/drv_wlan/MT6632/wlan/nic/nic_tx.c
++++ b/drivers/net/wireless/mediatek/mt76x8/drv_wlan/MT6632/wlan/nic/nic_tx.c
+@@ -329,6 +329,10 @@
+ 			ucTC, u4PageCount, prTc->au4FreeBufferCount[ucTC], prTc->au4FreePageCount[ucTC]);
+ 
+ 		u4Status = WLAN_STATUS_SUCCESS;
++	} else if (ucTC == TC4_INDEX) {
++		pr_warn_ratelimited("mt7668: TC4 exhausted need=%u free=%u max=%u\n",
++			(u32)u4PageCount, prTc->au4FreePageCount[ucTC],
++			prTc->au4MaxNumOfPage[ucTC]);
+ 	}
+ #else
+ 	if (prTxCtrl->rTc.au4FreePageCount[ucTC] > 0) {
+@@ -546,6 +550,10 @@
+ 	}
+ 
+ 	KAL_RELEASE_SPIN_LOCK(prAdapter, SPIN_LOCK_TX_RESOURCE);
++
++	pr_info("mt7668: TC4 reset free=%u max=%u\n",
++		prTxCtrl->rTc.au4FreePageCount[TC4_INDEX],
++		prTxCtrl->rTc.au4MaxNumOfPage[TC4_INDEX]);
+ 
+ 	DBGLOG(TX, TRACE, "Reset TCQ free resource to Page:Buf [%u:%u %u:%u %u:%u %u:%u %u:%u %u:%u ]\n",
+ 	       prTxCtrl->rTc.au4FreePageCount[TC0_INDEX],
+--- a/drivers/net/wireless/mediatek/mt76x8/drv_wlan/MT6632/wlan/os/linux/platform.c
++++ b/drivers/net/wireless/mediatek/mt76x8/drv_wlan/MT6632/wlan/os/linux/platform.c
+@@ -315,53 +315,21 @@
+ {
+ #if CFG_SUPPORT_NVRAM
+ 	struct file *fd;
+-	int retLen = -1;
+-#ifdef set_fs
+-	mm_segment_t old_fs = get_fs();
+-
+-	set_fs(KERNEL_DS);
+-#endif
+-	fd = filp_open(filename, O_RDONLY, 0644);
+-
++	loff_t pos = offset;
++	ssize_t retLen;
++
++	fd = filp_open(filename, O_RDONLY, 0);
+ 	if (IS_ERR(fd)) {
+-		DBGLOG(INIT, INFO, "[nvram_read] : failed to open!!\n");
+-#ifdef set_fs
+-		set_fs(old_fs);
+-#endif
+-		return -1;
+-	}
+-
+-	do {
+-		if ((fd->f_op == NULL) || (fd->f_op->read == NULL)) {
+-			DBGLOG(INIT, INFO, "[nvram_read] : file can not be read!!\n");
+-			break;
+-		}
+-
+-		if (fd->f_pos != offset) {
+-			if (fd->f_op->llseek) {
+-				if (fd->f_op->llseek(fd, offset, 0) != offset) {
+-					DBGLOG(INIT, INFO, "[nvram_read] : failed to seek!!\n");
+-					break;
+-				}
+-			} else {
+-				fd->f_pos = offset;
+-			}
+-		}
+-
+-		retLen = fd->f_op->read(fd, buf, len, &fd->f_pos);
+-
+-	} while (FALSE);
+-
++		pr_info_ratelimited("mt7668: NVRAM open %s failed: %ld\n",
++			filename, PTR_ERR(fd));
++		return PTR_ERR(fd);
++	}
++
++	retLen = kernel_read(fd, buf, len, &pos);
+ 	filp_close(fd, NULL);
+-#ifdef set_fs
+-	set_fs(old_fs);
+-#endif
+ 	return retLen;
+-
+-#else /* !CFG_SUPPORT_NVRAM */
+-
++#else
+ 	return -EIO;
+-
+ #endif
+ }
+ 

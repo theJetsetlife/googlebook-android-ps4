@@ -1,0 +1,19 @@
+BOOT24 host test results (executed, candidate vector headers):
+114688 native AVX2/BMI2 comparisons passed
+131072 extra native AVX2 comparisons passed
+253952 new native AVX2 comparisons passed
+3074 dispatch/register/memory tests passed
+FMA normal/zero cases: 375561 passed; 24439 unsupported cases rejected
+6147 FMA dispatch cases passed
+81931 BOOT23 dispatcher, native comparisons and reject/fault tests passed
+458764 BOOT24 arithmetic native and rejection checks passed
+1048 zero-work vector classification equivalence checks passed
+TOTAL: 1,426,237 successful comparison/dispatch/rejection/equivalence checks.
+24,439 unsupported FMA cases rejected separately (not successful numerical matches).
+16 additional synthetic source-transform and OEM guard checks passed.
+Python syntax checks passed.
+inspect-boot24.py tested on actual BOOT22 113k-line log: art_boot complete, 472 unhandled, 472 SIGILL, 11 module ABI errors, 364 allocator starts, boot complete not observed.
+
+Hardware matrix:
+BOOT23 confirmed: coldboot, mmap randomization, logd, BoringSSL self-test, servicemanager, userdata, KeyMint registration, keystore2, 46 APEX restored, init_user0. art_boot starts; completion not observed in excerpt. Sustained ADX/BMI activity, exact TGID unknown. No unhandled opcodes in supplied later excerpt. Graphics start not confirmed in excerpt.
+BOOT24: same config and boot files checked by builder on host. All hardware milestones pending. Actual Linux decoder/FPU, kernel build, kernel speed, memory operand ADX arithmetic and cryptographic end-to-end behavior not verified here. No claim that the prior ADX algorithm was wrong. No real OEM RC available for application testing; synthetic guards only. No graphics binaries built or installed.

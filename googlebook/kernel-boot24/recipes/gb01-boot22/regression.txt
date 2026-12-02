@@ -1,0 +1,13 @@
+BOOT21 hardware baseline (GB01-netconsole.log):
+first init 7.529226; system mount 8.698848; vendor mount 8.707161; SELinux enforcing 11.825391; second init 14.096634; cgroup 16.463685; APEX 46 activated 21.053506; bootstrap exit 0 at 21.095042; linkerconfig 22.520996; coldboot wait released 78.512471; SetMmapRndBits 78.522748; SIGILL 78.526974 and 79.185032; panic 79.188890. Coldboot 57.885 seconds. No servicemanager, vold, Zygote or SurfaceFlinger startup observed. Three module ABI rejections. 36,700,160 emulations recorded.
+Host (native AVX2/BMI2/FMA, Xeon):
+114688 native AVX2/BMI2 comparisons passed
+131072 extra native AVX2 comparisons passed
+253952 new native AVX2 comparisons passed
+3074 dispatch/register/memory tests passed
+375561 new FMA normal/zero cases matched native result and exception flags; 24439 unsupported cases rejected (not equivalent behavior).
+6147 FMA dispatch cases passed (96 register encoding variants x 64, plus 3 memory/failure cases).
+Total 884494 passed. Tests use mocked decoder, FPU state and uaccess where applicable. Not hardware, not full kernel, not FMA conformance for unsupported cases.
+BOOT22 hardware matrix: pending. Required: all previous mounts and enforcing policy; cgroups; APEX count and exit; coldboot completion; no init SIGILL/panic; service manager/vold; Zygote; SurfaceFlinger; graphical boot. Compare coldboot time; module blacklist only excludes observed incompatible modules. No graphics build or patch-application test performed (missing Mesa/minigbm source trees). No verified partition modifications.
+
+Source transformer: initial synthetic duplicate-application check failed; added explicit marker/header guard and reran successfully. Python syntax checks passed.

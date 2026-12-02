@@ -1,0 +1,54 @@
+--- a/build.prop
++++ b/build.prop
+@@ -42,7 +42,7 @@
+ ro.vendor.build.security_patch=2026-09-01
+ ro.product.board=
+ ro.board.platform=
+-ro.hwui.use_vulkan=true
++ro.hwui.use_vulkan=false
+ ro.build.ab_update=true
+ ro.vendor.build.ab_ota_partitions=boot,init_boot,product,pvmfw,system,system_dlkm,system_ext,vbmeta,vendor,vendor_boot,vendor_dlkm
+ ro.product.build.16k_page.enabled=false
+@@ -106,7 +106,7 @@
+ debug.sf.layer_caching_new_layer_exclusion_duration_ms=500
+ debug.sf.layer_caching_new_layer_exclude_system_bars=true
+ ro.surface_flinger.max_frame_buffer_acquired_buffers=3
+-ro.hardware.egl=angle
++ro.hardware.egl=mesa
+ ro.gfx.angle.supported=true
+ ro.opengles.version=196610
+ graphics.gpu.profiler.support.gpu_frequency=true
+@@ -124,7 +124,7 @@
+ ro.media.xml_variant.codecs=_c2_fatcat
+ media.c2.hal.selection=aidl
+ ro.hardware.vulkan=intel
+-debug.sf.renderengine_gpu_stats=true
++debug.sf.renderengine_gpu_stats=false
+ dalvik.vm.heapstartsize=16m
+ dalvik.vm.heapgrowthlimit=192m
+ dalvik.vm.heapsize=512m
+@@ -138,12 +138,12 @@
+ vendor.sys_tuner.disable_cpuset_config=true
+ ro.vendor.widevine.key_handle_cache.enabled=false
+ debug.renderengine.backend=
+-debug.renderengine.vulkan=true
++debug.renderengine.vulkan=false
+ debug.renderengine.graphite_desktop_optin=true
+-vendor.hwc.drm.enable_color_pipeline=true
++vendor.hwc.drm.enable_color_pipeline=false
+ vendor.hwc.drm.force_color_mode=13
+-vendor.hwc.drm.persistent_hdr=true
+-vendor.hwc.use_log_gamma_lut=true
++vendor.hwc.drm.persistent_hdr=false
++vendor.hwc.use_log_gamma_lut=false
+ vendor.hwc.drm.skip_plane_damage_clips=true
+ ro.soc.manufacturer=Intel
+ ro.sf.lcd_density=240
+@@ -183,3 +183,7 @@
+ dalvik.vm.jitthreshold=5000
+ # end of file
+ 
++
++ro.vendor.hwc.use_overlay_planes=false
++
++debug.minigbm.amdgpu.linear_only=true

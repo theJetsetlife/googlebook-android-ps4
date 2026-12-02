@@ -84,41 +84,76 @@ s=s[:a]+r'''    // A complete Googlebook boot set must come from one USB device.
         {"/mnt/usb0/bzImage", "/mnt/usb0/initramfs.cpio.gz", "/mnt/usb0/bootargs.txt", "/mnt/usb0/vram.txt"},
         {"/mnt/usb1/bzImage", "/mnt/usb1/initramfs.cpio.gz", "/mnt/usb1/bootargs.txt", "/mnt/usb1/vram.txt"}
     };
-    for (int i = 0; i < 2; i++) {
-        const char *problem = NULL;
-        read_problem = NULL;
-        if (read_file(paths[i][0], &kernel, &kernel_size, 128ULL << 20))
-            problem = paths[i][0];
-        else if (read_file(paths[i][1], &initrd, &initrd_size, 64ULL << 20))
-            problem = paths[i][1];
-        else if (read_file(paths[i][2], &cmdline, &cmdline_size, 4096))
-            problem = paths[i][2];
-        else if (read_file(paths[i][3], &vramstr, &vramstr_size, 16))
-            problem = paths[i][3];
-        else if (validate_boot_set(kernel, kernel_size, initrd, initrd_size,
-                                   cmdline, cmdline_size, vramstr, vramstr_size, &vram_mb))
-            problem = "Googlebook: boot set header/content validation failed";
-        if (!problem) {
-            ready = 1;
-            munmap(vramstr, vramstr_size + 1);
-            break;
+    // Rescan both roots for up to 10 seconds of mount-settle delay.
+    // Every failed candidate is discarded before considering the next root.
+    const char *last_path[2] = { NULL, NULL };
+    const char *last_reason[2] = { NULL, NULL };
+    for (int round = 0; round < 21 && !ready; round++) {
+        for (int i = 0; i < 2; i++) {
+            const char *problem = NULL;
+            read_problem = NULL;
+            // Cheap preflight avoids repeatedly allocating large buffers
+            // when any of the four required files is absent.
+            for (int j = 0; j < 4; j++) {
+                int fd = open(paths[i][j], O_RDONLY);
+                if (fd < 0) {
+                    problem = paths[i][j];
+                    read_problem = "file unavailable (mount, path or access)";
+                    break;
+                }
+                close(fd);
+            }
+            if (!problem) {
+                if (read_file(paths[i][2], &cmdline, &cmdline_size, 4096))
+                    problem = paths[i][2];
+                else if (read_file(paths[i][3], &vramstr, &vramstr_size, 16))
+                    problem = paths[i][3];
+                else if (read_file(paths[i][0], &kernel, &kernel_size, 128ULL << 20))
+                    problem = paths[i][0];
+                else if (read_file(paths[i][1], &initrd, &initrd_size, 64ULL << 20))
+                    problem = paths[i][1];
+                else if (validate_boot_set(kernel, kernel_size, initrd, initrd_size,
+                                           cmdline, cmdline_size, vramstr, vramstr_size, &vram_mb)) {
+                    problem = paths[i][0];
+                    read_problem = "boot set header/content validation failed";
+                }
+            }
+            if (!problem) {
+                ready = 1;
+                munmap(vramstr, vramstr_size + 1);
+                vramstr = NULL;
+                vramstr_size = 0;
+                log_msg(i ? "Googlebook: selected USB1 root" : "Googlebook: selected USB0 root");
+                break;
+            }
+            last_path[i] = problem;
+            last_reason[i] = read_problem ? read_problem : "unknown file-loading failure";
+            if (round == 0 || round == 20) {
+                log_msg(last_path[i]);
+                log_msg(last_reason[i]);
+            }
+            if (kernel) munmap(kernel, kernel_size + 1);
+            if (initrd) munmap(initrd, initrd_size + 1);
+            if (cmdline) munmap(cmdline, cmdline_size + 1);
+            if (vramstr) munmap(vramstr, vramstr_size + 1);
+            kernel = initrd = cmdline = vramstr = NULL;
+            kernel_size = initrd_size = cmdline_size = vramstr_size = 0;
+            vram_mb = 0;
         }
-        log_msg(problem);
-        if (read_problem) log_msg(read_problem);
-        if (read_problem) alert(read_problem);
-        alert(problem);
-        if (kernel) munmap(kernel, kernel_size + 1);
-        if (initrd) munmap(initrd, initrd_size + 1);
-        if (cmdline) munmap(cmdline, cmdline_size + 1);
-        if (vramstr) munmap(vramstr, vramstr_size + 1);
-        kernel = initrd = cmdline = vramstr = NULL;
-        kernel_size = initrd_size = cmdline_size = vramstr_size = 0;
+        if (!ready && round < 20) {
+            const struct timespec delay = { .tv_sec = 0, .tv_nsec = 500000000L };
+            nanosleep(&delay, NULL);
+        }
     }
     if (!ready) {
-        alert("Googlebook: no valid boot set at USB root");
+        for (int i = 0; i < 2; i++) {
+            if (last_path[i]) log_msg(last_path[i]);
+            if (last_reason[i]) log_msg(last_reason[i]);
+        }
+        alert("Googlebook: neither USB root has a complete valid boot set after rescanning");
         return 1;
     }
-    alert("Googlebook: validated diagnostic boot set");
+    alert("Googlebook: validated USB-root boot set (retry build)");
 
 '''+s[b:]
 p.write_text(s)

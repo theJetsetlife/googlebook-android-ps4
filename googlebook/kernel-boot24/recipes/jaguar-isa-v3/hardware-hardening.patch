@@ -1,0 +1,80 @@
+--- a/arch/x86/platform/ps4/calibrate.c
++++ b/arch/x86/platform/ps4/calibrate.c
+@@ -116,7 +116,12 @@
+ 		pr_warn("EMC timer did not stabilize.\n");
+ 		goto fail;
+ 	}
++	tsc1 = rdtsc();
+ 	do {
++		if (rdtsc() - tsc1 > PS4_DEFAULT_TSC_FREQ / 10) {
++			pr_warn("EMC timer boundary wait timed out.\n");
++			goto fail;
++		}
+ 		if (!emctimer_read(&t2)) {
+ 			pr_warn("EMC timer did not stabilize.\n");
+ 			goto fail;
+@@ -141,7 +146,7 @@
+ 
+ 	ret = (tsc2 - tsc1) * (EMC_TIMER_HZ / ticks);
+ 
+-	pr_info("Calibrated TSC frequency: %ld kHz\n", ret);
++	pr_info("Calibrated TSC frequency: %lu Hz\n", ret);
+ fail:
+ 	if (emc_timer) {
+ 		early_iounmap(emc_timer, 0x100);
+--- a/drivers/net/wireless/mediatek/mt76x8/drv_wlan/MT6632/wlan/nic/nic_tx.c
++++ b/drivers/net/wireless/mediatek/mt76x8/drv_wlan/MT6632/wlan/nic/nic_tx.c
+@@ -445,7 +445,16 @@
+ 	if (fgReqLock)
+ 		KAL_ACQUIRE_SPIN_LOCK(prAdapter, SPIN_LOCK_TX_RESOURCE);
+ 
+-	prTcqStatus->au4FreePageCount[ucTc] += u4PageCount;
++	/* A stale or duplicated completion must not mint free credits. */
++	if (prTcqStatus->au4FreePageCount[ucTc] > prTcqStatus->au4MaxNumOfPage[ucTc] ||
++	    u4PageCount > prTcqStatus->au4MaxNumOfPage[ucTc] - prTcqStatus->au4FreePageCount[ucTc]) {
++		pr_warn_ratelimited("mt7668: TC%u excess credit return=%u free=%u max=%u\n",
++			ucTc, u4PageCount, prTcqStatus->au4FreePageCount[ucTc],
++			prTcqStatus->au4MaxNumOfPage[ucTc]);
++		prTcqStatus->au4FreePageCount[ucTc] = prTcqStatus->au4MaxNumOfPage[ucTc];
++	} else {
++		prTcqStatus->au4FreePageCount[ucTc] += u4PageCount;
++	}
+ 	prTcqStatus->au4FreeBufferCount[ucTc] = (prTcqStatus->au4FreePageCount[ucTc] / NIC_TX_MAX_PAGE_PER_FRAME);
+ 
+ 	if (fgReqLock)
+--- a/drivers/net/wireless/mediatek/mt76x8/drv_wlan/MT6632/wlan/os/linux/hif/sdio/hal_api.c
++++ b/drivers/net/wireless/mediatek/mt76x8/drv_wlan/MT6632/wlan/os/linux/hif/sdio/hal_api.c
+@@ -472,10 +472,14 @@
+ 		HAL_MCR_RD(prAdapter, MCR_D2HRM1R, &i);
+ 		if (i == 0x77889901) {
+ 			/* fgIsWakeupFromDeepSleep */
+-			wlanSendDummyCmd(prAdapter, FALSE);
+-
+-			/* Workaround for dummy command which is not count in Tx done count */
+-			prAdapter->prGlueInfo->rHifInfo.au4PendingTxDoneCount[TC4_INDEX]--;
++			if (wlanSendDummyCmd(prAdapter, FALSE) == WLAN_STATUS_SUCCESS) {
++				KAL_SPIN_LOCK_DECLARATION();
++				/* The dummy command has no Tx done event. Avoid underflow. */
++				KAL_ACQUIRE_SPIN_LOCK(prAdapter, SPIN_LOCK_TX_RESOURCE);
++				if (prAdapter->prGlueInfo->rHifInfo.au4PendingTxDoneCount[TC4_INDEX])
++					prAdapter->prGlueInfo->rHifInfo.au4PendingTxDoneCount[TC4_INDEX]--;
++				KAL_RELEASE_SPIN_LOCK(prAdapter, SPIN_LOCK_TX_RESOURCE);
++			}
+ 		}
+ 	}
+ #endif
+@@ -801,7 +805,13 @@
+ 				(u32)u2ReturnCnt, prAdapter->prGlueInfo->rHifInfo.au4PendingTxDoneCount[i],
+ 				prTcqStatus->au4FreePageCount[i], prTcqStatus->au4MaxNumOfPage[i]);
+ 		nicTxReleaseResource(prAdapter, i, u2ReturnCnt, FALSE);
+-		prAdapter->prGlueInfo->rHifInfo.au4PendingTxDoneCount[i] -= u2ReturnCnt;
++		if (u2ReturnCnt > prAdapter->prGlueInfo->rHifInfo.au4PendingTxDoneCount[i]) {
++			pr_warn_ratelimited("mt7668: TC%u completion count exceeds pending: %u > %u\n",
++				i, (u32)u2ReturnCnt, prAdapter->prGlueInfo->rHifInfo.au4PendingTxDoneCount[i]);
++			prAdapter->prGlueInfo->rHifInfo.au4PendingTxDoneCount[i] = 0;
++		} else {
++			prAdapter->prGlueInfo->rHifInfo.au4PendingTxDoneCount[i] -= u2ReturnCnt;
++		}
+ 	}
+ 	KAL_RELEASE_SPIN_LOCK(prAdapter, SPIN_LOCK_TX_RESOURCE);
+ 	bStatus = TRUE;
