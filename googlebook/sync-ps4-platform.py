@@ -12,7 +12,7 @@ import shutil
 p = argparse.ArgumentParser(description=__doc__)
 p.add_argument('ack', type=pathlib.Path)
 p.add_argument('reference', type=pathlib.Path, help='Extracted Strawberry 7.3.4 source')
-p.add_argument('working_config', type=pathlib.Path, help='Resolved working ChromeOS config')
+p.add_argument('working_config', type=pathlib.Path, help='Resolved PS4 hardware reference config')
 p.add_argument('firmware_dir', type=pathlib.Path, help='Separate local destination for original firmware')
 p.add_argument('--apply', action='store_true')
 a = p.parse_args()

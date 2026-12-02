@@ -1,0 +1,14 @@
+diff --git a/vsoc_x86_64_only/BoardConfig.mk b/vsoc_x86_64_only/BoardConfig.mk
+index 7b2de1e..af828c5 100644
+--- a/vsoc_x86_64_only/BoardConfig.mk
++++ b/vsoc_x86_64_only/BoardConfig.mk
+@@ -20,7 +20,8 @@
+ 
+ TARGET_BOARD_PLATFORM := vsoc_x86_64
+ TARGET_ARCH := x86_64
+-TARGET_ARCH_VARIANT := silvermont
++TARGET_ARCH_VARIANT := jaguar
++TARGET_CPU_VARIANT := generic
+ TARGET_CPU_ABI := x86_64
+ 
+ TARGET_NATIVE_BRIDGE_ARCH := arm64

@@ -27,10 +27,14 @@ def source(work):
     src = work / "gbrunch"
     url, rev = (LOCK["gbrunch"][k] for k in ("url", "revision"))
     if not src.exists():
-        run("git", "clone", "--no-checkout", url, src)
+        run("git", "clone", url, src)
     if subprocess.check_output(["git", "-C", str(src), "remote", "get-url", "origin"], text=True).strip() != url:
         sys.exit("Unexpected source remote")
-    if subprocess.check_output(["git", "-C", str(src), "status", "--porcelain", "--untracked-files=no"], text=True).strip():
+    current = subprocess.run(["git", "-C", str(src), "rev-parse", "--verify", "HEAD"],
+                             capture_output=True, text=True)
+    if current.returncode == 0 and subprocess.check_output(
+            ["git", "-C", str(src), "status", "--porcelain", "--untracked-files=no"],
+            text=True).strip():
         sys.exit("Preserve modified upstream source before retrying")
     run("git", "-C", src, "fetch", "--no-tags", "origin", rev)
     run("git", "-C", src, "checkout", "--detach", rev)
@@ -123,6 +127,9 @@ def main():
     a = p.parse_args()
     work = a.work.resolve()
     work.mkdir(parents=True, exist_ok=True)
+    if a.stage == "recovery":
+        print(recovery(work, a.recovery_zip))
+        return
     src = source(work)
     if a.stage == "source":
         print(src)
@@ -130,11 +137,10 @@ def main():
         checkout_ack(work)
     elif a.stage == "ack":
         run(sys.executable, src / "tools/prepare_amd_build_inputs.py", "--full-source", "--work", work / "ack")
-    else:
+    elif a.stage == "inspect":
         raw = recovery(work, a.recovery_zip)
         print(raw)
-        if a.stage == "inspect":
-            inspect(src, raw, work)
+        inspect(src, raw, work)
 
 if __name__ == "__main__":
     main()

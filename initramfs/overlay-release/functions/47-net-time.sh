@@ -1,6 +1,6 @@
 #!/bin/sh
 # Release build: set the clock over the network (the PS4 RTC reads 1970, which breaks
-# TLS certificates and Google sign-in in ChromeOS). DHCP on eth0 then one NTP query,
+# TLS certificates and Google sign-in in Android). DHCP on eth0 then one NTP query,
 # in the background so the boot never waits for it. No servers, nothing listening.
 ps4_net_time() {
 	setsid sh -c '

@@ -1,0 +1,15 @@
+diff --git a/Android.bp b/Android.bp
+index 27f5b2c..dac9151 100644
+--- a/Android.bp
++++ b/Android.bp
+@@ -305,6 +305,10 @@ cc_library_static {
+     visibility: [
+         "//system/core/debuggerd:__subpackages__",
+     ],
++    apex_available: [
++        "//apex_available:platform",
++        "com.android.runtime",
++    ],
+     defaults: [
+         "absl_notls_defaults",
+         "libprotobuf-cpp-lite-tlsagnostic-defaults",

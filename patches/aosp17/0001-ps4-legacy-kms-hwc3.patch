@@ -1,0 +1,585 @@
+diff --git a/Android.bp b/Android.bp
+index 4183e34..133064c 100644
+--- a/Android.bp
++++ b/Android.bp
+@@ -108,6 +108,7 @@ filegroup {
+         "compositor/mapper/UnderlayMapper.cpp",
+ 
+         "drm/DrmAtomicStateManager.cpp",
++        "drm/DrmLegacyCommitSink.cpp",
+         "drm/DrmColorOp.cpp",
+         "drm/DrmConnector.cpp",
+         "drm/DrmCrtc.cpp",
+diff --git a/backend/BackendManager.cpp b/backend/BackendManager.cpp
+index 12e68cf..2b8a8a6 100644
+--- a/backend/BackendManager.cpp
++++ b/backend/BackendManager.cpp
+@@ -79,7 +79,9 @@ std::unique_ptr<DrmDisplayPipeline> BackendManager::CreatePipelineForConnector(
+     DrmConnector &connector) {
+   auto driver_name(connector.GetDev().GetName());
+   std::string backend_name = Properties::GetBackendOverride();
+-  if (backend_name.empty()) {
++  if (connector.GetDev().IsLegacyKms()) {
++    backend_name = "client";
++  } else if (backend_name.empty()) {
+     backend_name = driver_name;
+   }
+ 
+diff --git a/backend/GenericBackend.cpp b/backend/GenericBackend.cpp
+index 5cfbaa4..88baf56 100644
+--- a/backend/GenericBackend.cpp
++++ b/backend/GenericBackend.cpp
+@@ -23,6 +23,8 @@
+ #include "compositor/GenericLayerMapperCompositionPlanner.h"
+ #include "drm/DrmAtomicStateManager.h"
+ #include "drm/DrmConnector.h"
++#include "drm/DrmDevice.h"
++#include "drm/DrmLegacyCommitSink.h"
+ #include "drm/DrmDisplayPipeline.h"
+ #include "utils/properties.h"
+ 
+@@ -40,8 +42,12 @@ std::unique_ptr<DrmDisplayPipeline> GenericBackend::CreatePipeline(
+   auto pipeline = DrmDisplayPipeline::CreatePipeline(connector);
+   if (pipeline) {
+     pipeline->planner = CreateCompositionPlanner();
+-    pipeline->atomic_commit_sink = DrmAtomicStateManager::CreateInstance(
+-        pipeline.get());
++    if (connector.GetDev().IsLegacyKms()) {
++      pipeline->atomic_commit_sink = CreateLegacyCommitSink(pipeline.get());
++    } else {
++      pipeline->atomic_commit_sink = DrmAtomicStateManager::CreateInstance(
++          pipeline.get());
++    }
+   }
+   return pipeline;
+ }
+diff --git a/drm/DrmConnector.cpp b/drm/DrmConnector.cpp
+index d116991..8a37ba7 100644
+--- a/drm/DrmConnector.cpp
++++ b/drm/DrmConnector.cpp
+@@ -73,6 +73,12 @@ auto DrmConnector::CreateInstance(DrmDevice &dev, uint32_t connector_id,
+     return {};
+   }
+ 
++  // PS4 has one physical HDMI output. Do not attach an atomic writeback
++  // pipeline or additional connectors to the legacy event queue.
++  if (dev.IsLegacyKms() &&
++      (conn->connector_type != DRM_MODE_CONNECTOR_HDMIA ||
++       conn->connector_type_id != 1)) return {};
++
+   auto c = std::unique_ptr<DrmConnector>(
+       new DrmConnector(std::move(conn), &dev, index));
+ 
+@@ -92,6 +98,12 @@ DrmConnector::DrmConnector(DrmModeConnectorUnique connector, DrmDevice *drm,
+ }
+ 
+ auto DrmConnector::Init()-> bool {
++  if (drm_->IsLegacyKms()) {
++    // EDID/modes are queried separately. Do not advertise atomic color,
++    // writeback or HDCP properties through an unsupported commit path.
++    GetOptionalConnectorProperty("DPMS", &dpms_property_);
++    return true;
++  }
+   if (!GetConnectorProperty("DPMS", &dpms_property_) ||
+       !GetConnectorProperty("CRTC_ID", &crtc_id_property_)) {
+     return false;
+@@ -289,7 +301,7 @@ int DrmConnector::UpdateModes() {
+ }
+ 
+ bool DrmConnector::IsLinkStatusGood() {
+-  if (GetConnectorProperty("link-status", &link_status_property_, false)) {
++  if (GetConnectorProperty("link-status", &link_status_property_, drm_->IsLegacyKms())) {
+     auto link_status_property_value = link_status_property_.GetValue();
+     if (link_status_property_value &&
+         (link_status_property_value == DRM_MODE_LINK_STATUS_BAD))
+diff --git a/drm/DrmCrtc.cpp b/drm/DrmCrtc.cpp
+index bee6808..df23bbe 100644
+--- a/drm/DrmCrtc.cpp
++++ b/drm/DrmCrtc.cpp
+@@ -44,6 +44,8 @@ auto DrmCrtc::CreateInstance(DrmDevice &dev, uint32_t crtc_id, uint32_t index)
+ 
+   auto c = std::unique_ptr<DrmCrtc>(new DrmCrtc(std::move(crtc), index));
+ 
++  if (dev.IsLegacyKms()) return c;
++
+   int ret = GetCrtcProperty(dev, *c, "ACTIVE", &c->active_property_);
+   if (ret != 0) {
+     ALOGE("Failed to get ACTIVE property");
+diff --git a/drm/DrmDevice.cpp b/drm/DrmDevice.cpp
+index 7816e02..ff12eea 100644
+--- a/drm/DrmDevice.cpp
++++ b/drm/DrmDevice.cpp
+@@ -43,6 +43,22 @@ namespace android::drm_hwcomposer {
+ 
+ DrmDevice::~DrmDevice() = default;
+ 
++// Only use this experimental fallback for the Liverpool/Gladius devices
++// present in the PS4 ACK driver. Other KMS devices keep the atomic contract.
++static bool IsPs4Gpu(int fd) {
++  drmDevicePtr dev = nullptr;
++  if (drmGetDevice2(fd, 0, &dev) != 0 || dev == nullptr) return false;
++  bool match = false;
++  if (dev->bustype == DRM_BUS_PCI && dev->deviceinfo.pci != nullptr) {
++    const auto &pci = *dev->deviceinfo.pci;
++    match = pci.vendor_id == 0x1002 &&
++            (pci.device_id == 0x9920 || pci.device_id == 0x9922 ||
++             pci.device_id == 0x9923 || pci.device_id == 0x9924);
++  }
++  drmFreeDevice(&dev);
++  return match;
++}
++
+ auto DrmDevice::CreateInstance(std::string const &path,
+                                ResourceManager *res_man, uint32_t index)
+     -> std::unique_ptr<DrmDevice> {
+@@ -80,20 +96,29 @@ auto DrmDevice::Init(const char *path) -> int {
+     return ret;
+   }
+ 
++  errno = 0;
+   ret = drmSetClientCap(*GetFd(), DRM_CLIENT_CAP_ATOMIC, 1);
+   if (ret != 0) {
+-    ALOGE("Failed to set atomic cap %d", ret);
+-    return ret;
++    const int err = ret == -1 ? errno : -ret;
++    if ((err != EINVAL && err != EOPNOTSUPP && err != ENOTTY) ||
++        GetName() != "amdgpu" || !IsPs4Gpu(*GetFd())) {
++      ALOGE("Failed to set atomic cap %d (errno %d)", ret, err);
++      return ret;
++    }
++    legacy_kms_ = true;
++    ALOGI("GB01: PS4 non-atomic KMS; using legacy primary scanout");
+   }
+ 
+ #ifdef DRM_CLIENT_CAP_WRITEBACK_CONNECTORS
+-  ret = drmSetClientCap(*GetFd(), DRM_CLIENT_CAP_WRITEBACK_CONNECTORS, 1);
+-  if (ret != 0) {
+-    ALOGI("Failed to set writeback cap %d", ret);
++  if (!legacy_kms_) {
++    ret = drmSetClientCap(*GetFd(), DRM_CLIENT_CAP_WRITEBACK_CONNECTORS, 1);
++    if (ret != 0) {
++      ALOGI("Failed to set writeback cap %d", ret);
++    }
+   }
+ #endif
+ 
+-  if (res_man_->UseColorPipeline()) {
++  if (!legacy_kms_ && res_man_->UseColorPipeline()) {
+     ret = drmSetClientCap(*GetFd(), DRM_CLIENT_CAP_PLANE_COLOR_PIPELINE, 1);
+     ALOGW_IF(ret != 0, "Failed to set color pipeline cap %d", ret);
+   }
+@@ -176,7 +201,7 @@ auto DrmDevice::Init(const char *path) -> int {
+     }
+   }
+ 
+-  if (Properties::DropDrmMasterAfterInit()) {
++  if (!legacy_kms_ && Properties::DropDrmMasterAfterInit()) {
+     ALOGI("Dropping drm master.");
+     drmDropMaster(*GetFd());
+   }
+@@ -345,6 +370,8 @@ auto DrmDevice::RefreshConnectors()
+ }
+ 
+ auto DrmDevice::ResetConnectorsAndCrtcs() -> void {
++  // Preserve the boot scanout until a valid legacy modeset replaces it.
++  if (legacy_kms_) return;
+   auto pset = MakeDrmModeAtomicReqUnique();
+   if (!pset) {
+     ALOGE("Failed to allocate property set");
+diff --git a/drm/DrmDevice.h b/drm/DrmDevice.h
+index 5e60a2d..f05aeba 100644
+--- a/drm/DrmDevice.h
++++ b/drm/DrmDevice.h
+@@ -18,6 +18,9 @@
+ 
+ #include <cstdint>
+ #include <map>
++#include <memory>
++#include <utility>
++#include <vector>
+ #include <optional>
+ #include <tuple>
+ 
+@@ -31,6 +34,7 @@ class DrmConnector;
+ class DrmCrtc;
+ class DrmEncoder;
+ class DrmFbImporter;
++class IDrmFbIdHandle;
+ class DrmPlane;
+ class DrmProperty;
+ class ResourceManager;
+@@ -80,6 +84,15 @@ class DrmDevice {
+   auto RegisterUserPropertyBlob(const void *data, size_t length) const
+       -> DrmModeUserPropertyBlobUnique;
+ 
++  bool IsLegacyKms() const { return legacy_kms_; }
++
++  // Keep uncertain scanout buffers alive if disabling a failed pipeline fails.
++  void RetainLegacyFramebuffer(std::shared_ptr<IDrmFbIdHandle> fb) {
++    legacy_quarantined_ = true;
++    if (fb) legacy_retained_fbs_.emplace_back(std::move(fb));
++  }
++  bool IsLegacyQuarantined() const { return legacy_quarantined_; }
++
+   auto HasAddFb2ModifiersSupport() const {
+     return HasAddFb2ModifiersSupport_;
+   }
+@@ -125,6 +138,9 @@ class DrmDevice {
+   std::optional<std::pair<uint64_t, uint64_t>> cap_cursor_size_;
+ 
+   bool HasAddFb2ModifiersSupport_{};
++  bool legacy_kms_{};
++  bool legacy_quarantined_{};
++  std::vector<std::shared_ptr<IDrmFbIdHandle>> legacy_retained_fbs_;
+ 
+   std::unique_ptr<DrmFbImporter> drm_fb_importer_;
+ 
+diff --git a/drm/DrmDisplayPipeline.cpp b/drm/DrmDisplayPipeline.cpp
+index 1c5b7e1..e85caeb 100644
+--- a/drm/DrmDisplayPipeline.cpp
++++ b/drm/DrmDisplayPipeline.cpp
+@@ -32,6 +32,10 @@ static auto TryCreatePipeline(DrmDevice &dev, DrmConnector &connector,
+                               DrmEncoder &enc, DrmCrtc &crtc)
+     -> std::unique_ptr<DrmDisplayPipeline> {
+   /* Check if resources are available */
++  if (dev.IsLegacyQuarantined()) {
++    ALOGE("GB01: uncertain previous scanout; restart composer before reattach");
++    return {};
++  }
+ 
+   auto pipe = std::make_unique<DrmDisplayPipeline>();
+   pipe->device = &dev;
+@@ -144,6 +148,7 @@ auto DrmDisplayPipeline::GetUsablePlanes() const -> UsablePlanes {
+   auto &[planes, cursor] = pair;
+ 
+   planes.emplace_back(primary_plane);
++  if (device->IsLegacyKms()) return pair;
+ 
+   for (const auto &plane : device->GetPlanes()) {
+     if (plane->IsCrtcSupported(*crtc->Get())) {
+diff --git a/drm/DrmLegacyCommitSink.cpp b/drm/DrmLegacyCommitSink.cpp
+new file mode 100644
+index 0000000..a8f34d9
+--- /dev/null
++++ b/drm/DrmLegacyCommitSink.cpp
+@@ -0,0 +1,220 @@
++// SPDX-License-Identifier: Apache-2.0
++#include "drm/DrmLegacyCommitSink.h"
++
++#include <poll.h>
++#include <sync/sync.h>
++#include <xf86drm.h>
++#include <xf86drmMode.h>
++#include <drm_fourcc.h>
++
++#include <atomic>
++#include <cerrno>
++#include <chrono>
++#include <cstdint>
++#include <memory>
++#include <optional>
++
++#include "compositor/LayerToPlaneJoiningPlan.h"
++#include "drm/DrmAtomicCommitSink.h"
++#include "drm/DrmConnector.h"
++#include "drm/DrmCrtc.h"
++#include "drm/DrmDevice.h"
++#include "drm/DrmDisplayPipeline.h"
++#include "drm/DrmFbImporter.h"
++#include "drm/DrmPlane.h"
++#include "utils/log.h"
++
++namespace android::drm_hwcomposer {
++namespace {
++constexpr int kTimeoutMs = 500;
++// One HDMI connector per PS4 device; all commits serialized by HWC's main
++// lock. VSyncWorker uses drmWaitVBlank without DRM_VBLANK_EVENT, not read().
++// Tokens are never dereferenced and late events cannot reference dead sinks.
++std::atomic<uintptr_t> next_token{1};
++thread_local uintptr_t expected_token = 0;
++thread_local bool flip_completed = false;
++
++void OnFlip(int /*fd*/, unsigned int /*sequence*/, unsigned int /*sec*/,
++            unsigned int /*usec*/, void *data) {
++  if (reinterpret_cast<uintptr_t>(data) == expected_token) flip_completed = true;
++}
++
++bool WaitForFlip(int fd, uintptr_t token) {
++  expected_token = token;
++  flip_completed = false;
++  drmEventContext context{};
++  context.version = 2;
++  context.page_flip_handler = OnFlip;
++  auto deadline = std::chrono::steady_clock::now() +
++                  std::chrono::milliseconds(kTimeoutMs);
++  while (!flip_completed) {
++    auto remaining = std::chrono::duration_cast<std::chrono::milliseconds>(
++        deadline - std::chrono::steady_clock::now()).count();
++    if (remaining <= 0) return false;
++    pollfd pfd{fd, POLLIN, 0};
++    int result = poll(&pfd, 1, static_cast<int>(remaining));
++    if (result < 0 && errno == EINTR) continue;
++    if (result <= 0 || (pfd.revents & (POLLERR | POLLHUP | POLLNVAL))) return false;
++    if (!(pfd.revents & POLLIN)) continue;
++    if (drmHandleEvent(fd, &context) != 0) return false;
++  }
++  return true;
++}
++
++// Restrict the first implementation to a full-screen RGB client target.
++// No scaling, rotation, YUV, explicit tiling, or device/overlay composition.
++bool ValidLayer(const LayerData &layer, const drmModeModeInfo &mode) {
++  if (!layer.fb || !layer.bi || layer.fb->GetFbId() == 0) return false;
++  const auto &bi = *layer.bi;
++  if (bi.width != mode.hdisplay || bi.height != mode.vdisplay ||
++      bi.offsets[0] != 0 || bi.pitches[0] < uint64_t(bi.width) * 4) return false;
++  if (bi.format != DRM_FORMAT_XRGB8888 && bi.format != DRM_FORMAT_ARGB8888 &&
++      bi.format != DRM_FORMAT_XBGR8888 && bi.format != DRM_FORMAT_ABGR8888) return false;
++  // INVALID means implicit layout, not proof of linearity. The matched
++  // minigbm build must enforce linear allocation for this scanout path.
++  if (bi.modifiers[0] != DRM_FORMAT_MOD_NONE &&
++      bi.modifiers[0] != DRM_FORMAT_MOD_INVALID) return false;
++  const auto &pi = layer.pi;
++  if (pi.alpha != kAlphaOpaque || pi.transform.hflip || pi.transform.vflip ||
++      pi.transform.rotate90) return false;
++  if (pi.source_crop.f_rect) {
++    const auto &r = *pi.source_crop.f_rect;
++    if (r.left != 0 || r.top != 0 || r.right != bi.width || r.bottom != bi.height)
++      return false;
++  }
++  if (pi.display_frame.i_rect) {
++    const auto &r = *pi.display_frame.i_rect;
++    if (r.left != 0 || r.top != 0 || r.right != mode.hdisplay ||
++        r.bottom != mode.vdisplay) return false;
++  }
++  return true;
++}
++
++class LegacyCommitSink final : public DrmAtomicCommitSink {
++ public:
++  explicit LegacyCommitSink(DrmDisplayPipeline *pipe) : pipe_(pipe) {}
++  ~LegacyCommitSink() override {
++    if ((active_ || pending_) && !Disable()) {
++      // Keep GEM/FB handles until DRM device destruction, rather than remove
++      // an FB which may still be scanned out. No more commits on this sink.
++      pipe_->device->RetainLegacyFramebuffer(std::move(current_));
++      pipe_->device->RetainLegacyFramebuffer(std::move(pending_));
++    }
++  }
++
++  // Non-atomic KMS has no TEST_ONLY. This is structural validation only.
++  bool TestAtomicCommit(AtomicCommitArgs &args) override {
++    if (poisoned_ || args.writeback_fb || args.content_protection ||
++        args.hdcp_content_type) return false;
++    if (args.power_mode && *args.power_mode != HwcDisplay::PowerMode::kOn &&
++        *args.power_mode != HwcDisplay::PowerMode::kOff) return false;
++    if (args.teardown || args.power_mode == HwcDisplay::PowerMode::kOff)
++      return true;
++    if (args.seamless && args.display_mode &&
++        (!mode_ || !(*mode_ == args.display_mode->GetRawMode()))) return false;
++    if (!args.composition) return active_ && !args.display_mode;
++    if (args.composition->plan.empty()) return !args.display_mode;
++    if (args.composition->plan.size() != 1) return false;
++    const auto &entry = args.composition->plan.front();
++    const auto &mode = args.display_mode ? args.display_mode : mode_;
++    return mode && entry.plane == pipe_->primary_plane &&
++           ValidLayer(entry.layer, mode->GetRawMode());
++  }
++
++  std::optional<AtomicCommitResult> ExecuteAtomicCommit(
++      AtomicCommitArgs &args) override {
++    if (args.teardown || args.power_mode == HwcDisplay::PowerMode::kOff ||
++        (args.composition && args.composition->plan.empty() && !args.display_mode)) {
++      if (!Disable()) return std::nullopt;
++      return AtomicCommitResult{};
++    }
++    if (!TestAtomicCommit(args)) {
++      ALOGE("GB01: unsupported legacy commit or invalid client target");
++      return std::nullopt;
++    }
++    if (!args.composition) return AtomicCommitResult{};
++    const auto &layer = args.composition->plan.front().layer;
++    if (layer.acquire_fence && sync_wait(*layer.acquire_fence, kTimeoutMs) != 0) {
++      ALOGE("GB01: legacy acquire fence wait failed: %d", errno);
++      return std::nullopt;
++    }
++    auto target_mode = args.display_mode ? args.display_mode : mode_;
++    if (!active_ || (args.display_mode &&
++        (!mode_ || !(*mode_ == args.display_mode->GetRawMode())))) {
++      auto raw = target_mode->GetRawMode();
++      uint32_t connector = pipe_->connector->Get()->GetId();
++      if (drmModeSetCrtc(Fd(), Crtc(), layer.fb->GetFbId(), 0, 0,
++                         &connector, 1, &raw) != 0) {
++        ALOGE("GB01: legacy modeset failed: %d", errno);
++        return std::nullopt;
++      }
++      mode_ = target_mode;
++      current_ = layer.fb;
++      active_ = true;
++      ALOGI("GB01: legacy modeset accepted %ux%u; HDMI signal unverified",
++            unsigned(raw.hdisplay), unsigned(raw.vdisplay));
++      // Blocking legacy modeset has completed, no outstanding present fence.
++      return AtomicCommitResult{};
++    }
++
++    uintptr_t token = next_token.fetch_add(1);
++    if (drmModePageFlip(Fd(), Crtc(), layer.fb->GetFbId(),
++                        DRM_MODE_PAGE_FLIP_EVENT,
++                        reinterpret_cast<void *>(token)) != 0) {
++      ALOGE("GB01: legacy page flip rejected: %d", errno);
++      return std::nullopt;
++    }
++    pending_ = layer.fb;
++    if (!WaitForFlip(Fd(), token)) {
++      ALOGE("GB01: page flip completion missing; disabling CRTC");
++      // No false success/no fake fence. Try to stop scanout before returning
++      // an error. If disable fails, keep both FBs and reject further frames.
++      poisoned_ = !Disable();
++      return std::nullopt;
++    }
++    current_ = std::move(pending_);
++    if (!first_flip_) {
++      ALOGI("GB01: first legacy page flip completed");
++      first_flip_ = true;
++    }
++    // Completion observed before returning; HWC3 omits an already-complete
++    // fence. Client composition means no direct layer release fences needed.
++    return AtomicCommitResult{};
++  }
++
++  bool IsActive() const override { return active_ && !poisoned_; }
++  void WaitLastFrame() override {
++    // Normal presents are synchronous. A timed-out commit never reports success.
++  }
++
++ private:
++  int Fd() const { return *pipe_->device->GetFd(); }
++  uint32_t Crtc() const { return pipe_->crtc->Get()->GetId(); }
++  bool Disable() {
++    if (!active_ && !pending_) return !poisoned_;
++    if (drmModeSetCrtc(Fd(), Crtc(), 0, 0, 0, nullptr, 0, nullptr) != 0) {
++      ALOGE("GB01: legacy CRTC disable failed: %d", errno);
++      return false;
++    }
++    active_ = false;
++    poisoned_ = false;
++    current_.reset();
++    pending_.reset();
++    return true;
++  }
++
++  DrmDisplayPipeline *const pipe_;
++  bool active_ = false;
++  bool poisoned_ = false;
++  bool first_flip_ = false;
++  std::optional<DrmMode> mode_;
++  std::shared_ptr<IDrmFbIdHandle> current_;
++  std::shared_ptr<IDrmFbIdHandle> pending_;
++};
++}  // namespace
++
++std::unique_ptr<DrmAtomicCommitSink> CreateLegacyCommitSink(
++    DrmDisplayPipeline *pipe) {
++  return std::make_unique<LegacyCommitSink>(pipe);
++}
++}  // namespace android::drm_hwcomposer
+diff --git a/drm/DrmLegacyCommitSink.h b/drm/DrmLegacyCommitSink.h
+new file mode 100644
+index 0000000..11f5f2d
+--- /dev/null
++++ b/drm/DrmLegacyCommitSink.h
+@@ -0,0 +1,13 @@
++// SPDX-License-Identifier: Apache-2.0
++#pragma once
++
++#include <memory>
++
++namespace android::drm_hwcomposer {
++class DrmAtomicCommitSink;
++struct DrmDisplayPipeline;
++
++// Legacy implementation of the existing commit interface, for PS4 DCE8 only.
++std::unique_ptr<DrmAtomicCommitSink> CreateLegacyCommitSink(
++    DrmDisplayPipeline *pipe);
++}  // namespace android::drm_hwcomposer
+diff --git a/drm/DrmPlane.cpp b/drm/DrmPlane.cpp
+index dc8ec8d..c5eade7 100644
+--- a/drm/DrmPlane.cpp
++++ b/drm/DrmPlane.cpp
+@@ -146,6 +146,10 @@ int DrmPlane::Init() {
+       return -EINVAL;
+   }
+ 
++  if (drm_->IsLegacyKms()) {
++    return type_ == DRM_PLANE_TYPE_PRIMARY ? 0 : -ENOTSUP;
++  }
++
+   if (!GetPlaneProperty("CRTC_ID", crtc_property_) ||
+       !GetPlaneProperty("FB_ID", fb_property_) ||
+       !GetPlaneProperty("CRTC_X", crtc_x_property_) ||
+@@ -316,6 +320,13 @@ bool DrmPlane::IsValidForLayer(const LayerData *layer) {
+     return false;
+   }
+ 
++  if (drm_->IsLegacyKms()) {
++    const auto &t = layer->pi.transform;
++    return type_ == DRM_PLANE_TYPE_PRIMARY && !t.hflip && !t.vflip &&
++           !t.rotate90 && layer->pi.alpha == kAlphaOpaque &&
++           IsFormatSupported(layer->bi->format);
++  }
++
+   uint64_t drm_rotation = ToDrmRotation(layer->pi.transform);
+   if ((drm_rotation & transform_enum_mask_) != drm_rotation) {
+     ALOGV("Transform is not supported on plane %d", GetId());
+diff --git a/drm/ResourceManager.cpp b/drm/ResourceManager.cpp
+index defec12..45cd16a 100644
+--- a/drm/ResourceManager.cpp
++++ b/drm/ResourceManager.cpp
+@@ -90,6 +90,14 @@ void ResourceManager::Init() {
+ 
+   scale_with_gpu_ = Properties::ScaleWithGpu();
+   ctm_handling_ = Properties::GetCtmHandling();
++  for (const auto &drm : drms_) {
++    if (drm->IsLegacyKms()) {
++      // PS4 is a single-GPU platform. Keep color transforms on the client.
++      color_pipeline_enabled_ = false;
++      ctm_handling_ = CtmHandling::kDrmOrGpu;
++      break;
++    }
++  }
+ 
+   if (BufferInfoGetter::GetInstance() == nullptr) {
+     auto buffer_info_getter = BackendManager::GetInstance()
+diff --git a/drm/meson.build b/drm/meson.build
+index 59a7585..657dde7 100644
+--- a/drm/meson.build
++++ b/drm/meson.build
+@@ -1,5 +1,6 @@
+ src_common += files(
+     'DrmAtomicStateManager.cpp',
++    'DrmLegacyCommitSink.cpp',
+     'DrmConnector.cpp',
+     'DrmColorOp.cpp',
+     'DrmCrtc.cpp',
+diff --git a/hwc/HwcDisplayConfigs.cpp b/hwc/HwcDisplayConfigs.cpp
+index 027ad92..77bdf04 100644
+--- a/hwc/HwcDisplayConfigs.cpp
++++ b/hwc/HwcDisplayConfigs.cpp
+@@ -20,6 +20,7 @@
+ #include <cstring>
+ 
+ #include "drm/DrmConnector.h"
++#include "drm/DrmDevice.h"
+ #include "drm/DrmMode.h"
+ #include "utils/log.h"
+ #include "utils/properties.h"
+@@ -107,7 +108,8 @@ bool HwcDisplayConfigs::Init(DrmConnector &connector) {
+ 
+   // Order determines preferred output type
+   const std::vector<OutputType>
+-      hwc_supported_output_types = Properties::UseColorPipeline()
++      hwc_supported_output_types = !connector.GetDev().IsLegacyKms() &&
++                                       Properties::UseColorPipeline()
+                                        ? std::vector<
+                                              OutputType>{OutputType::kSystem,
+                                                          OutputType::kSdr}

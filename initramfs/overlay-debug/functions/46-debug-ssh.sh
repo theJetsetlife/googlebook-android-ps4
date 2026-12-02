@@ -4,7 +4,7 @@
 # beginning of the initramfs. Key-only login (the build PC's ~/.ssh/ps4_debug),
 # no passwords. Everything it needs lives on /.dbg, so it keeps running after
 # switch_root. From an SSH session:
-#   chroot /proc/1/root /bin/bash   -> the live system (initramfs, later ChromeOS)
+#   chroot /proc/1/root /bin/bash   -> the live system (initramfs, later Android)
 #   dmesg                           -> kernel log
 DBG=/.dbg
 
@@ -37,7 +37,7 @@ debug_ssh_setup() {
 		export PATH=/bin
 		export PS1='ps4-debug:\w# '
 		echo "PS4 debug shell (dropbear chroot on /.dbg)."
-		echo "  chroot /proc/1/root /bin/sh    -> live system (initramfs; after switch_root: ChromeOS, use /bin/bash)"
+		echo "  chroot /proc/1/root /bin/sh    -> live system (initramfs; after switch_root: Android, use /bin/bash)"
 		echo "  dmesg | tail                   -> kernel log"
 	EOF
 	cp /etc/ps4-debug/authorized_keys "${DBG}/root/.ssh/authorized_keys"
@@ -56,7 +56,7 @@ debug_ssh_start() {
 		ip link set eth0 up
 		udhcpc -i eth0 -s /bin/udhcpc.script -n -q -t 10 -T 3 >/dev/null 2>&1
 		# The PS4 RTC is unusable (clock reads 1970): set the time over NTP so
-		# ChromeOS starts with a valid clock (TLS certificates, sign-in).
+		# The Android userspace needs a valid clock for TLS certificates and sign-in.
 		ntpd -n -q -p pool.ntp.org -p 216.239.35.0 -p 216.239.35.4 >/dev/null 2>&1
 		echo "<4>[ps4-debug] clock: $(date -u "+%Y-%m-%d %H:%M:%S UTC")" > /dev/kmsg
 		chroot '"${DBG}"' /bin/dropbear -s -g -j -k -p 22 \
