@@ -26,6 +26,10 @@ The source `vbmeta_a` is a release-key `SHA256_RSA4096` image with verification 
 
 A separate local test bundle at `/home/majorxghost/BOOT28-work/BOOT28/kernel-probe-vendor-avbtest` preserves the original probe and removes `avb=vbmeta` only from the two vendor mount entries in a copied initramfs. System, product and system_ext AVB entries remain intact. Its `SHA256SUMS` verifies. This is an unverified development test path, not a production signing solution, and has not been booted. The original USB probe at `/run/media/majorxghost/781E-BE0E/BOOT28-kernel-probe` remains unchanged and its `SHA256SUMS` passes. The separate vendor AVB-test bundle was copied to `/run/media/majorxghost/781E-BE0E/BOOT28-kernel-probe-vendor-avbtest`; its checksums pass. The bundle has not been booted.
 
+## SELinux
+
+The host `secilc` built from the pinned Android 17 `external/selinux` source compiled the extracted platform, system_ext, product, vendor and ODM CIL policy set at policy version 30 with no errors. The output policy is 975 KiB, SHA-256 `cb2e54827f1af5e630dbc1fc2bd789023f1e11d24c3835912ef195bc68c13242`. The platform, system_ext and product policy/mapping hashes each match the corresponding vendor precompiled-policy hash. The HWC3 binary path already maps to `hal_graphics_composer_default_exec`; the compiled policy contains `hal_graphics_composer_default`, and framework service contexts map `IComposer/default` to the Composer service type. SELinux policy compilation and metadata alignment pass; runtime service registration is not yet tested.
+
 ## Gaming compatibility coverage
 
 - The Ruby Android 17 system image sets `ro.dalvik.vm.native.bridge=libhoudini.so`, maps ARM64 apps to the x86_64 runtime, and enables the second Berberis native bridge. The image contains `houdini64`, `libhoudini.so`, `libndk_translation.so` and the ARM64 binfmt runner. Their presence is static evidence only; no translated game has been launched.
@@ -35,6 +39,6 @@ A separate local test bundle at `/home/majorxghost/BOOT28-work/BOOT28/kernel-pro
 ## Remaining acceptance work
 
 - Decide and implement the final AVB policy for the PS4 launch path; the test-only vendor AVB bypass does not satisfy secure verified boot.
-- Complete remaining runtime/security HAL and SELinux integration checks.
+- Complete runtime/security HAL checks and verify service registration on hardware. The extracted SELinux policy compiles and its precompiled-policy hashes match.
 - Boot the candidate on PS4 using the existing UDP netconsole procedure; verify Android services, HDMI, Ruby desktop, input, networking and audio.
 - Verify RadeonSI/OpenGL and RADV/Vulkan acceleration with Android games, then measure sustained 1080p frame pacing.

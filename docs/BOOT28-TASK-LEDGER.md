@@ -15,7 +15,8 @@ Updated 2026-12-02. This ledger tracks the Android 17 Googlebook/PS4 target. It 
 - Prepared a kernel-only diagnostic bundle at `~/GB01/boot-jaguar-boot28-kernel-probe`, inheriting the BOOT27 diagnostic initramfs and updating the build tag. It is not a complete Android image and has not been boot-tested.
 - Ran a QEMU/KVM host smoke boot of the BOOT28 kernel and initramfs. The kernel started and parsed netconsole arguments; Android first-stage init then failed because the VM did not provide the configured boot partition UUID. This is not PS4 hardware validation. Full log: `~/BOOT28-work/android17-generated/kernel-build-boot28/qemu-smoke.log`.
 - Assembled a separate full raw HWC3 candidate. The vendor EROFS image fits its logical partition, retains the original filesystem UUID, and passes filesystem/content checks; GPT and LP metadata and all bytes outside vendor A were verified unchanged. Candidate SHA-256 is `ff85f95be5e043be7668c3726d8f3dd907eaf27912f32ce1882496712070cf8`.
-- `checkvintf --check-compat` reports `COMPATIBLE` with system, vendor, product, system_ext, the 47 installed APEX packages and 8 extracted APEX VINTF fragments against ACK 6.18.21. Captured log and details: `docs/BOOT28/validation/host-preflight.md`.
+- `checkvintf --check-compat` reports `COMPATIBLE` with system, vendor, product, system_ext, the 47 installed APEX packages and 8 extracted APEX VINTF fragments against ACK 6.18.21.
+- Compiled the extracted Android 17 platform, system_ext, product, vendor and ODM SELinux CIL policy with host `secilc`; all platform/system_ext/product precompiled-policy hashes match. The HWC3 executable context and Composer service context resolve to existing policy types. Captured details: `docs/BOOT28/validation/host-preflight.md`.
 
 ## Active
 
@@ -33,7 +34,7 @@ Updated 2026-12-02. This ledger tracks the Android 17 Googlebook/PS4 target. It 
 - Keep the already-built Jaguar HWC3 target reproducible from the pinned manifest and patch set; rebuild only if the source or build configuration changes.
 - Build any remaining selected runtime/security HAL components and complete SELinux and runtime dependency validation.
 - Resolve the vendor AVB mismatch: the modified vendor root digest differs from the original release-signed `vbmeta_a` descriptor. A separate development-only probe drops AVB verification for vendor while retaining the original USB probe unchanged; the test bundle has not been booted.
-- Finish runtime/security HAL and SELinux validation, including service registration.
+- Finish runtime/security HAL validation and test HWC3 service registration on hardware; the extracted SELinux policy already compiles.
 - The independent raw candidate and host preflight report are assembled; final verified-boot policy and physical acceptance remain open.
 - Validate gaming with both OpenGL/RadeonSI and Vulkan/RADV on Jaguar, including native x86_64 and translated ARM64 game launch/render tests, input, shader-cache behavior and sustained 1080p frame pacing. The current candidate has no 32-bit Android app ABI, so 32-bit-only games are unsupported.
 - Perform hardware boot, HDMI scanout, Android services, Ruby desktop, GPU acceleration, input, network, audio and frame-pacing tests. No complete Android userspace build or hardware acceptance is claimed.
