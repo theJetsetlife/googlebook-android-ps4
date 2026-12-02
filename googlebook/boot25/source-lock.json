@@ -1,0 +1,56 @@
+{
+  "format": "GB01-BOOT25-source-lock-v1",
+  "recovery": "../sources.json",
+  "mesa": {
+    "version": "26.3.1",
+    "archive_sha256": "4e4e438eac7b840a9383988cbb7c08dad8041da544b9319fc26d319fa7348961"
+  },
+  "libdrm": {
+    "version": "2.4.133",
+    "archive_sha256": null
+  },
+  "ndk": {
+    "version": "r28c",
+    "api": 35,
+    "archive_sha256": null
+  },
+  "churro": {
+    "commit": "2bdc5371fe59f23338045805b1e02a90b1a19054",
+    "minigbm": "ce79bbee67b3e2ea7abb110e1415e9ceceaa6471",
+    "api": 37,
+    "build_script_blob": "b990121643f7665cf64aa2198d94760ce5a4248f"
+  },
+  "openbook": {
+    "commit": "6ad829d3f22616458fcc50a6a90b315ba2a01c36"
+  },
+  "elfutils": {
+    "commit": "219c3a368b121307f2e05593cee89b8591cc40b9"
+  },
+  "ps4": {
+    "commit": "f9af7205f06e012e7fec5daa0d4b82469850b7e6",
+    "mesa_patch_blob": "896e5203d77865e09ef8724af1cc1158096fd219",
+    "vertex_patch_blob": "9eb5e26199c368b4b3e6a6f906d67eb46f19cb5e"
+  },
+  "python": {
+    "meson": "1.12.1",
+    "mako": "1.4.3",
+    "pyyaml": "6.0.4",
+    "ply": "3.11",
+    "packaging": "26.4",
+    "markupsafe": "3.0.4"
+  },
+  "boot24": {
+    "kernel": "6.18.21-ps4-boot-test+ #24",
+    "exact_source_snapshot_available": false
+  },
+  "hardware": {
+    "target": "Baikal Liverpool",
+    "vendor_mount": true,
+    "selinux_enforcing": true,
+    "allocator_exits": 0,
+    "composer_exits": 0,
+    "surfaceflinger_aborts": 6,
+    "netd_status1_exits": 18,
+    "desktop_verified": false
+  }
+}
