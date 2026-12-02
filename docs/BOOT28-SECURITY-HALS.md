@@ -42,6 +42,18 @@ The Ruby image's Trusty Gatekeeper binary, init fragment, and VINTF fragment are
 - The transitive `DT_NEEDED` name check found 30 objects for KeyMint plus its library and 26 for Gatekeeper, with zero names missing from the recovered runtime files. This checks file availability only; linker namespaces and runtime load success were not checked.
 - Candidate VINTF XML files parse as XML. A comparison against recovered archive manifests found and corrected duplicate SharedSecret declarations by replacing the existing BOOT28 stage-v2 fragment. `checkvintf` was not available, so full active system/vendor/ODM/APEX manifest and FCM compatibility has not been established.
 
+## Targeted Android 17 FCM check
+
+The recovered vendor device manifest declares `target-level="202604"`. Android 17’s `hardware/interfaces/compatibility_matrices/Android.bp` includes the 202604 framework compatibility matrix in its A17 matrix set. A targeted interface/version check against that matrix passed for all six candidate security instances:
+
+- Gatekeeper `IGatekeeper/default` V1.
+- KeyMint `IKeyMintDevice/default` V4 (matrix range V1–V5).
+- RKP `IRemotelyProvisionedComponent/default` V3 (matrix range V1–V3).
+- SecureClock `ISecureClock/default` V1.
+- SharedSecret `ISharedSecret/default` V1 and `ISharedSecret/gatekeeper` V1; both are admitted by the matrix’s `.*` instance pattern.
+
+Matrix source SHA-256: `compatibility_matrix.202604.xml` `7520169c1cba424847daa97f3301a8b7bb25aba9556437f37d5eb36a9196ccc2`. This is a narrow check of the listed HAL names, instances, and version ranges. It does not validate merge semantics, all other HALs, system/product/ODM/APEX fragments, properties, kernel requirements, or SELinux, and is not equivalent to `checkvintf`.
+
 ## Required verification
 
 Before image acceptance, run `checkvintf` against all active manifests and compatibility matrices; verify init startup, SELinux labeling, service registration, Gatekeeper persistence, and KeyMint storage behavior on the target; then exercise boot and keystore operations on PS4 hardware. These results are not claimed here. The software security services do not satisfy any requirement for hardware-backed credential storage or attestation.
