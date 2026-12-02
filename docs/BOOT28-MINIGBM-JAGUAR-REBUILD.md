@@ -7,7 +7,7 @@ Date: 2026-12-02
 Recovered Minigbm sources and Android 17 interface definitions were used to
 rebuild the two stock vendor consumers that contained Jaguar-incompatible
 AVX2 instructions. The Android 17 source checkout was read at the operator's
-specified path; generated files and build outputs remain on healthy NVMe at
+specified path `/run/media/majorxghost/276eaec5-e001-40ca-a909-7eab06b48e7b1/android17/`; generated files and build outputs remain on healthy NVMe at
 `/home/majorxghost/BOOT28-work`.
 
 - `mapper.minigbm.so`: built for x86_64 Android API 37; SHA-256
@@ -25,6 +25,8 @@ specified path; generated files and build outputs remain on healthy NVMe at
   allocation operators introduced by the target compiler.
 - The rebuilt consumer DSOs are staged only in the candidate vendor overlay;
   the recovered Ruby base files are unchanged.
+
+The final link target is Android API 37, matching the compilation target. The two rebuilt DSOs had 10/3 fewer and 17/7 more dynamic imports than the Ruby stock mapper/gralloc DSOs respectively; added imports are Android libc/libc++/libhidlbase ABI symbols.
 
 The build used generated HIDL `android.hidl.manager@1.0` headers to satisfy
 Android 17's mapper interface includes. Source warnings were limited to
