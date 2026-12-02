@@ -153,4 +153,9 @@
   <project path="trusty/user/base" name="trusty/lib" revision="165d46c463bd22524a7d33d177bf7f35dad46bf5" />
   <project path="trusty/user/desktop" name="trusty/user/desktop" revision="b9615896a07dfe0c227cdc8f6a522b9a3788d086" />
   <project path="trusty/vendor/google/aosp" name="trusty/vendor/google/aosp" revision="93e3ca36bc59e5d357b226e4e5254f8e478213f2" />
+  <project path="system/update_engine" name="platform/system/update_engine" revision="4591637f51644f5429f9e2fe589ab22b92f61842" />
+  <project path="external/tinyxml2" name="platform/external/tinyxml2" revision="33ba115074c80a720826efffab1937d5b355c3b8" />
+  <project path="packages/modules/Gki" name="platform/packages/modules/Gki" revision="968142477afa61c98b9f7a1b9f4cce2d1ed5ca91" />
+  <project path="external/selinux" name="platform/external/selinux" revision="a8c5e74f85f869bf236a01ba24181b78f5e39a52" />
+  <project path="prebuilts/jdk/jdk21" name="platform/prebuilts/jdk/jdk21" revision="ef5bcc92586b839ae3dbacc154127092fa4002ec" />
 </manifest>

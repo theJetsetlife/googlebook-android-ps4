@@ -10,15 +10,17 @@ Updated 2026-12-02. This ledger tracks the Android 17 Googlebook/PS4 target. It 
 - Recovered the HWC3 legacy-KMS integration package and verified its source/AIDL hashes against the Android 17 checkout. Applied it to the clean checkout; host regression tests pass for mode setting, fences, page flips, framebuffer lifetime, timeout quarantine and disable recovery. This remains mock-based validation, not DRM hardware validation.
 - Added an Android Soong x86_64 `jaguar` arch variant using LLVM `-march=btver2` and Rust `-C target-cpu=btver2`. The Cuttlefish build context keeps Android's runtime CPU variant generic. `lunch` reports `TARGET_ARCH_VARIANT=jaguar` and `TARGET_CPU_VARIANT=generic`; generated Ninja config contains both Jaguar flags.
 - Pinned the currently synchronized partial source set in `docs/BOOT28/aosp/manifests/clean-android17-release.xml`; reproducible patch files are under `patches/aosp17/`.
-- Built `android.hardware.composer.hwc3-service.drm` successfully in the independent Android 17 checkout after syncing only the manifest's `external/rust/cxx` project to satisfy the `cxx-bridge-header` dependency. The installed target is an Android 37 x86_64 ELF; SHA-256 `fc7d59376880350c6a67e464d83b5e81d316ce85fc8cede76ab813c2dad23b5e`. This is compile validation in the Cuttlefish build context, not PS4 deployment or hardware validation.
+- Built `android.hardware.composer.hwc3-service.drm` successfully in the independent Android 17 checkout. It is an Android 37 x86_64 ELF compiled with the Jaguar `-march=btver2` target; SHA-256 `fc7d59376880350c6a67e464d83b5e81d316ce85fc8cede76ab813c2dad23b5e`. Its paired reporter library SHA-256 is `1844c4f2c2974cabeb489e4defefb411174981d01d8c15945868ab3cb1253d9a`. This is build validation in the Cuttlefish context, not runtime or hardware validation.
 - Built ACK 6.18.21 kernel iteration 28 with the BOOT28 AMDGPU bridge changes. Candidate `bzImage` SHA-256: `ef6b74b24cd516eaaa04b80f08f1fe1c99d8ff1fbda67ba9a6e853d2282c07eb`.
 - Prepared a kernel-only diagnostic bundle at `~/GB01/boot-jaguar-boot28-kernel-probe`, inheriting the BOOT27 diagnostic initramfs and updating the build tag. It is not a complete Android image and has not been boot-tested.
 - Ran a QEMU/KVM host smoke boot of the BOOT28 kernel and initramfs. The kernel started and parsed netconsole arguments; Android first-stage init then failed because the VM did not provide the configured boot partition UUID. This is not PS4 hardware validation. Full log: `~/BOOT28-work/android17-generated/kernel-build-boot28/qemu-smoke.log`.
+- Assembled a separate full raw HWC3 candidate. The vendor EROFS image fits its logical partition, retains the original filesystem UUID, and passes filesystem/content checks; GPT and LP metadata and all bytes outside vendor A were verified unchanged. Candidate SHA-256 is `ff85f95be5e043be7668c3726d8f3dd907eaf27912f32ce1882496712070cf8`.
+- `checkvintf --check-compat` reports `COMPATIBLE` with system, vendor, product, system_ext, the 47 installed APEX packages and 8 extracted APEX VINTF fragments against ACK 6.18.21. Captured log and details: `docs/BOOT28/validation/host-preflight.md`.
 
 ## Active
 
 - The independent `~/GB01/aosp17-clean` Repo workspace uses `android17-release` and blobless partial cloning; its build output is `~/GB01/aosp17-clean-out` through a relative `out` symlink. The prior incomplete 47 GiB directory is preserved separately and is not used by the build.
-- The clean Android 17 source workspace is partially synchronized; it now includes targeted dependencies `external/fmtlib`, `external/jsoncpp` and `external/rust/cxx`. Rebuilds use the retained output directory and relative `out` symlink.
+- The clean Android 17 source workspace is partially synchronized with targeted dependencies `external/fmtlib`, `external/jsoncpp`, `external/rust/cxx`, `external/tinyxml2`, `system/update_engine`, `packages/modules/Gki`, `external/selinux` and `prebuilts/jdk/jdk21`. Rebuilds use the retained output directory and relative `out` symlink.
 - Project integration patches are saved in `patches/aosp17/`. The runtime APEX protobuf availability fix is a local AOSP patch included in the successful HWC3 dependency build; Android image/runtime validation remains outstanding.
 
 ## Hardware validation pending
@@ -28,10 +30,10 @@ Updated 2026-12-02. This ledger tracks the Android 17 Googlebook/PS4 target. It 
 
 ## Remaining
 
-- Finish the Jaguar HWC3 target build and verify the resulting ELF architecture, linker dependencies and compiled CPU flags.
-- Build the selected runtime and security HAL components; validate VINTF, SELinux and runtime/APEX dependencies.
-- Validate HWC3, runtime/crypto, security HAL registration, VINTF, SELinux and runtime dependencies.
-- Assemble an independent BOOT28 candidate and record manifests, hashes and host preflight results.
+- Keep the already-built Jaguar HWC3 target reproducible from the pinned manifest and patch set; rebuild only if the source or build configuration changes.
+- Build any remaining selected runtime/security HAL components and complete SELinux and runtime dependency validation.
+- Resolve the vendor AVB mismatch: the modified vendor root digest differs from the original release-signed `vbmeta_a` descriptor. A separate development-only probe drops AVB verification for vendor while retaining the original USB probe unchanged; the test bundle has not been booted.
+- Finish runtime/security HAL and SELinux validation, including service registration.
+- The independent raw candidate and host preflight report are assembled; final verified-boot policy and physical acceptance remain open.
 - Validate gaming with both OpenGL/RadeonSI and Vulkan/RADV on Jaguar, including representative Android game launch/render tests, input, shader-cache behavior and sustained 1080p frame pacing.
-- Assemble an independent BOOT28 image using the existing Ruby image and metadata-aware tooling; record its manifest, hashes and preflight report.
-- Perform hardware boot, HDMI scanout, Android services, Ruby desktop, GPU acceleration, input, network, audio and frame-pacing tests. No BOOT28 userspace build or hardware acceptance is claimed.
+- Perform hardware boot, HDMI scanout, Android services, Ruby desktop, GPU acceleration, input, network, audio and frame-pacing tests. No complete Android userspace build or hardware acceptance is claimed.
