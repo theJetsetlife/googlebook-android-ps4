@@ -10,6 +10,7 @@ Gaming is an end-of-build acceptance requirement for the Android 17 PS4 image. A
 - Ruby's Intel Vulkan/GLES feature declarations and advertised API levels do not describe the PS4. Only capabilities reported by the actual PS4 Mesa drivers may be exposed or claimed.
 - The recovered HWC3 build's 51 selected C++ translation units and the 94 generated Composer3/common/DRM AIDL translation units compiled for Android API 37 x86_64 with `-march=btver2` and warnings as errors. These compile results do not prove that the service links, runs, presents GPU frames, or supports games.
 - No game has yet been installed or tested on PS4 hardware. There are no measured PS4 game frame rates or compatibility results yet.
+- A standalone API 37 HWC3 service link now succeeds with 51/51 Jaguar-targeted source files, but its recovered system/vendor dependency closure contains AVX2 in several shared libraries. The kernel ISA emulator coverage and resulting gaming performance are not yet verified; see [the HWC3 link report](BOOT28-HWC3-LINK-REPORT.md).
 
 ## Compatibility targets
 
