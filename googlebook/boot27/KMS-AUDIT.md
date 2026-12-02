@@ -31,3 +31,9 @@ Never pretend fences succeeded or signal completion before actual flip. Retain o
 
 ## Acceptance
 Preserve the BOOT26 kernel and backup media. Require exact source identity, patch check, compile, KMS capability inventory, physical scanout, page-flip events, fence lifetime, and 1080p60 output before calling BOOT27 a desktop build. No security relaxation, no Android 16 HAL binaries, and no fake atomic or headless success.
+
+## Diagnostic tools
+
+- `audit-netconsole.py` correlates preceding failures and later service exits. Run `python3 googlebook/boot27/audit-netconsole.py LOG1 LOG2 LOG3 --json` on captures from the same boot.
+- `kms-probe.c` inventories per-fd atomic capability, DRM resources, planes, connector modes, CRTC state and properties without issuing modesets or flips. Build against target Android libdrm for Ruby. For a PS4 Linux diagnostic environment only: `cc -std=gnu11 -Wall -Wextra kms-probe.c $(pkg-config --cflags --libs libdrm) -o kms-probe`. That Linux build is not an Android binary. Prefer running before HWC owns the device; opening a primary DRM node may make the new fd master when no other master exists. No set-master ioctl is used and the fd is closed.
+- A nonzero atomic result is not automatically proof of legacy-only hardware: verify device identity and errno (unsupported vs permissions). No test modesets are performed.
