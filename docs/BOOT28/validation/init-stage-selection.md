@@ -26,3 +26,20 @@ eight jobs. Build evidence is in the generated-output directory's
 linking, static ELF inspection, ramdisk repackaging, AVB signing and a new QEMU
 boot remain required. The previous QEMU SIGILL diagnosis does not by itself
 prove that replacing first-stage init resolves the full boot path.
+
+## QEMU harness verification scope
+
+Inspection of the decompressed, concatenated probe CPIO archives found two
+`first_stage_ramdisk/fstab.android-desktop` entries. The later entry mounts
+`/dev/block/by-name/GBVENDOR` at `/vendor` with `wait,first_stage_mount` and no
+AVB flag. The earlier entry also omits AVB on its logical vendor mount entries.
+Consequently, candidate 003/004 QEMU success at system AVB verification does
+not establish vendor verified boot. Offline verification of the signed logical
+vendor image remains a separate result.
+
+The next verified-boot harness must mount the signed logical `vendor_a` using
+the logical, slotselect and `avb=vbmeta` flags, or supply a separately signed
+GBVENDOR descriptor and matching hashtree. Merely updating the raw GBVENDOR
+EROFS payload cannot establish this contract. Preserve the existing diagnostic
+harness and label its results accordingly. The final duplicate fstab entry
+must be considered when generating a replacement archive.
