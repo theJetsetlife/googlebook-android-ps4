@@ -1,0 +1,28 @@
+{
+  "method": "git archive exact files from healthy local aosp/android17-release Repo commit objects",
+  "destination": "/home/majorxghost/BOOT28-work/aosp-graph-isolated/source",
+  "files": [
+    {
+      "project": "prebuilts/jdk/jdk8",
+      "commit": "6cd518be7a7147ed5b1053edfbf66379bf5a45f9",
+      "file": "linux-x86/jre/lib/jce.jar",
+      "size": 96118,
+      "sha256": "e827c8c87173ffcac2b0c795449d716d537f9c5b08739e87b0e13074b72defa6"
+    },
+    {
+      "project": "prebuilts/jdk/jdk8",
+      "commit": "6cd518be7a7147ed5b1053edfbf66379bf5a45f9",
+      "file": "linux-x86/jre/lib/rt.jar",
+      "size": 65159225,
+      "sha256": "64b417cee57a5b4da1be6dc5f59bb969ccc250a0124690e0d71140e9036008c7"
+    },
+    {
+      "project": "external/compiler-rt",
+      "commit": "a36a1bcac7ec7ac9be29d8b0b5e669d53f7886f7",
+      "file": "lib/cfi/cfi_blocklist.txt",
+      "size": 790,
+      "sha256": "9230e410adac3a11ccfed57939492d4e014d05fb85f679c48cc6dabd868ae7de"
+    }
+  ],
+  "scope": "Only files referenced by selected BOOT28 target closure; no full AOSP download"
+}
