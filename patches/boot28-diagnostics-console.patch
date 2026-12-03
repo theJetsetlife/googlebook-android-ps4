@@ -1,0 +1,11 @@
+--- a/oem/init.gbrunch.rc
++++ b/oem/init.gbrunch.rc
+@@ -188,7 +188,7 @@
+     user shell
+     group shell system log readproc
+     seclabel u:r:shell:s0
+-    console ttyS0
++    console console
+     disabled
+     oneshot
+ 
