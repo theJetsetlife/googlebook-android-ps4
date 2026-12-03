@@ -78,10 +78,13 @@ The Minigbm library contains the Mesa GBM soname and the linear-only debug
 property strings. The preserved vendor candidate's `libgbm_mesa.so` exports
 the GBM entry points used by `dri_gbm.c`, has SONAME `libgbm_mesa.so`, and only
 needs `libc.so` and `libdl.so`. It remains a separate candidate artifact; the
-Android.bp source tree currently has no Mesa GBM shared-library module, so
-installation and runtime linker namespace resolution of that file in a freshly
-assembled image are not yet proven. The linear allocator snapshot remains
-preserved independently.
+generated vendor overlay stages it at `/vendor/lib64/libgbm_mesa.so`. Android
+17's vendor default and `sphal` namespaces search `/vendor/${LIB}` and permit
+vendor library paths, so `dlopen("libgbm_mesa.so")` is allowed when this overlay
+is installed. The source tree has no Mesa GBM shared-library Soong module; this
+uses the preserved Mesa 26.3.1 candidate binary. Static path and ELF resolution
+are supported, while runtime `dlopen` remains untested. The linear allocator
+snapshot remains preserved independently.
 
 ## Reproduction
 

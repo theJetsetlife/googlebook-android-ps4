@@ -57,7 +57,11 @@
     "soname": "libgbm_mesa.so",
     "gbm_symbols_present": true,
     "needed_libraries": ["libdl.so", "libc.so"],
-    "fresh_image_installation_and_runtime_linker_resolution_verified": false
+    "vendor_overlay_path": "/vendor/lib64/libgbm_mesa.so",
+    "vendor_namespace_search_and_permitted_path": "Android 17 vendor default and sphal namespaces include /vendor/${LIB}",
+    "static_linker_namespace_resolution_supported": true,
+    "runtime_dlopen_verified": false,
+    "mesa_gbm_soong_module_present": false
   },
   "linear_candidate_preserved": true
 }
