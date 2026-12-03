@@ -37,8 +37,8 @@ reports family `0x10`. The kernel source snapshot's
 `arch/x86/kernel/fpu/isa_emu.c:368` requires AMD family `0x16` before decoding.
 The emulator request message only acknowledges the boot parameter; it does
 not prove eligibility or successful emulation. The QEMU harness now uses
-decimal family 22 and model 0. It also disables BMI1, BMI2 and FMA, which the
-previous `max` profile incorrectly left exposed for this compatibility test.
+decimal family 22 and model 0. It also disables BMI2 and FMA, which the
+previous `max` profile left exposed for this compatibility test.
 
 A fresh candidate 010 overlay test was run at
 `/tmp/boot28-qemu-probe-candidate-010-family22` with the existing image,
@@ -48,3 +48,14 @@ CPU profile needs early reset/firmware diagnosis before it supplies runtime
 evidence. The known crash cannot yet be attributed to missing VPERMPD semantics.
 The synthetic CPU profile remains a test approximation, not physical PS4
 CPUID or XSTATE validation.
+
+The first revised probe also disabled BMI1. QEMU instruction and exception
+traces identify an early CPL0 `BEXTR` at physical PC `0x04cd628f`, followed
+by #GP, #DF and a triple fault. The saved head64 compiler command includes
+`-march=btver2`; Clang defines `__BMI__` for that target. LLVM's
+[Jaguar feature definition](https://llvm.googlesource.com/llvm-project/+/a87d8e944257812ed537115c58e39dbaeb7b2cc1/llvm/lib/Target/X86/X86.td)
+includes BMI1. Therefore disabling BMI1 was an overly restrictive test
+configuration, not evidence of a kernel compiler defect. BMI1 is restored;
+BMI2 and FMA remain disabled. A fresh overlay probe is running at
+`/tmp/boot28-qemu-probe-candidate-010-family22-bmi1`. Physical PS4 CPUID must
+still corroborate the compiler profile before hardware acceptance.

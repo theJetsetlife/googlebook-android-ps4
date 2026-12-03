@@ -58,7 +58,7 @@ def main():
     # QEMU numeric properties use decimal: Jaguar family 16h is 22, not 16.
     # The kernel ISA emulator deliberately requires AMD family 0x16.
     command = ['qemu-system-x86_64', '-machine', 'q35,accel=tcg',
-               '-cpu', 'max,vendor=AuthenticAMD,family=22,model=0,stepping=1,-avx2,-bmi1,-bmi2,-fma,-vpclmulqdq,-gfni,-vaes,-avx512f,-avx512vl,-sha-ni,-adx',
+               '-cpu', 'max,vendor=AuthenticAMD,family=22,model=0,stepping=1,-avx2,-bmi2,-fma,-vpclmulqdq,-gfni,-vaes,-avx512f,-avx512vl,-sha-ni,-adx',
                '-m', '4096', '-smp', '4', '-display', 'none', '-monitor', 'none',
                '-serial', 'stdio', '-no-reboot', '-nic', 'none',
                '-kernel', str(args.kernel.resolve()), '-initrd', str(args.initramfs.resolve()),
