@@ -1,0 +1,127 @@
+# BOOT28 Project Handoff
+
+Updated 2026-12-02. This handoff is for a new engineering account with no conversation context. Use this document together with the project sources and validation evidence linked below. The operator resumed the BOOT28 engineering goal.
+
+## Project objective
+
+Finish BOOT28, an existing Android 17 / Ruby Googlebook port for PlayStation 4. The target is the Ruby desktop environment booting on PS4 hardware with the existing ACK 6.18.21 kernel, AMD Jaguar x86_64 CPU, PS4 Liverpool/Gladius GPU, PS4 AMDGPU/DCE8 HDMI path, Mesa RadeonSI and RADV, Minigbm, and the Android HWC3 V5 service integrated with legacy KMS. The longer-term acceptance target includes Android games and a hardware-accelerated 1920x1080, 60 Hz desktop with measured frame pacing.
+
+This is a PS4/Googlebook project. The historical GitHub repository slug contains “chromeos” but is unrelated to the product identity. ChromeOS-specific active code was removed from the current experimental branch. Do not turn BOOT28 into a generic ChromeOS/OpenFyde port, Android TV product, phone UI, Linux desktop, or UEFI PC port. Preserve the Ruby desktop.
+
+Gaming compatibility is part of scope. The candidate should target native x86_64 and ARM64 Android games through the Ruby image's included translation stack. The current image has no 32-bit Android app ABI, so 32-bit-only games are currently unsupported. RadeonSI/OpenGL should be prioritized for desktop use. Keep RADV/Vulkan available for validation.
+
+## Storage and safety context
+
+The original development drive was erased, and a Toshiba source volume had failed. The user explicitly said to stop recovering, mounting, repairing, copying, inspecting, or using those sources. That old drive/workspace is not a dependency. Do not reopen a disk recovery loop.
+
+Current known healthy source and output paths are:
+
+- Android source checkout: `/home/majorxghost/GB01/aosp17-clean`
+- Android build output: `/home/majorxghost/GB01/aosp17-clean-out`, referenced from the checkout by `out` symlink
+- Main project workspace and reports: `/home/majorxghost/BOOT28-work`
+- Git project checkout: `/home/majorxghost/BOOT28-experimental-publish`
+- Current candidate images: `/home/majorxghost/BOOT28-work/BOOT28/images`
+- Preserved USB kernel probe: `/run/media/majorxghost/781E-BE0E/BOOT28-kernel-probe/`
+
+The healthy internal NVMe was last observed with 89 GiB free. No physical PS4 disk should be formatted, partitioned, or written without explicit authorization. The candidate raw image is an offline artifact, not a flashed image. The failing Toshiba and erased development disk are not recoverable inputs. Never expose or reuse credentials from earlier chat history.
+
+Operator-facing terminal instructions must be Fish-compatible. Android build scripts internally need Bash and can be run from Fish using `bash -c '...'`.
+
+## GitHub and project branches
+
+Primary repository: `https://github.com/theJetsetlife/chromeos-ps4`
+
+- Recovery baseline BOOT27 main: `5a7bd5954c752b43887e5ada49cc008574b7c6c7`
+- Preserved ACK kernel and Jaguar ISA: `de1c6303ae4b4e8de6d487bbe969b9bc84a28928`
+- BOOT25 graphics and offline image prep: `535d18221eb21f797c5b7d21ee2475b5a8ce3084`
+- Android 17 legacy display patches: `e872a22cc82e4bb3af9f1ed6fc4a85ec726c874c`
+- KMS diagnostics: `c571c9cd5222899a77246572d03ed5ab7d02be78`
+
+The local publication worktree is on `experimental-publish`. Last verified local HEAD was `b92eb94` (`BOOT28: verify Android 17 SELinux policy`). At that point `origin/experimental` resolved to `b92eb94f3724485879f4cd9f36e505d968ac1541`. The project worktree also had an untracked, experimental `scripts/boot28-build-deps.py` created while exploring a static dependency scan. It was not validated and should be reviewed before use or commit.
+
+The clean Android source was synced from `android17-release` with partial/blobless Repo sync and targeted project retrievals. A pinned partial manifest is in `docs/BOOT28/aosp/manifests/clean-android17-release.xml`. This manifest has roughly 20 KiB and records only the local synchronized source subset, not a complete Android source checkout. Never imply a full AOSP tree was downloaded or fully synchronized.
+
+## Current engineering state
+
+### Confirmed completed work
+
+- Active project docs and initramfs comments identify the Android/PS4 target; legacy ChromeOS/OpenFyde materials were moved under archive docs.
+- HWC3 V5 legacy-KMS patch was recovered and integrated into the clean Android 17 tree. Existing host regression coverage passed for modesetting failures, acquire fences, page-flip errors, event handling, framebuffer lifetime, timeout quarantine/recovery, and CRTC disable. This is mocked host-side coverage, not PS4 DRM hardware validation.
+- Android Soong x86_64 `jaguar` target variant uses LLVM `-march=btver2` and Rust target CPU `btver2`. Current product configuration is `aosp_cf_x86_64_pc`, userdebug, Android 17/API 37, `TARGET_ARCH_VARIANT=jaguar`, while the runtime CPU variant remains generic.
+- `android.hardware.composer.hwc3-service.drm` compiled successfully. Service SHA-256 `fc7d59376880350c6a67e464d83b5e81d316ce85fc8cede76ab813c2dad23b5e`. Paired reporter SHA-256 `1844c4f2c2974cabeb489e4defefb411174981d01d8c15945868ab3cb1253d9a`.
+- ACK 6.18.21 BOOT28 kernel iteration 28 compiled. `bzImage` SHA-256 `ef6b74b24cd516eaaa04b80f08f1fe1c99d8ff1fbda67ba9a6e853d2282c07eb`.
+- The original kernel-only diagnostic probe on USB remains checksum-verified and untouched. A host QEMU smoke boot reached Android first-stage init and stopped because the VM did not expose the configured boot-partition UUID. That is not a PS4 boot result.
+- A full offline Ruby raw candidate exists at `/home/majorxghost/BOOT28-work/BOOT28/images/GB01-android-BOOT28-HWC3-GBVENDOR.raw` (19 GiB). The earlier `GB01-android-BOOT28-HWC3.raw` and `GB01-android-BOOT28.raw` are separate earlier candidates. Know which candidate a report refers to before changing or testing anything.
+- The vendor EROFS candidate fits its partition, keeps the original vendor filesystem UUID, and passed extraction/content checks. GPT, LP metadata, and bytes outside vendor A matched the source image in the reported comparison. The candidate was never written to a physical device.
+- `checkvintf --check-compat` exited 0 and reported compatible for extracted system/vendor/product/system_ext, 47 installed APEX packages and 8 APEX VINTF fragments against the ACK 6.18.21 kernel configuration.
+- Extracted platform, system_ext, product, vendor and ODM SELinux policy compiled with host `secilc`. The resulting policy SHA-256 is `cb2e54827f1af5e630dbc1fc2bd789023f1e11d24c3835912ef195bc68c13242`. Relevant precompiled policy hashes match; HWC3 service labels resolve. Hardware service registration is untested.
+- Runtime/security HAL source targets have been identified. Some security HAL and Minigbm outputs exist as custom Jaguar-built candidates in `/home/majorxghost/BOOT28-work/android17-generated/`; audit their provenance and linkage before staging. Ruby Mesa binaries are being reused for the initial image.
+
+### Important runtime linker finding
+
+A prior QEMU run failed with SIGILL in Ruby's `/system/bin/bootstrap/linker64`, before runtime APEX activation. Disassembly located GFNI instruction `vgf2p8affineqb` at ELF offset `0x9939f` in the Ruby bootstrap linker. Ruby `init` declares `/system/bin/bootstrap/linker64` as its ELF interpreter.
+
+A Jaguar-compatible bootstrap linker was built and installed in the AOSP product output at:
+
+`/home/majorxghost/GB01/aosp17-clean-out/target/product/vsoc_x86_64_only/system/bin/bootstrap/linker64`
+
+Its SHA-256 is `42e9edd6abce49c84e2dcd61f34c8ec15992b33f86822ed083293b8780a0d92f`. It has no GFNI instruction in disassembly, retains the Ruby bootstrap linker's `ld-android.so` SONAME, and its 31 named dynamic symbols match the original bootstrap linker. A bubblewrap-isolated host test used the same read-only Ruby system tree and `init`: the original linker exited 132/SIGILL while the candidate linker exited 0 and listed 32 mappings. The probe ran only linker `--list`; it did not enter `init`, run constructors, boot Android, or test the PS4 CPU. Evidence and reproducer are `/home/majorxghost/BOOT28-work/BOOT28/reports/bootstrap-linker-comparison.json` and `check-bootstrap-linker.py`.
+
+The AOSP runtime APEX linker is a different binary at a different boot phase. Replacing only the APEX linker would not fix this observed bootstrap failure. The bootstrap replacement belongs at `/system/bin/bootstrap/linker64` in the system image or a boot path that presents that same path.
+
+### AVB and signing blocker
+
+The modified vendor partition no longer matches the release-signed `vbmeta_a` vendor hashtree descriptor. The signed descriptor digest is `43a15dd0d4c2a7b99bc045628f4e51357359df7e63d83b2f9f4da8c3c55f2499`; the modified vendor hashtree digest is `316b6d9c915177a2d864980409e62da3aa6eca498857f11e313bcca7e9968408`. Therefore, the stock probe's vendor `avb=vbmeta` mount and modified vendor image are not a valid verified-boot pair.
+
+A separate development-only vendor AVB bypass test bundle exists at `/run/media/majorxghost/781E-BE0E/BOOT28-kernel-probe-vendor-avbtest`. It does not replace or modify the original probe. It has not been booted and does not solve production signing. System, product and system_ext AVB entries remain. Never characterize this as secure verified boot.
+
+System modifications for the bootstrap linker and runtime APEX also require an explicit compatible AVB trust path. Ruby's current runtime APEX is `updatable:false`. The AOSP and Ruby APEX signing keys differ. The local release `vbmeta_a` uses a release key. Do not rebuild or rewrite signed metadata speculatively. First understand the existing PS4 launch verification chain and legitimate development-key/trust mechanism using the documented boot flow. The system A partition extent within `super` starts at relative sector 2048 and is 1,133,674,496 bytes.
+
+## Dependency scan status and build tool defect
+
+A partial `com.android.runtime` build reached about three quarters of its 4,405 actions, then was interrupted at the user's request to avoid spending compute rediscovering dependency failures. It reported missing providers `jni_headers`, `libcap`, `libvixld`, and `liblz4`. The relevant AOSP source repositories have since been synced into the clean source tree. This does not prove that every dependency in the runtime tree or BOOT28 target set is present.
+
+A proposed `m json-module-graph` scan failed before scanning modules. The build UI in `build/soong/ui/build/soong.go` invokes `soong_build` with `--module_graph_file` and `--module_actions_file`; the actual `build/soong/cmd/soong_build/main.go` and generated binary do not register these flags. The captured error is in `/home/majorxghost/GB01/aosp17-clean-out/error.log`. This is a source/build-tool feature mismatch in the checkout, not an AOSP repository or disk recovery issue.
+
+The generated `out/soong/build.aosp_cf_x86_64_pc.*.ninja` files do contain `g.android.Error` rules with module names and missing dependency descriptions. Ninja's `-t commands` and `-t inputs` tools can inspect target DAGs without executing compilation. A graph-wide inventory may also be produced by parsing those generated rules, but prove the parser covers wrapped entries, all generated Ninja shards, and target-relevant roots. Keep the scan static and bounded. Do not launch another multi-thousand-action build merely to find the same missing dependencies. Distinguish missing providers in the actual selected target closure from unrelated generic Cuttlefish product modules.
+
+The last `m nothing` was initiated to regenerate configuration and identify the graph issue. It was interrupted and exited 1. At last inspection, no Soong/Ninja build process remained. Retained generated Ninja files and build outputs remain in the NVMe build output.
+
+After resumption, an isolated copy-on-write source/output workspace was created at `/home/majorxghost/BOOT28-work/aosp-graph-isolated/`. Its Soong UI could not start a Unix path-log socket under the current sandbox, so the existing `soong_build` binary was invoked directly with the recorded generated build arguments. It completed and regenerated the current Ninja graph without compiling targets. The target-scoped static inventory is in `BOOT28/reports/target-dependency-inventory.json` in the local workspace and summarized in [Dependency inventory](DEPENDENCY-INVENTORY.md). HWC3 had no missing dependency actions. The selected runtime, Minigbm, and software KeyMint closures did.
+
+Eight target-relevant AOSP repositories were recovered from clean commits already present on healthy local storage into only the isolated source copy. Provenance is in `BOOT28/reports/local-aosp-project-recovery.json`. A targeted `repo sync` failed because `android.googlesource.com` did not resolve in this environment; it did not alter the authoritative clean source checkout. The graph regeneration after this local recovery and its follow-up inventory remain pending as of this update.
+
+## Main references and evidence
+
+- [Repository README](../../README.md)
+- [BOOT28 task ledger](BOOT28-TASK-LEDGER.md) if present in the publishing worktree, otherwise see `/home/majorxghost/BOOT28-work/BOOT28-task-ledger.md`
+- [Host preflight evidence](validation/host-preflight.md)
+- [Pinned partial Android manifest](aosp/manifests/clean-android17-release.xml)
+- [Gaming compatibility notes](GAMING-COMPATIBILITY.md)
+- [Security HAL audit](BOOT28-SECURITY-HALS.md)
+- [Kernel probe notes](BOOT28-KERNEL-PROBE.md)
+- [Kernel CPU ISA notes](BOOT28-MINIGBM-JAGUAR-REBUILD.md)
+- [Legacy project context](LEGACY-PS4-CHROMEOS.md)
+- `patches/aosp17/` contains reproducible platform changes.
+- `/home/majorxghost/BOOT28-work/BOOT28/reports/` contains local VINTF, SELinux, linker, vendor, AVB and QEMU reports.
+- `/home/majorxghost/GB01/aosp17-clean/` is the authoritative local Android source checkout.
+- `/home/majorxghost/GB01/aosp17-clean-out/` is the corresponding build output.
+
+## Suggested continuation sequence
+
+1. Check current process state, disk capacity, Git branch/revisions, and existing artifacts. Do not repeat source sync unless a specific missing project is demonstrated.
+2. Use the completed static target inventory and regenerate it after the eight locally recovered repositories are included in the isolated graph. Retrieve only remaining required source projects. The `json-module-graph` CLI mismatch does not need repair for this inventory.
+3. Rebuild only the Jaguar bootstrap linker replacement into an image candidate, preserving the raw source candidates. Resolve the intended AVB/development trust path before claiming a bootable image.
+4. Audit required runtime APEX integration as a coherent unit. Check the vendor/runtime ABI and APEX trust keys. Do not swap files solely because names match.
+5. Build only the still-missing required target closure using cached outputs and six jobs initially. Avoid cleaning the output directory.
+6. Assemble an independent candidate, verify checksums, filesystem metadata, partition extents, AVB descriptors and manifests, then test in order. Host static linker tests, VM test with correct storage boot inputs, and physical PS4 test are distinct gates.
+7. For a real PS4 test, use the user's UDP netconsole receiver with the log filename's `#` replaced by the kernel iteration, e.g. `BOOT28`. This is the user's connector procedure. A successful kernel probe does not establish Android userspace, desktop, graphics or gaming acceptance.
+8. Final hardware acceptance must verify Android boot completion, init/zygote/SystemServer, SurfaceFlinger, physical HDMI at 1080p, HWC3 and legacy KMS, RadeonSI GPU acceleration, RADV, keyboard/mouse, network, audio, Android native and translated games, and sustained frame pacing. No such hardware or gaming pass is presently claimed.
+
+## Current limitations
+
+- No successful physical PS4 boot is confirmed.
+- No Android boot-complete, Ruby desktop, hardware HDMI scanout or HWC3 runtime registration is confirmed.
+- RadeonSI and RADV files are present, but GPU device initialization/acceleration is unverified.
+- No game launch or 1080p60 frame-pacing measurement has been made.
+- The goal is active. Hardware acceptance and production AVB signing remain open.
