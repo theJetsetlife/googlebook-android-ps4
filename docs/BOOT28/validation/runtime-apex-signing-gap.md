@@ -20,3 +20,12 @@ than assuming a missing `apexkeys.txt` is itself a runtime trust failure.
 The new Gatekeeper vendor bootstrap APEX needs the same signing review.
 This observation does not claim that APEX activation has failed: the current
 boot-path work has not yet reached that runtime gate.
+
+Project-controlled RSA-4096 payload keys have now been generated separately
+for runtime and Gatekeeper, together with a development container certificate
+and PKCS8 key. OpenSSL key checks passed, the container certificate's public
+identity matches the PKCS8 key, and all private files are outside Git with
+mode 0600 in an owner-only directory. Only public identity fingerprints are
+recorded in [the identity record](apex-development-public-identities.json).
+The upstream packaged `sign_apex` tool build is queued; no re-signed APEX or
+successful activation is claimed yet.

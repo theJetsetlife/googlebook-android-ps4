@@ -1,0 +1,17 @@
+{
+  "format": "BOOT28-development-APEX-public-identities",
+  "rsa_bits": 4096,
+  "private_material_outside_git": true,
+  "private_files_mode": "0600",
+  "identities": {
+    "com.android.runtime": {
+      "avb_public_key_sha256": "986c5613d5d04e316836824bf089240a899166bd0c05720bab0e9de74e59f430"
+    },
+    "com.android.hardware.gatekeeper": {
+      "avb_public_key_sha256": "0f5669e86e6cb1276c3229836aa86bd40c82f2153c9761b40ced9063f3a71d60"
+    },
+    "boot28-apex-container": {
+      "certificate_der_sha256": "9948315b664468f95a00e40b691bfe8a1ce4abc7565a2cb2f71e15db2afbcf6c"
+    }
+  }
+}
