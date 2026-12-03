@@ -9,21 +9,24 @@ These patches target the pinned, partial Android 17 checkout recorded in
 | `0002-x86_64-jaguar-variant.patch` | `build/soong` | Register Jaguar as an x86_64 arch variant and emit `-march=btver2` / Rust `target-cpu=btver2` |
 | `0003-cuttlefish-jaguar-build-context.patch` | `device/google/cuttlefish` | Use Jaguar build flags with generic Android runtime CPU dispatch for the temporary x86_64 compile context |
 | `0004-runtime-apex-protobuf.patch` | `external/protobuf` | Permit the linker-specific protobuf library in `com.android.runtime` |
-| `0005-minigbm-amdgpu-backend.patch` | `external/minigbm` | Include the AMDGPU backend in the generic Minigbm build used by BOOT28 |
+| `0005-minigbm-amdgpu-linear-backend.patch` | `external/minigbm` | Register the existing linear dumb-buffer path for AMDGPU in Android's generic Minigbm build |
 
 The HWC3 patch was applied only after the companion preparation tool verified
-the source and frozen AIDL hashes. Its host mock regression suite passes. The
-Android target build is still in progress; none of these patches imply a
-successful PS4 hardware test.
+the source and frozen AIDL hashes. Its host mock regression suite passes.
+Selected Android targets, including HWC3, Minigbm and the runtime APEX, have
+compiled. These build results do not establish a successful PS4 hardware test.
 
 Operator commands below use Fish syntax:
 
 ```fish
-set -gx AOSP "$HOME/GB01/aosp17-clean"
-set -gx PROJECT "$HOME/BOOT28-work/boot28-findings"
+set -gx AOSP "$HOME/BOOT28-work/aosp-graph-isolated/source"
+set -gx PROJECT "$HOME/BOOT28-experimental-publish"
 git -C "$AOSP/external/drm_hwcomposer" apply "$PROJECT/patches/aosp17/0001-ps4-legacy-kms-hwc3.patch"
 git -C "$AOSP/build/soong" apply "$PROJECT/patches/aosp17/0002-x86_64-jaguar-variant.patch"
 git -C "$AOSP/device/google/cuttlefish" apply "$PROJECT/patches/aosp17/0003-cuttlefish-jaguar-build-context.patch"
 git -C "$AOSP/external/protobuf" apply "$PROJECT/patches/aosp17/0004-runtime-apex-protobuf.patch"
-git -C "$AOSP/external/minigbm" apply "$PROJECT/patches/aosp17/0005-minigbm-amdgpu-backend.patch"
+git -C "$AOSP/external/minigbm" apply "$PROJECT/patches/aosp17/0005-minigbm-amdgpu-linear-backend.patch"
 ```
+
+The Minigbm Android build and host AMDGPU buffer-sharing result are recorded
+in `docs/BOOT28/validation/minigbm-amdgpu-linear.md`.

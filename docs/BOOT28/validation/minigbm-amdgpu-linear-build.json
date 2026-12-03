@@ -18,8 +18,10 @@
   },
   "kernel_evidence": "ACK 6.18.21 amdgpu_drv.c registers amdgpu_mode_dumb_create for both DRM driver variants",
   "limitations": [
-    "No /dev/dri device is exposed in this build environment, so buffer allocation and DMA-BUF export were not executed",
-    "Mesa import, EGL rendering, HWC3 presentation, and 1080p60 PS4 behavior are unverified",
+    "The separate host smoke test verified linear allocation and PRIME export/import on AMD PCI 1002:1636, not PS4 Liverpool hardware",
+    "The Android allocator AIDL service/mapper, Mesa import and GPU rendering, HWC3 presentation, and 1080p60 PS4 behavior are unverified",
     "The binaries have not been integrated into a signed boot image"
-  ]
+  ],
+  "host_smoke_test": "validation/minigbm-amdgpu-linear.md",
+  "host_smoke_result": "1920x1080 XRGB8888 allocation, CPU mapping, PRIME export/import through a second Minigbm device and content check passed on AMDGPU PCI 1002:1636"
 }
