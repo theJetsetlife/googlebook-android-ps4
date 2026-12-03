@@ -74,6 +74,7 @@
   <project path="hardware/google/interfaces" name="platform/hardware/google/interfaces" revision="a36774a8665b72a64cb495501984e8fa0cbb0e53" />
   <project path="hardware/interfaces" name="platform/hardware/interfaces" revision="0162af698935100a590b7359581ac8b1b80693e5" />
   <project path="hardware/libhardware" name="platform/hardware/libhardware" revision="97ee3e33ec5ba48c0eca8341ed377ac4497a0678" />
+  <project path="hardware/st/nfc" name="platform/hardware/st/nfc" revision="55055c3a3a9ba8d8664dbc3ff6eb49563d4875ca" />
   <project path="kernel/configs" name="kernel/configs" revision="553fd8d034110b4a63834e676533f5cc4c5e0089" />
   <project path="libcore" name="platform/libcore" revision="4ebfb391ee0109d16abe6e2bc965724b940928c5" />
   <project path="packages/apps/DocumentsUI" name="platform/packages/apps/DocumentsUI" revision="4568ed0bc0a62f71d4126503ef92a91f42a22c4e" />
@@ -163,7 +164,10 @@
   <project path="trusty/user/desktop" name="trusty/user/desktop" revision="b9615896a07dfe0c227cdc8f6a522b9a3788d086" />
   <project path="trusty/vendor/google/aosp" name="trusty/vendor/google/aosp" revision="93e3ca36bc59e5d357b226e4e5254f8e478213f2" />
   <project path="system/update_engine" name="platform/system/update_engine" revision="4591637f51644f5429f9e2fe589ab22b92f61842" />
+  <project path="system/vold" name="platform/system/vold" revision="6d20a0078c2bcaa2499dc5d032f337bfe1182d9e" />
   <project path="external/tinyxml2" name="platform/external/tinyxml2" revision="33ba115074c80a720826efffab1937d5b355c3b8" />
+  <project path="external/junit" name="platform/external/junit" revision="03edf7d5a0d9c3fb8d4043d029dd3099e6f0f6b0" />
+  <project path="external/ot-br-posix" name="platform/external/ot-br-posix" revision="03168f06007263a05c2ae3d171a959f40dc6b178" />
   <project path="packages/modules/Gki" name="platform/packages/modules/Gki" revision="968142477afa61c98b9f7a1b9f4cce2d1ed5ca91" />
   <project path="external/selinux" name="platform/external/selinux" revision="a8c5e74f85f869bf236a01ba24181b78f5e39a52" />
   <project path="prebuilts/jdk/jdk21" name="platform/prebuilts/jdk/jdk21" revision="ef5bcc92586b839ae3dbacc154127092fa4002ec" />

@@ -1,0 +1,63 @@
+{
+  "release": "android17-release",
+  "product": "aosp_cf_x86_64_pc-cp2a-userdebug",
+  "architecture": "x86_64-jaguar",
+  "manifest": "docs/BOOT28/aosp/manifests/clean-android17-release.xml",
+  "source_revisions": {
+    "hardware/st/nfc": "55055c3a3a9ba8d8664dbc3ff6eb49563d4875ca",
+    "system/vold": "6d20a0078c2bcaa2499dc5d032f337bfe1182d9e",
+    "external/ot-br-posix": "03168f06007263a05c2ae3d171a959f40dc6b178",
+    "external/junit": "03edf7d5a0d9c3fb8d4043d029dd3099e6f0f6b0"
+  },
+  "aconfig_sdk_check_patch": {
+    "path": "patches/aosp17/0007-aconfig-java-sdk-check-type.patch",
+    "sha256": "1799c1e46e75fad8ca29e7dcd55c2b6175accb3494708926db7ef3496805303b",
+    "result": "Aconfig API-surface errors no longer reported by full graph analysis"
+  },
+  "graph": {
+    "path": "/home/majorxghost/BOOT28-work/aosp-graph-isolated/source/out/soong/build.aosp_cf_x86_64_pc.ninja",
+    "generated_with_temporary_allow_missing_dependencies": true,
+    "remaining_strict_bootstrap_missing_modules": [
+      "google-cloud-kms",
+      "awssdk-kms",
+      "awssdk-url-connection-client"
+    ],
+    "remaining_missing_module_source": "tools/apksig/Android.bp"
+  },
+  "minigbm_build": {
+    "graph_includes_patch_0006": true,
+    "compile_actions": [
+      {
+        "source": "external/minigbm/dri_gbm.c",
+        "defines": ["DRV_AMDGPU"],
+        "target_flags": ["-march=btver2", "-target x86_64-linux-android37"],
+        "compiled": true
+      },
+      {
+        "source": "external/minigbm/amdgpu.c",
+        "defines": ["DRV_AMDGPU"],
+        "target_flags": ["-march=btver2", "-target x86_64-linux-android37"],
+        "compiled": true
+      }
+    ],
+    "rebuilt_targets": [
+      "libminigbm_gralloc",
+      "mapper.minigbm",
+      "android.hardware.graphics.allocator-service.minigbm"
+    ],
+    "artifact_sha256": {
+      "vendor/lib64/libminigbm_gralloc.so": "bd7718c4a5e427b81f69bd5318b32677e20d9cb40082db0d880ef7e6edfe664a",
+      "vendor/lib64/hw/mapper.minigbm.so": "b255adfaa753d265b95419f2fa12085977db0802107c75cf0c0617a1d94595d6",
+      "vendor/bin/hw/android.hardware.graphics.allocator-service.minigbm": "453b25a775072ef8c93cbbededcd2063a6a55d144015aa2d24836fbf6588061f"
+    }
+  },
+  "mesa_gbm_candidate": {
+    "path": "/home/majorxghost/BOOT28-work/BOOT28/vendor-directory-soong-hwc3/lib64/libgbm_mesa.so",
+    "sha256": "c15d047e9ac75aba7eecab9a671731b29994097210714de265e3d821a25c7235",
+    "soname": "libgbm_mesa.so",
+    "gbm_symbols_present": true,
+    "needed_libraries": ["libdl.so", "libc.so"],
+    "fresh_image_installation_and_runtime_linker_resolution_verified": false
+  },
+  "linear_candidate_preserved": true
+}
