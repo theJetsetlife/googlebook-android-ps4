@@ -43,17 +43,37 @@ The clean Android source was synced from `android17-release` with partial/bloble
 
 ## Current engineering state
 
-### 2026-12-03 continuation: Virtio DRM and completed crypto pair
+### 2026-12-03 continuation: crypto runtime and Candidate 011
 
-The prepared guest kernel build and BoringSSL build both completed. A bounded
-Virtio DRM probe registered the allocator and showed no allocator, SurfaceFlinger
-or Zygote exit messages during its observation. Boot animation was requested;
-boot completion remains unverified. The aconfigd symbol failure persists in the
-unchanged image, and BootAnimation reports an execmem denial. The new crypto pair
-passes the scoped Ruby import/version comparison but has not been integrated or
-runtime-validated. A single privileged offline system-image build command is
-prepared and awaiting operator execution. See
-[current evidence and next steps](validation/virtio-and-crypto-continuation.md).
+The Jaguar BoringSSL `libcrypto.so`/`libssl.so` pair is integrated into a new
+system partition. EROFS integrity, both copied-file hashes and SELinux labels,
+the signed vbmeta descriptor set, LP metadata, and assembled-image readbacks
+passed. Candidate 011 is `/run/media/majorxghost/276eaec5-e001-40ca-a909-7eab06b48e7b1/BOOT28-assembled-candidate-011/BOOT28-development.raw`.
+Its full-image SHA-256 is
+`0d8bfafc9b29f48f0b8f14161c611834b82d9c2b0c5fa94476abedb8a1805ed9`.
+
+The bounded 240-second QEMU Virtio DRM probe no longer reports the
+`OPENSSL_sk_sort_and_dedup` failure. The early-system, system-platform and
+mainline aconfigd init services each exited successfully. The allocator,
+HWC3 composer and SurfaceFlinger started; Zygote and a SystemServer process
+were observed without exit during the probe. The run timed out without
+`sys.boot_completed`. Camera providers continued crashing, other desktop
+services failed, and enforcing SELinux denied BootAnimation `execmem`. These
+are VM results only; no physical PS4 output or acceleration is established.
+See [Candidate 011 crypto and boot evidence](validation/crypto-runtime-candidate-011.md).
+
+The image assembler now allows `cp --reflink=auto` to fall back to a sparse
+copy when output is on a different filesystem. This was exercised while the
+NVMe had only 14 GiB free and the SATA filesystem had 233 GiB free. Candidate
+010 and the original source remained unchanged.
+
+### Earlier 2026-12-03 continuation: initial Virtio DRM and crypto pair
+
+At that earlier stage, the new crypto pair had only passed a scoped Ruby
+import/version comparison. Candidate 010's Virtio probe still emitted the
+aconfigd symbol failure. The subsequent build and boot evidence is recorded in
+[Candidate 011 crypto and boot evidence](validation/crypto-runtime-candidate-011.md)
+and the [initial probe report](validation/virtio-and-crypto-continuation.md).
 
 ### Latest continuation: init stages and verified vendor probe
 

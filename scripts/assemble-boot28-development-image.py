@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """Assemble and verify an offline BOOT28 system/vendor/AVB development image.
 
-The source image is cloned with Btrfs reflinks, then only system_a, vendor_a,
-and vbmeta_a ranges, plus the separately mounted GBVENDOR GPT partition, are
-changed. No block device is opened.
+The source image is cloned with reflinks when the destination filesystem
+supports them, then only system_a, vendor_a, and vbmeta_a ranges, plus the
+separately mounted GBVENDOR GPT partition, are changed. No block device is
+opened.
 """
 import argparse
 import errno
@@ -216,7 +217,7 @@ def main():
         raise SystemExit("At least 12 GiB free space is required for the candidate and verification outputs")
     output.mkdir(parents=True)
     raw_candidate = output / "BOOT28-development.raw"
-    run(["cp", "--reflink=always", "--sparse=auto", args.source_image, raw_candidate])
+    run(["cp", "--reflink=auto", "--sparse=auto", args.source_image, raw_candidate])
     if raw_candidate.stat().st_size != RAW_SIZE:
         raise SystemExit("CoW image clone has the wrong length")
 
