@@ -56,3 +56,22 @@ against the matching signed images. Use
 `android17-generated/probe-logical-vendor-avb-001.cpio.gz` as the subsequent
 init_boot packager's `--probe-initramfs` input. Other inherited harness settings
 remain development settings and are not evidence of final platform acceptance.
+
+## Second-stage dependency check
+
+An isolated host invocation of the staged bootstrap linker against
+`system-runtime-candidate-003/tree/system/bin/init` exited 0 and listed 32
+mappings. libc, libm, libdl and libdl_android resolved from the staged
+`/system/lib64/bootstrap` directory. Other dependencies resolved from the
+candidate system libraries. The command was:
+
+```sh
+bwrap --unshare-all --die-with-parent --new-session --clearenv --ro-bind /home/majorxghost/BOOT28-work/android17-generated/system-runtime-candidate-003/tree/system /system --proc /proc --dev /dev --dir /linkerconfig -- /system/bin/bootstrap/linker64 --list /system/bin/init
+```
+
+This checks dependency mapping before APEX activation; it does not execute
+init's entry point or constructors, prove Jaguar instruction compatibility of
+every library, or establish an Android boot. The generated compile command
+for first-stage `first_stage_init.cpp` also explicitly contains both
+`-march=btver2` and `-DFIRST_STAGE_INIT=1`; the static first-stage link is still
+pending.
