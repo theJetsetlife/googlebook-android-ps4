@@ -45,6 +45,24 @@ device=/dev/dri/card1 format=XRGB8888 size=1920x1080 stride=7680 modifier=0x0000
 prime_import=pass import_stride=7680 mapped_bytes=8294400 content=pass
 ```
 
+The same Minigbm allocation was also imported into Mesa through
+`EGL_EXT_image_dma_buf_import`, attached to an FBO, cleared red by RadeonSI,
+and mapped again through Minigbm. The sampled XRGB8888 pixel matched the GPU
+clear:
+
+```text
+renderer=AMD Radeon Graphics (radeonsi, renoir, ACO, DRM 3.64, 7.3.6-3-cachyos) format=XRGB8888 size=1920x1080 stride=7680 pixel=0000ff00 result=pass
+```
+
+Reproduce this second interop check with the client in
+`tests/minigbm/amdgpu-egl-dmabuf-smoke.c` and the same host library:
+
+```fish
+clang -Wall -Wextra -Werror -I /usr/include/libdrm -I "$AOSP/external/minigbm" "$PROJECT/tests/minigbm/amdgpu-egl-dmabuf-smoke.c" -L "$OUT" -Wl,-rpath,"$OUT" -lgbm -lEGL -lGLESv2 -ldrm -o "$OUT/amdgpu-egl-dmabuf-smoke"
+set -lx EGL_PLATFORM surfaceless
+"$OUT/amdgpu-egl-dmabuf-smoke" /dev/dri/card1
+```
+
 The smoke-test client is in `tests/minigbm/amdgpu-linear-prime-smoke.c`. On a
 Linux host with Clang, `pkg-config`, libdrm development files, and permission
 to open an AMDGPU DRM primary node, the source build and test can be repeated
@@ -65,10 +83,12 @@ must not accidentally resolve the host Mesa GBM library.
 
 The host device was AMD PCI `1002:1636`, handled by the host AMDGPU driver. It
 is not PS4 Liverpool hardware. This verifies linear Minigbm allocation,
-CPU mapping, PRIME export/import and shared contents on an AMDGPU device. It
-does not verify the Android AIDL service/mapper in a booted Android system,
-Mesa rendering into the imported buffer, DRM framebuffer creation, HWC3
-presentation, physical HDMI scanout, PS4 driver behavior, RADV, or frame rate.
+CPU mapping, PRIME export/import and shared contents on an AMDGPU device. The
+follow-up EGL test verifies Mesa 26.3.1 RadeonSI can render into that imported
+linear buffer and expose the result to Minigbm's CPU mapping. Neither test
+verifies the Android AIDL service/mapper in a booted Android system, DRM
+framebuffer creation, HWC3 presentation, physical HDMI scanout, PS4 driver
+behavior, RADV, or frame rate.
 
 ## Current conclusion
 

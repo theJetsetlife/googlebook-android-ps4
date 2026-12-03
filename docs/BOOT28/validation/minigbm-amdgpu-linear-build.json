@@ -23,5 +23,10 @@
     "The binaries have not been integrated into a signed boot image"
   ],
   "host_smoke_test": "validation/minigbm-amdgpu-linear.md",
-  "host_smoke_result": "1920x1080 XRGB8888 allocation, CPU mapping, PRIME export/import through a second Minigbm device and content check passed on AMDGPU PCI 1002:1636"
+  "host_smoke_result": "1920x1080 XRGB8888 allocation, CPU mapping, PRIME export/import through a second Minigbm device, RadeonSI EGL dma-buf import, GPU FBO clear and CPU readback passed on AMDGPU PCI 1002:1636",
+  "host_gpu_renderer": "AMD Radeon Graphics (radeonsi, renoir, ACO, DRM 3.64, 7.3.6-3-cachyos)",
+  "host_test_sources": [
+    "tests/minigbm/amdgpu-linear-prime-smoke.c",
+    "tests/minigbm/amdgpu-egl-dmabuf-smoke.c"
+  ]
 }
