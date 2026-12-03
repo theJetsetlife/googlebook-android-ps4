@@ -43,6 +43,18 @@ The clean Android source was synced from `android17-release` with partial/bloble
 
 ## Current engineering state
 
+### 2026-12-03 continuation: Virtio DRM and completed crypto pair
+
+The prepared guest kernel build and BoringSSL build both completed. A bounded
+Virtio DRM probe registered the allocator and showed no allocator, SurfaceFlinger
+or Zygote exit messages during its observation. Boot animation was requested;
+boot completion remains unverified. The aconfigd symbol failure persists in the
+unchanged image, and BootAnimation reports an execmem denial. The new crypto pair
+passes the scoped Ruby import/version comparison but has not been integrated or
+runtime-validated. A single privileged offline system-image build command is
+prepared and awaiting operator execution. See
+[current evidence and next steps](validation/virtio-and-crypto-continuation.md).
+
 ### Latest continuation: init stages and verified vendor probe
 
 The current publication worktree is `/home/majorxghost/BOOT28-work/boot28-publish-current`.
