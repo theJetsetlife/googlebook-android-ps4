@@ -33,6 +33,7 @@ except ImportError as exc:  # pragma: no cover - exercised by command-line use
 
 
 SCHEMA = 9
+CLOSURE_SCHEMA = 2
 ELF_MAGIC = b"\x7fELF"
 SHT_PROGBITS = 1
 SHT_SYMTAB = 2
@@ -817,11 +818,56 @@ def parse_label_paths(values: list[str], option: str) -> list[tuple[str, Path]]:
 
 
 def build_dependency_report(binaries: dict[str, dict], rc_seeds: list[dict]) -> dict:
+    def image_path(path: str, record: dict) -> str | None:
+        # Translate report display paths back to their Android mount path.
+        # EROFS labels look like `system(image.img)/system/bin/init`; extracted
+        # roots look like `.../<digest>/system/bin/init`.
+        if "!/" in path:
+            outer, inner = path.split("!/", 1)
+            archive_name = Path(outer.rsplit("/", 1)[-1].split("(", 1)[0]).name
+            if archive_name.endswith(".apex"):
+                module = archive_name[:-5]
+                inner = re.sub(r"^apex_payload\.img!/?", "", inner)
+                return f"/apex/{module}/{inner.lstrip('/')}"
+            return None
+        component = str(record.get("component", "")).split("(", 1)[0]
+        match = re.search(r"\)/((?:system|vendor|product|system_ext|odm|apex)/.*)$", path)
+        if match:
+            return "/" + match.group(1)
+        if component in {"system", "vendor", "product", "system_ext", "odm"}:
+            marker = f"/{component}/"
+            offset = path.rfind(marker)
+            if offset >= 0:
+                return "/" + component + "/" + path[offset + len(marker):]
+        return None
+
+    def library_dirs(path: str | None, record: dict) -> list[str]:
+        if path and path.startswith("/apex/"):
+            module = path.split("/", 3)[2]
+            return [f"/apex/{module}/lib64", "/system/lib64", "/system_ext/lib64"]
+        interpreter = record.get("interpreter") or ""
+        if "/system/lib64/bootstrap/" in (path or "") or "/bootstrap/" in interpreter:
+            return ["/system/lib64/bootstrap", "/system/lib64"]
+        component = str(record.get("component", "")).split("(", 1)[0]
+        order = {
+            "system": ["/system/lib64", "/system_ext/lib64", "/product/lib64"],
+            "system_ext": ["/system_ext/lib64", "/system/lib64", "/product/lib64"],
+            "product": ["/product/lib64", "/system/lib64", "/system_ext/lib64"],
+            "vendor": ["/vendor/lib64", "/odm/lib64", "/system/lib64", "/system_ext/lib64"],
+            "odm": ["/odm/lib64", "/vendor/lib64", "/system/lib64", "/system_ext/lib64"],
+        }
+        return order.get(component, [])
+
+    virtual_paths = {}
     sonames: dict[str, list[str]] = {}
     basename_map: dict[str, list[str]] = {}
     for path, record in binaries.items():
         if record.get("machine") != 62 or record.get("elf_class") != 64:
             continue
+        virtual = image_path(path, record)
+        if virtual:
+            record["virtual_path"] = virtual
+            virtual_paths.setdefault(virtual, []).append(path)
         for name in {record.get("soname"), Path(path.split("!/")[-1]).name}:
             if name:
                 sonames.setdefault(name, []).append(path)
@@ -849,17 +895,36 @@ def build_dependency_report(binaries: dict[str, dict], rc_seeds: list[dict]) -> 
             interpreter = record.get("interpreter")
             if interpreter:
                 interpreter_name = PurePosixPath(interpreter).name
-                matches = sorted(set(basename_map.get(interpreter_name, [])))
+                matches = sorted(set(virtual_paths.get(interpreter, [])))
+                resolution = "interpreter_path"
+                if not matches:
+                    matches = sorted(set(basename_map.get(interpreter_name, [])))
+                    resolution = "basename_fallback"
                 edges.append({
                     "from": current, "kind": "elf_interpreter", "needed": interpreter,
-                    "matches": matches, "resolved": bool(matches),
+                    "matches": matches, "resolved": len(matches) == 1,
+                    "ambiguous": len(matches) > 1, "resolution": resolution,
                 })
                 queue.extend(matches)
             for needed in record.get("needed", []):
-                matches = sorted(set(basename_map.get(needed, [])))
-                edges.append({"from": current, "kind": "dt_needed", "needed": needed,
-                              "matches": matches, "resolved": bool(matches)})
-                queue.extend(matches)
+                candidates = sorted(set(basename_map.get(needed, [])))
+                path = record.get("virtual_path") or image_path(current, record)
+                selected = []
+                for directory in library_dirs(path, record):
+                    selected = sorted(set(virtual_paths.get(f"{directory}/{needed}", [])))
+                    if selected:
+                        break
+                resolution = "android_search_path"
+                if not selected:
+                    selected = candidates
+                    resolution = "basename_fallback"
+                edges.append({
+                    "from": current, "kind": "dt_needed", "needed": needed,
+                    "matches": selected, "candidates": candidates,
+                    "resolved": len(selected) == 1, "ambiguous": len(selected) > 1,
+                    "resolution": resolution,
+                })
+                queue.extend(selected)
         closures[seed_path] = {
             **meta,
             "priority": meta["phase_rank"],
@@ -867,7 +932,7 @@ def build_dependency_report(binaries: dict[str, dict], rc_seeds: list[dict]) -> 
             "binaries": sorted(visited),
             "edges": edges,
         }
-    return {"seeds": closures, "soname_index": sonames}
+    return {"schema": CLOSURE_SCHEMA, "seeds": closures, "soname_index": sonames}
 
 
 def compare_reports(current: dict, baseline_path: Path | None) -> dict | None:
