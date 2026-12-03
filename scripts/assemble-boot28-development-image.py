@@ -6,12 +6,15 @@ and vbmeta_a ranges, plus the separately mounted GBVENDOR GPT partition, are
 changed. No block device is opened.
 """
 import argparse
+import errno
+import fcntl
 import hashlib
 import json
 import os
 from pathlib import Path
 import shutil
 import subprocess
+import struct
 
 
 SECTOR = 512
@@ -65,12 +68,22 @@ def copy_range(src, dst, source_offset, destination_offset, size):
 
 
 def clone_super_range(source, destination):
-    """Copy a raw image's super range while preserving sparse extents."""
+    """Reflink the super range when supported; otherwise preserve sparse extents."""
     offset = SUPER_START_SECTOR * SECTOR
     source_fd = os.open(source, os.O_RDONLY)
     destination_fd = os.open(destination, os.O_CREAT | os.O_EXCL | os.O_RDWR, 0o644)
     try:
         os.ftruncate(destination_fd, SUPER_SIZE)
+        try:
+            # Linux FICLONERANGE: source fd, source offset, length, destination offset.
+            fcntl.ioctl(destination_fd, 0x4020940D,
+                        struct.pack("=qQQQ", source_fd, offset, SUPER_SIZE, 0))
+        except OSError as error:
+            if error.errno not in (errno.EOPNOTSUPP, errno.EXDEV, errno.EINVAL, errno.ENOTTY):
+                raise
+        else:
+            os.fsync(destination_fd)
+            return
         cursor = offset
         limit = offset + SUPER_SIZE
         while cursor < limit:
