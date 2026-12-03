@@ -1,0 +1,29 @@
+{
+  "minigbm_source_revision": "ce79bbee67b3e2ea7abb110e1415e9ceceaa6471",
+  "candidates": {
+    "mesa_gbm_tiled": {
+      "directory": "/home/majorxghost/BOOT28-work/BOOT28/vendor-directory-soong-hwc3",
+      "patch": "patches/aosp17/0006-minigbm-amdgpu-mesa-gbm-allocator.patch",
+      "patch_sha256": "c996dd4306160b14e646121f3fb68434b012043a989438619c1d00e93e37b061",
+      "patch_apply_check": "passed against pinned source plus 0005 linear backend patch",
+      "binary_evidence": {
+        "vendor/lib64/libminigbm_gralloc.so": "94e9f0b7d04e659fec358340cecb625f89023b5402c876f29ea3bba299c8db1a",
+        "vendor/lib64/hw/mapper.minigbm.so": "d9bec9cd7f4bac131bee396134fc34fe54aac252f767327f6bc3418c0f633a54",
+        "vendor/bin/hw/android.hardware.graphics.allocator-service.minigbm": "d9895a8d49a798e7d793fc99a9a854171c78c506f08f8dea9c5e533c9c8b1d6d",
+        "vendor/lib64/libgbm_mesa.so": "c15d047e9ac75aba7eecab9a671731b29994097210714de265e3d821a25c7235"
+      },
+      "runtime_verified_on_ps4": false,
+      "reproducible_target_build_verified": false
+    },
+    "linear_fallback": {
+      "artifact_snapshot": "/home/majorxghost/BOOT28-work/BOOT28/reports/minigbm-stablec-linear-artifacts",
+      "host_prime_and_radeonsi_egl_verified": true,
+      "tiled_allocation_verified": false,
+      "runtime_verified_on_ps4": false
+    }
+  },
+  "direct_build_attempt": {
+    "log": "/home/majorxghost/BOOT28-work/BOOT28/reports/minigbm-stablec-mesa-gbm-direct-build.log",
+    "result": "not a valid GBM patch build: cached Ninja graph did not include the new Android.bp source or DRV_AMDGPU flag; the installed output hash remained identical to the preserved linear build"
+  }
+}
