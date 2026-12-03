@@ -22,6 +22,27 @@ boot, yet this instruction faults. The next necessary investigation is the
 compiled kernel's decode, eligibility and exception dispatch path. Adding a
 duplicate arithmetic implementation would not address that evidence.
 
-REA/Ghidra analysis of the containing function is running separately; no
-function behavior is inferred from the pending analysis. The original binary
-and service remain preserved.
+REA/Ghidra analysis completed with parent Evidence ID
+`ev_782c719c6807b5af7a4652629a3707710861bc39ba84a5c1e426ac4b7e475d38`.
+Ghidra loads this ELF at base `0x100000`; the crash address is `0x127902`
+in that analysis coordinate system. The complete local bundle is
+`android17-generated/desktop-init-rea-crash-function-003.json`.
+Its decompilation remains to be reviewed; static analysis does not establish
+runtime behavior. The original binary and service remain preserved.
+
+## QEMU family mismatch found
+
+The candidate 010 invocation uses `family=16`, and its serial log explicitly
+reports family `0x10`. The kernel source snapshot's
+`arch/x86/kernel/fpu/isa_emu.c:368` requires AMD family `0x16` before decoding.
+The emulator request message only acknowledges the boot parameter; it does
+not prove eligibility or successful emulation. The QEMU harness now uses
+decimal family 22 and model 0. It also disables BMI1, BMI2 and FMA, which the
+previous `max` profile incorrectly left exposed for this compatibility test.
+
+A fresh candidate 010 overlay test is running at
+`/tmp/boot28-qemu-probe-candidate-010-family22` with the existing image,
+kernel and probe initramfs. No repack was required. Until the new boot evidence
+is reviewed, the known crash cannot be attributed to missing VPERMPD semantics.
+The synthetic CPU profile remains a test approximation, not physical PS4
+CPUID or XSTATE validation.
