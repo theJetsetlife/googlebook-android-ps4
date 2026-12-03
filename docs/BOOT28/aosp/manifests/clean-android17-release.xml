@@ -4,6 +4,7 @@
   <default remote="aosp" revision="refs/heads/android17-release" />
   <project path="art" name="platform/art" revision="b753cf97923c3695338d21466fa14c57b480a59a" />
   <project path="bionic" name="platform/bionic" revision="06356e41c5ed7b12220b24c05ba4fdb873b126a7" />
+  <project path="bootable/recovery" name="platform/bootable/recovery" revision="080f671785c84ae1ac38797fe1fa7364d158fab4" />
   <project path="build/blueprint" name="platform/build/blueprint" revision="7f2058de8155b05ea3c3f8317d33bfe732cacf8b" />
   <project path="build/make" name="platform/build" revision="5ce6f787337d0223710bf7d4a16dbe6d2a35f777" />
   <project path="build/release" name="platform/build/release" revision="c85f4aebe46714235599a9bd6430a0fe30c6e8d5" />
@@ -38,6 +39,7 @@
   <project path="external/libcxxabi" name="platform/external/libcxxabi" revision="84450eba5a24fe5b7df77ed1307bfada05b14dc7" />
   <project path="external/libdisplay-info" name="platform/external/libdisplay-info" revision="ece44313d723c11983e8d2fb01411eb11e717e3f" />
   <project path="external/libdrm" name="platform/external/libdrm" revision="12b44e2c3b5186a7e84a5f21830b077cb8587861" />
+  <project path="external/libxml2" name="platform/external/libxml2" revision="e57cff8da55134774646a521a797bb03d46babd8" />
   <project path="external/mesa3d" name="platform/external/mesa3d" revision="875160ed32cc5bc32777fa04870a0a57ed38c987" />
   <project path="external/minigbm" name="platform/external/minigbm" revision="ce79bbee67b3e2ea7abb110e1415e9ceceaa6471" />
   <project path="external/apache-xml" name="platform/external/apache-xml" revision="81c0feea7cb0987ae36811db43392c703576fb8f" />
@@ -185,5 +187,6 @@
   <project path="system/libartpalette" name="platform/system/libartpalette" revision="9d680186fa4f024111b271feedb5cd7156768902" />
   <project path="system/memory/libdmabufheap" name="platform/system/memory/libdmabufheap" revision="09fe72b6ce0feead1b97c2859979b125f815d9b0" />
   <project path="system/memory/libmemunreachable" name="platform/system/memory/libmemunreachable" revision="c3dc0b2f3ce01b53388635a14b01ca7e7a7000cc" />
+  <project path="system/memory/lmkd" name="platform/system/memory/lmkd" revision="c3601e823bd07c9c190f67e2f9bc7486e4978328" />
   <project path="tools/apksig" name="platform/tools/apksig" revision="179f60df00d242f6bb22acf828b0884eac2d5f72" />
 </manifest>

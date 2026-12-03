@@ -106,6 +106,14 @@ A separate candidate at `/home/majorxghost/BOOT28-work/android17-generated/candi
 
 A static PS4 GFX7 compatibility review found no safe source correction to make without target hardware. The candidate leaves Mesa GBM tiling disabled by default, the allocator does not advertise guessed modifiers, and linear fallback remains selected. PRIME metadata/ownership and GBM map/unmap flows were inspected; runtime `dlopen`, KMS acceptance, dma-buf synchronization, and tiled layouts still require Liverpool/Gladius validation. See [GFX7 audit](validation/minigbm-gfx7-static-audit.md).
 
+### QEMU runtime progress and current blocker
+
+The current preserved assembled image is candidate 003 (SHA-256 `4f5f1135423039ed085c66a499caea61255e40602b597e412a300c15042cd542`). It updates system A, logical vendor A, physical GBVENDOR and vbmeta A. QEMU with the correct AVB digest/structure size verified AVB and mounted the rebuilt system and GBVENDOR. The system now includes the Android 17 runtime APEX, Jaguar bootstrap linker and Android 17 bootstrap Bionic libraries. That moved execution past the original Ruby bootstrap `libc` SIGILL.
+
+Jaguar-shaped QEMU then reached Ruby's original `init` but faulted on AVX2 `vextracti128`, which the existing kernel ISA emulator does not implement. A focused Android 17 `init` dependency closure exposed three genuinely required missing projects; their exact Android 17 release commits (`bootable/recovery`, `system/memory/lmkd`, `external/libxml2`) are now pinned in the partial manifest and present in the isolated source. Soong graph regeneration completed and the Jaguar `system/bin/init` target has a 3,953-action Ninja closure currently compiling. No successful init rebuild or Android boot is claimed yet. See [QEMU candidate 003 evidence](validation/qemu-runtime-candidate-003.md) and [offline image candidate](validation/development-image-candidate.md).
+
+The image candidate, build outputs, VM scratch overlay and raw logs remain outside Git. The development AVB private key remains outside the repository with owner-only access; the signing script rejects repository-local keys. This milestone does not establish PS4 boot-chain trust or physical hardware acceptance.
+
 The branch's latest release requirements also include integrated AOSP Recovery, bootloader Fastboot and fastbootd in the same Android installation. Normal boot must auto-start Ruby; Alt+R in a 500 ms HID window enters recovery; Fastboot transitions use TCP over Ethernet because USB gadget support is not assumed. Recovery, BCB storage, payload re-entry, signing and authorized update behavior remain planned and unverified. Treat [Potential Retry Tests](../Potential%20Retry%20Tests.md) as the current acceptance specification for this boot/service path.
 
 ## Main references and evidence

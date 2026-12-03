@@ -16,6 +16,7 @@ import subprocess
 
 PARTITION_SIZE = 4 * 1024 * 1024
 CHUNK = 1024 * 1024
+REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
 
 
 def sha256(path):
@@ -62,6 +63,8 @@ def main():
             raise SystemExit(f"Expected a regular file: {path}")
         setattr(args, name, path)
     key = args.key.expanduser().resolve()
+    if key.is_relative_to(REPOSITORY_ROOT):
+        raise SystemExit("Refusing to use a development private key inside the Git worktree")
     if not key.exists():
         if not args.generate_key:
             raise SystemExit(f"Development key is absent; pass --generate-key: {key}")
@@ -169,8 +172,7 @@ def main():
         "rollback_index": result_header.rollback_index,
         "flags": result_header.flags,
         "release_string": result_header.release_string,
-        "private_key_path": str(key),
-        "private_key_committed": False,
+        "private_key_stored_outside_repository": True,
         "public_key_sha256": sha256(public_key),
         "vbmeta_image": str(vbmeta),
         "vbmeta_image_sha256": sha256(vbmeta),

@@ -2,7 +2,8 @@
 """Assemble and verify an offline BOOT28 system/vendor/AVB development image.
 
 The source image is cloned with Btrfs reflinks, then only system_a, vendor_a,
-and vbmeta_a ranges in the new file are changed. No block device is opened.
+and vbmeta_a ranges, plus the separately mounted GBVENDOR GPT partition, are
+changed. No block device is opened.
 """
 import argparse
 import hashlib
@@ -23,6 +24,8 @@ VENDOR_A_START_SECTOR = 10_825_728
 VENDOR_A_SIZE = 387_108_864
 VBMETA_A_START_SECTOR = 27_942_912
 VBMETA_A_SIZE = 4 * 1024 * 1024
+GBVENDOR_START_SECTOR = 37_378_048
+GBVENDOR_SIZE = 743_424 * SECTOR
 CHUNK = 8 * 1024 * 1024
 
 
@@ -135,6 +138,8 @@ def main():
     parser.add_argument("--source-image", type=Path, required=True)
     parser.add_argument("--system-image", type=Path, required=True)
     parser.add_argument("--vendor-image", type=Path, required=True)
+    parser.add_argument("--gbvendor-erofs-image", type=Path, required=True,
+                        help="Raw EROFS payload for the physical GBVENDOR partition")
     parser.add_argument("--vbmeta-image", type=Path, required=True)
     parser.add_argument("--avb-key", type=Path, required=True)
     parser.add_argument("--avbtool", type=Path, required=True)
@@ -145,7 +150,7 @@ def main():
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
 
-    for name in ("source_image", "system_image", "vendor_image", "vbmeta_image",
+    for name in ("source_image", "system_image", "vendor_image", "gbvendor_erofs_image", "vbmeta_image",
                  "avb_key", "avbtool", "lpdump", "lpunpack"):
         path = getattr(args, name).resolve(strict=True)
         if not path.is_file():
@@ -157,6 +162,9 @@ def main():
         raise SystemExit("system_a image does not fill its declared LP partition capacity")
     if args.vendor_image.stat().st_size != VENDOR_A_SIZE:
         raise SystemExit("vendor_a image does not fill its declared LP partition capacity")
+    if args.gbvendor_erofs_image.stat().st_size > GBVENDOR_SIZE:
+        raise SystemExit("GBVENDOR EROFS image exceeds its declared GPT partition capacity")
+    run(["fsck.erofs", "-p", args.gbvendor_erofs_image])
     if args.vbmeta_image.stat().st_size > VBMETA_A_SIZE:
         raise SystemExit("vbmeta_a image exceeds its GPT partition capacity")
     if not args.avb_key.stat().st_mode & 0o077 == 0:
@@ -190,9 +198,17 @@ def main():
     super_start = SUPER_START_SECTOR * SECTOR
     system_offset = super_start + SYSTEM_A_START_SECTOR * SECTOR
     vendor_offset = super_start + VENDOR_A_START_SECTOR * SECTOR
+    gbvendor_offset = GBVENDOR_START_SECTOR * SECTOR
     vbmeta_offset = VBMETA_A_START_SECTOR * SECTOR
     copy_range(args.system_image, raw_candidate, 0, system_offset, SYSTEM_A_SIZE)
     copy_range(args.vendor_image, raw_candidate, 0, vendor_offset, VENDOR_A_SIZE)
+    copy_range(args.gbvendor_erofs_image, raw_candidate, 0, gbvendor_offset,
+               args.gbvendor_erofs_image.stat().st_size)
+    with raw_candidate.open("r+b") as destination:
+        destination.seek(gbvendor_offset + args.gbvendor_erofs_image.stat().st_size)
+        destination.write(b"\0" * (GBVENDOR_SIZE - args.gbvendor_erofs_image.stat().st_size))
+        destination.flush()
+        os.fsync(destination.fileno())
     with raw_candidate.open("r+b") as destination, args.vbmeta_image.open("rb") as source:
         destination.seek(vbmeta_offset)
         payload = source.read()
@@ -204,6 +220,7 @@ def main():
     allowed = [
         (system_offset, system_offset + SYSTEM_A_SIZE),
         (vendor_offset, vendor_offset + VENDOR_A_SIZE),
+        (gbvendor_offset, gbvendor_offset + GBVENDOR_SIZE),
         (vbmeta_offset, vbmeta_offset + VBMETA_A_SIZE),
     ]
     _, candidate_outside_sha = compare_outside_allowed(args.source_image, raw_candidate, allowed)
@@ -211,11 +228,21 @@ def main():
         raise SystemExit("system_a readback differs from signed system image")
     if digest_range(raw_candidate, vendor_offset, VENDOR_A_SIZE) != sha256(args.vendor_image):
         raise SystemExit("vendor_a readback differs from signed vendor image")
+    if digest_range(raw_candidate, gbvendor_offset, args.gbvendor_erofs_image.stat().st_size) != sha256(args.gbvendor_erofs_image):
+        raise SystemExit("GBVENDOR readback differs from rebuilt EROFS image")
+    if digest_range(raw_candidate, gbvendor_offset + args.gbvendor_erofs_image.stat().st_size,
+                    GBVENDOR_SIZE - args.gbvendor_erofs_image.stat().st_size) != hashlib.sha256(
+                        b"\0" * (GBVENDOR_SIZE - args.gbvendor_erofs_image.stat().st_size)).hexdigest():
+        raise SystemExit("GBVENDOR trailing partition padding is not zeroed")
     if digest_range(raw_candidate, vbmeta_offset, args.vbmeta_image.stat().st_size) != sha256(args.vbmeta_image):
         raise SystemExit("vbmeta_a readback differs from signed vbmeta image")
 
     super_candidate = output / "super.img"
     clone_super_range(raw_candidate, super_candidate)
+    gbvendor_readback = output / "GBVENDOR.img"
+    gbvendor_readback.touch()
+    copy_range(raw_candidate, gbvendor_readback, gbvendor_offset, 0, GBVENDOR_SIZE)
+    run(["fsck.erofs", "-p", gbvendor_readback])
     source_lpdump = run([args.lpdump, "-j", "/home/majorxghost/BOOT28-work/BOOT28/reports/super-hwc3.img"],
                         capture=True)
     candidate_lpdump = run([args.lpdump, "-j", super_candidate], capture=True)
@@ -267,11 +294,16 @@ def main():
         "candidate_image_size_bytes": raw_candidate.stat().st_size,
         "candidate_super_image": str(super_candidate),
         "candidate_super_sha256": sha256(super_candidate),
-        "bytes_outside_changed_system_vendor_vbmeta_ranges_unchanged": True,
+        "bytes_outside_changed_system_vendor_gbvendor_vbmeta_ranges_unchanged": True,
         "candidate_outside_ranges_sha256": candidate_outside_sha,
         "updated_partition_images": {
             "system_a": {"sha256": sha256(args.system_image), "bytes": SYSTEM_A_SIZE},
             "vendor_a": {"sha256": sha256(args.vendor_image), "bytes": VENDOR_A_SIZE},
+            "GBVENDOR": {"sha256": sha256(args.gbvendor_erofs_image),
+                         "payload_bytes": args.gbvendor_erofs_image.stat().st_size,
+                         "partition_bytes": GBVENDOR_SIZE,
+                         "readback_sha256": sha256(gbvendor_readback),
+                         "readback_fsck_erofs": "passed"},
             "vbmeta_a": {"sha256": sha256(args.vbmeta_image), "bytes": VBMETA_A_SIZE},
         },
         "lp_metadata_matches_preserved_candidate": True,

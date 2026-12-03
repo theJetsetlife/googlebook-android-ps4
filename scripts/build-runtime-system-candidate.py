@@ -36,6 +36,8 @@ def main():
                         help="unpacked Ruby system_a image, including its AVB hashtree footer")
     parser.add_argument("--runtime-apex", type=Path, required=True)
     parser.add_argument("--bootstrap-linker", type=Path, required=True)
+    parser.add_argument("--bootstrap-lib-dir", type=Path,
+                        help="Android 17 runtime APEX lib64/bionic directory to stage into system/lib64/bootstrap")
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--avbtool", type=Path, required=True)
     parser.add_argument("--fec", type=Path, required=True,
@@ -53,6 +55,10 @@ def main():
         if not path.is_file():
             raise SystemExit(f"Expected a regular input file: {path}")
         setattr(args, name, path)
+    if args.bootstrap_lib_dir is not None:
+        args.bootstrap_lib_dir = args.bootstrap_lib_dir.resolve(strict=True)
+        if not args.bootstrap_lib_dir.is_dir():
+            raise SystemExit(f"Expected a directory: {args.bootstrap_lib_dir}")
     args.fec = args.fec.resolve(strict=True)
     output = args.output.resolve()
     if output.exists() and not args.resume:
@@ -65,6 +71,13 @@ def main():
         (args.runtime_apex, tree / "system/apex/com.android.runtime.apex", 0, 0, 0o644),
         (args.bootstrap_linker, tree / "system/bin/bootstrap/linker64", 0, 2000, 0o755),
     ]
+    if args.bootstrap_lib_dir is not None:
+        for name in ("libc.so", "libdl.so", "libdl_android.so", "libm.so"):
+            replacements.append((args.bootstrap_lib_dir / name,
+                                 tree / "system/lib64/bootstrap" / name, 0, 0, 0o644))
+        for source, destination, _, _, _ in replacements[-4:]:
+            if not source.is_file():
+                raise SystemExit(f"Missing Android runtime bootstrap library: {source}")
     replacement_records = []
     if not args.resume:
         run([args.fsck_erofs, "--extract=" + str(tree), "--preserve", "--xattrs",
