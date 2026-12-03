@@ -20,6 +20,13 @@ These observations do not establish that the retained services malfunction;
 they establish that the complete new native security HAL integration remains
 unfinished.
 
+The first isolated Gatekeeper APEX build stopped because the graph could not
+resolve `libscrypt_static`. The provider is `external/scrypt`, pinned at
+Android 17 revision `958140511cebc42a79e9eec852a4f7dfa2bd2755` in the partial
+manifest and copied into the isolated source tree. The Gatekeeper target has
+not yet been rebuilt against the regenerated graph, so this source correction
+is not yet a verified binary build.
+
 Candidate 006 currently queues the same vendor image while correcting the
 init boot path. It remains an intermediate candidate. After boot-path
 validation, integrate the intended software HALs with their matching runtime
