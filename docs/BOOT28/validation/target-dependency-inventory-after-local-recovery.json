@@ -1,0 +1,33 @@
+{
+  "scope": "Selected target closure in generated Ninja graph; no actions executed",
+  "checkout": "/home/majorxghost/BOOT28-work/aosp-graph-isolated/source",
+  "graph": "/home/majorxghost/BOOT28-work/aosp-graph-isolated/source/out/combined-aosp_cf_x86_64_pc.ninja",
+  "targets": [
+    "com.android.runtime",
+    "android.hardware.composer.hwc3-service.drm",
+    "android.hardware.graphics.allocator-service.minigbm",
+    "android.hardware.graphics.mapper@4.0-impl.minigbm",
+    "gralloc.minigbm",
+    "android.hardware.security.keymint-service.nonsecure"
+  ],
+  "action_count": 11400,
+  "missing_dependency_diagnostics": [
+    {
+      "module": "libandroidfw",
+      "dependencies": "libincfs-utils"
+    },
+    {
+      "module": "libartpalette",
+      "dependencies": "libartpalette-system"
+    },
+    {
+      "module": "libc_malloc_debug",
+      "dependencies": "libmemunreachable"
+    },
+    {
+      "module": "signapk",
+      "dependencies": "apksig"
+    }
+  ],
+  "unparsed_error_actions": []
+}

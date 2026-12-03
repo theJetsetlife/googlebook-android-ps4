@@ -1,0 +1,11 @@
+{
+  "scope": "Selected target closure in generated Ninja graph; no actions executed",
+  "checkout": "/home/majorxghost/BOOT28-work/aosp-graph-isolated/source",
+  "graph": "/home/majorxghost/BOOT28-work/aosp-graph-isolated/source/out/combined-aosp_cf_x86_64_pc.ninja",
+  "targets": [
+    "android.hardware.security.keymint-service.nonsecure"
+  ],
+  "action_count": 2730,
+  "missing_dependency_diagnostics": [],
+  "unparsed_error_actions": []
+}

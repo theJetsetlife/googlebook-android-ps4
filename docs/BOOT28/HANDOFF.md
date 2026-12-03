@@ -89,7 +89,9 @@ The last `m nothing` was initiated to regenerate configuration and identify the 
 
 After resumption, an isolated copy-on-write source/output workspace was created at `/home/majorxghost/BOOT28-work/aosp-graph-isolated/`. Its Soong UI could not start a Unix path-log socket under the current sandbox, so the existing `soong_build` binary was invoked directly with the recorded generated build arguments. It completed and regenerated the current Ninja graph without compiling targets. The target-scoped static inventory is in `BOOT28/reports/target-dependency-inventory.json` in the local workspace and summarized in [Dependency inventory](DEPENDENCY-INVENTORY.md). HWC3 had no missing dependency actions. The selected runtime, Minigbm, and software KeyMint closures did.
 
-Eight target-relevant AOSP repositories were recovered from clean commits already present on healthy local storage into only the isolated source copy. Provenance is in `BOOT28/reports/local-aosp-project-recovery.json`. A targeted `repo sync` failed because `android.googlesource.com` did not resolve in this environment; it did not alter the authoritative clean source checkout. The graph regeneration after this local recovery and its follow-up inventory remain pending as of this update.
+Eight target-relevant AOSP repositories were recovered from clean commits already present on healthy local storage into only the isolated source copy. Provenance is in `BOOT28/reports/local-aosp-project-recovery.json`. A targeted `repo sync` failed because `android.googlesource.com` did not resolve in this environment; it did not alter the authoritative clean source checkout. The refreshed graph now has only four missing-provider diagnostics, all in the selected `com.android.runtime` closure. HWC3, selected Minigbm targets, and software KeyMint are free of missing-provider actions. The Minigbm/KeyMint Ninja dry run scheduled 853 actions, and the focused build is underway.
+
+The four remaining projects were recovered from exact `aosp/android17-release` commit objects in the healthy local Repo store, despite absent working directories: `system/incremental_delivery`, `system/libartpalette`, `system/memory/libmemunreachable`, and `tools/apksig`. They are staged outside the active source copy until the focused build ends. Their commit IDs and staging paths are in `BOOT28/reports/remaining-aosp-project-recovery.json`. No full AOSP download or unrelated fork was used.
 
 ## Main references and evidence
 
@@ -110,7 +112,7 @@ Eight target-relevant AOSP repositories were recovered from clean commits alread
 ## Suggested continuation sequence
 
 1. Check current process state, disk capacity, Git branch/revisions, and existing artifacts. Do not repeat source sync unless a specific missing project is demonstrated.
-2. Use the completed static target inventory and regenerate it after the eight locally recovered repositories are included in the isolated graph. Retrieve only remaining required source projects. The `json-module-graph` CLI mismatch does not need repair for this inventory.
+2. After the focused Minigbm/KeyMint build ends, add the four staged AOSP projects to the isolated source copy. Refresh the module list and Soong graph, then repeat the static runtime closure query. The `json-module-graph` CLI mismatch does not need repair for this inventory.
 3. Rebuild only the Jaguar bootstrap linker replacement into an image candidate, preserving the raw source candidates. Resolve the intended AVB/development trust path before claiming a bootable image.
 4. Audit required runtime APEX integration as a coherent unit. Check the vendor/runtime ABI and APEX trust keys. Do not swap files solely because names match.
 5. Build only the still-missing required target closure using cached outputs and six jobs initially. Avoid cleaning the output directory.
