@@ -21,11 +21,19 @@ The new Gatekeeper vendor bootstrap APEX needs the same signing review.
 This observation does not claim that APEX activation has failed: the current
 boot-path work has not yet reached that runtime gate.
 
-Project-controlled RSA-4096 payload keys have now been generated separately
-for runtime and Gatekeeper, together with a development container certificate
-and PKCS8 key. OpenSSL key checks passed, the container certificate's public
-identity matches the PKCS8 key, and all private files are outside Git with
-mode 0600 in an owner-only directory. Only public identity fingerprints are
-recorded in [the identity record](apex-development-public-identities.json).
-The upstream packaged `sign_apex` tool build is queued; no re-signed APEX or
-successful activation is claimed yet.
+Project-controlled RSA-4096 payload keys have been generated separately for
+runtime and Gatekeeper, with a development container certificate and PKCS8
+key. OpenSSL key checks passed, the certificate matches the PKCS8 key, and
+private files remain outside Git with mode 0600 in an owner-only directory.
+Only public identity fingerprints are recorded in [the identity
+record](apex-development-public-identities.json).
+
+The upstream packaged `sign_apex` tool has now signed a runtime APEX candidate
+to `/home/majorxghost/BOOT28-work/android17-generated/runtime-apex-development-signed-001/com.android.runtime.apex`
+(SHA-256 `084aaf002c10e9a597d8b5209f12c0b3b73c2fdc96e812e429dd83272a12fccc`).
+`apksigner` verified the container's v3 signature; its certificate SHA-256 is
+`9948315b664468f95a00e40b691bfe8a1ce4abc7565a2cb2f71e15db2afbcf6c`. AVB
+verified the payload footer with the project runtime key, and the embedded
+`apex_pubkey` matches the project public-key file (SHA-256
+`986c5613d5d04e316836824bf089240a899166bd0c05720bab0e9de74e59f430`). This
+candidate has not yet been staged into a system image or activated at runtime.
