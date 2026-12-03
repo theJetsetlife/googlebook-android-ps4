@@ -37,3 +37,15 @@ verified the payload footer with the project runtime key, and the embedded
 `apex_pubkey` matches the project public-key file (SHA-256
 `986c5613d5d04e316836824bf089240a899166bd0c05720bab0e9de74e59f430`). This
 candidate has not yet been staged into a system image or activated at runtime.
+
+Revalidation on 2026-12-03 confirmed the same container SHA-256 and v3
+certificate fingerprint using the pinned SDK apksigner JAR. `avbtool
+verify_image` validated the extracted payload's embedded RSA-4096 signature
+and SHA-256 hashtree; this repeat check establishes self-consistency, while
+the public identity comparison above establishes the intended key identity.
+The extracted runtime `lib64/bionic/libc.so` has SHA-256
+`e2fcbab5550b6edddd5a0dfc38596aca7efaaf57fbc26783d396a78fa27b0b24`,
+identical to candidate 010 bootstrap libc. The selector machine-code findings
+in [the dispatch review](apexd-dispatch-review.md) therefore apply to this
+extracted runtime libc as well. Runtime activation and trust selection remain
+unverified.
