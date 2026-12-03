@@ -43,3 +43,16 @@ GBVENDOR descriptor and matching hashtree. Merely updating the raw GBVENDOR
 EROFS payload cannot establish this contract. Preserve the existing diagnostic
 harness and label its results accordingly. The final duplicate fstab entry
 must be considered when generating a replacement archive.
+
+`scripts/prepare-verified-vendor-probe.py` now creates a separate probe archive
+with all three vendor mount entries across the two fstab copies changed to
+logical, slot-selected vendor with `avb=vbmeta`. It preserves other entry names
+and payloads and refuses to overwrite an output. The generated archive SHA-256
+is `3f87aaddc292f5e5ac9bffac2123fab5c723b8b4cdcf38d67713e6cd7a38192c`.
+Reparsing confirmed all three entries have the required flags; a second
+transformation produced identical uncompressed bytes. Runtime AVB remains
+unverified until this archive, with the static first-stage init inserted, boots
+against the matching signed images. Use
+`android17-generated/probe-logical-vendor-avb-001.cpio.gz` as the subsequent
+init_boot packager's `--probe-initramfs` input. Other inherited harness settings
+remain development settings and are not evidence of final platform acceptance.
