@@ -1,0 +1,28 @@
+{
+  "date": "2026-12-02",
+  "ruby_apex": "/home/majorxghost/BOOT28-work/BOOT28/reports/vintf-check/system/system/apex/com.android.runtime.apex",
+  "android17_apex": "/home/majorxghost/BOOT28-work/aosp-graph-isolated/source/out/target/product/vsoc_x86_64_only/system/apex/com.android.runtime.apex",
+  "format": {
+    "ruby": "EROFS",
+    "android17": "ext4",
+    "android17_supports_ext4_and_erofs": true,
+    "compatibility_conclusion": "Filesystem format difference alone is not an incompatibility"
+  },
+  "ruby_apex_pubkey_sha256": "ddf929c0dd17387fa515df34eab23208c91135b8a8456db572ac6f5ce6afa1ea",
+  "android17_apex_pubkey_sha256": "309b3887f718ec1696a679e5aa1cf6ca405e11432bc588ccef31dd601f04395e",
+  "android17_pubkey_source": "bionic/apex/com.android.runtime.avbpubkey",
+  "android17_payload_private_key": "bionic/apex/com.android.runtime.pem",
+  "android17_outer_certificate": "bionic/apex/com.android.runtime.x509.pem",
+  "payload_comparison_sha256": {
+    "bin/linker64": ["72a818e0c73483b9b6946348d689a5009f8a1fc9067f533f75a4083cc6161856", "6e0fe4b635205aa0a31a9667e8de035237967c82273016be07f6333d08525007"],
+    "bin/linkerconfig": ["6c3c8b66162769887c9d5b705ae2e11063553fe46912536805156844f6f67fd1", "66a501c79d5ddde243321d351ec187e1be70c924108b4a88d803f0be2d884d33"],
+    "lib64/bionic/libc.so": ["cb7b088eaf73ea0100a91d4c40052c519bb5809e64e1dd1168604bfeb74bea91", "e2fcbab5550b6edddd5a0dfc38596aca7efaaf57fbc26783d396a78fa27b0b24"],
+    "lib64/bionic/libdl.so": ["64be03a713154debfd672ea26e3bbfb1c2c21d10e8e05eb97c3d2e64bcece604", "cac32e3c3cf985186becde5aeae987794892c88b192762073eb38f202ec111a9"],
+    "lib64/bionic/libm.so": ["2fbaf3441c29230803ed98d139d3d4d90a0d59af18ca0a3bc973b133d75908ca", "b894e404271d1e4c25d822c11e756dde42d5da82219f5c1322edf1833436e209"],
+    "lib64/bionic/libdl_android.so": ["9b6828ec81e253a8dfd986480abe92257ca9f8b7bb84b0b4be8291bb93b70563", "9b6828ec81e253a8dfd986480abe92257ca9f8b7bb84b0b4be8291bb93b70563"]
+  },
+  "comparison_order": ["Ruby", "Android 17"],
+  "integration_status": "Not deployable as-is: payload public keys differ; Android 17 Bionic runtime files differ from Ruby; system image AVB trust path remains unresolved",
+  "extraction": "Ruby payload extracted with fsck.erofs; Android 17 ext4 payload inspected with debugfs rdump",
+  "limitations": ["No signature verification against a device trust store was performed", "No boot test was performed"]
+}
