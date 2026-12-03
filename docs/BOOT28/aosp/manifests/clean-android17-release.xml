@@ -158,4 +158,18 @@
   <project path="packages/modules/Gki" name="platform/packages/modules/Gki" revision="968142477afa61c98b9f7a1b9f4cce2d1ed5ca91" />
   <project path="external/selinux" name="platform/external/selinux" revision="a8c5e74f85f869bf236a01ba24181b78f5e39a52" />
   <project path="prebuilts/jdk/jdk21" name="platform/prebuilts/jdk/jdk21" revision="ef5bcc92586b839ae3dbacc154127092fa4002ec" />
+  <project path="external/bouncycastle" name="platform/external/bouncycastle" revision="c404048739e9a35cd51ad82906aadf910cca09dd" />
+  <project path="external/compiler-rt" name="platform/external/compiler-rt" revision="a36a1bcac7ec7ac9be29d8b0b5e669d53f7886f7" />
+  <project path="external/cpu_features" name="platform/external/cpu_features" revision="76df2471cbea083fd15823ef051bbd85a7cddabb" />
+  <project path="external/dlmalloc" name="platform/external/dlmalloc" revision="01a95ac67e502c00c9d546c3ccee2a00313f90ee" />
+  <project path="external/libpng" name="platform/external/libpng" revision="f3997b4b299d808f122ab1d999556d57abf5540d" />
+  <project path="external/pcre" name="platform/external/pcre" revision="0198d28487954eb6dff5e2d086b3a635a4aa6e26" />
+  <project path="external/zopfli" name="platform/external/zopfli" revision="eef2dd4266802ab1b7f26cb72cb1fc9b8ed3f55b" />
+  <project path="frameworks/libs/native_bridge_support" name="platform/frameworks/libs/native_bridge_support" revision="3d6ed1bcc2f0be54f92cf40458253647e8891176" />
+  <project path="prebuilts/jdk/jdk8" name="platform/prebuilts/jdk/jdk8" revision="6cd518be7a7147ed5b1053edfbf66379bf5a45f9" />
+  <project path="system/incremental_delivery" name="platform/system/incremental_delivery" revision="6b853f9e5703a8c90648f82850a3a01d9763e619" />
+  <project path="system/libartpalette" name="platform/system/libartpalette" revision="9d680186fa4f024111b271feedb5cd7156768902" />
+  <project path="system/memory/libdmabufheap" name="platform/system/memory/libdmabufheap" revision="09fe72b6ce0feead1b97c2859979b125f815d9b0" />
+  <project path="system/memory/libmemunreachable" name="platform/system/memory/libmemunreachable" revision="c3dc0b2f3ce01b53388635a14b01ca7e7a7000cc" />
+  <project path="tools/apksig" name="platform/tools/apksig" revision="179f60df00d242f6bb22acf828b0884eac2d5f72" />
 </manifest>
