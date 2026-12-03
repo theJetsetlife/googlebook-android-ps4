@@ -1,0 +1,26 @@
+{
+  "date": "2026-12-02",
+  "target": "com.android.runtime",
+  "product": "aosp_cf_x86_64_pc-cp2a-userdebug",
+  "api_level": 37,
+  "target_arch_variant": "jaguar",
+  "workspace": "/home/majorxghost/BOOT28-work/aosp-graph-isolated/source",
+  "ninja_actions": 770,
+  "result": "success",
+  "completed_gates": [
+    "APEX package",
+    "APEX signing",
+    "APEX linker configuration validation",
+    "host APEX verification",
+    "SELinux policy compilation",
+    "APEX SELinux tests"
+  ],
+  "artifact": "out/target/product/vsoc_x86_64_only/system/apex/com.android.runtime.apex",
+  "artifact_size_bytes": 5775360,
+  "artifact_sha256": "ac8999ef095577c4eabf400d14edda0c43a951c5b19a57804a8ee837bbc60cfe",
+  "limitations": [
+    "Generated APEX signing key compatibility with the Ruby vendor image is not established",
+    "The APEX has not been integrated into a rebuilt and AVB-signed system image",
+    "No PS4 boot or runtime service validation was performed"
+  ]
+}
