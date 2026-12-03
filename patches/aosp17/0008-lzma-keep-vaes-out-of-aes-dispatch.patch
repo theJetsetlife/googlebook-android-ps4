@@ -1,0 +1,27 @@
+From 9a8d4d3c2f1b0a7c6d5e4f32109876543210fedc Mon Sep 17 00:00:00 2001
+Subject: [PATCH] external/lzma: keep VAES out of AES-only dispatch routines
+
+The 128-bit AES entry points are selected after CPU_IsSupported_AES(). That
+check does not require VAES. Pin their function target attribute to AES-NI
+without VAES so compiler and LTO code generation cannot silently strengthen
+the CPU requirement. The separate 256-bit VAES routines keep their existing
+VAES+AVX2 target attribute and dispatch check.
+
+--- a/C/AesOpt.c
++++ b/C/AesOpt.c
+@@ -17,8 +17,10 @@
+      || defined(Z7_GCC_VERSION)   && (Z7_GCC_VERSION   >= 40400)
+         #define USE_INTEL_AES
+-        #if !defined(__AES__)
+-          #define ATTRIB_AES __attribute__((__target__("aes")))
+-        #endif
++        // These 128-bit AES entry points are selected after an AES-NI check
++        // that does not require VAES. Keep VAES out even when the translation
++        // unit's baseline target advertises it, so code generation cannot
++        // silently raise the runtime requirement of the legacy dispatch path.
++        #define ATTRIB_AES __attribute__((__target__("aes,no-vaes")))
+       #if defined(__clang__) && (__clang_major__ >= 8) \
+           || defined(__GNUC__) && (__GNUC__ >= 8)
+         #define USE_INTEL_VAES
+--
+2.45.2

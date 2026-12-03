@@ -10,6 +10,7 @@ These patches target the pinned, partial Android 17 checkout recorded in
 | `0003-cuttlefish-jaguar-build-context.patch` | `device/google/cuttlefish` | Use Jaguar build flags with generic Android runtime CPU dispatch for the temporary x86_64 compile context |
 | `0004-runtime-apex-protobuf.patch` | `external/protobuf` | Permit the linker-specific protobuf library in `com.android.runtime` |
 | `0005-minigbm-amdgpu-linear-backend.patch` | `external/minigbm` | Register the existing linear dumb-buffer path for AMDGPU in Android's generic Minigbm build |
+| `0008-lzma-keep-vaes-out-of-aes-dispatch.patch` | `external/lzma` | Keep VAES out of AES-only runtime-dispatch entry points |
 
 The HWC3 patch was applied only after the companion preparation tool verified
 the source and frozen AIDL hashes. Its host mock regression suite passes.
@@ -26,6 +27,7 @@ git -C "$AOSP/build/soong" apply "$PROJECT/patches/aosp17/0002-x86_64-jaguar-var
 git -C "$AOSP/device/google/cuttlefish" apply "$PROJECT/patches/aosp17/0003-cuttlefish-jaguar-build-context.patch"
 git -C "$AOSP/external/protobuf" apply "$PROJECT/patches/aosp17/0004-runtime-apex-protobuf.patch"
 git -C "$AOSP/external/minigbm" apply "$PROJECT/patches/aosp17/0005-minigbm-amdgpu-linear-backend.patch"
+git -C "$AOSP/external/lzma" apply "$PROJECT/patches/aosp17/0008-lzma-keep-vaes-out-of-aes-dispatch.patch"
 ```
 
 The Minigbm Android build and host AMDGPU buffer-sharing result are recorded
