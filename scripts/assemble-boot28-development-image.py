@@ -1,0 +1,295 @@
+#!/usr/bin/env python3
+"""Assemble and verify an offline BOOT28 system/vendor/AVB development image.
+
+The source image is cloned with Btrfs reflinks, then only system_a, vendor_a,
+and vbmeta_a ranges in the new file are changed. No block device is opened.
+"""
+import argparse
+import hashlib
+import json
+import os
+from pathlib import Path
+import shutil
+import subprocess
+
+
+SECTOR = 512
+RAW_SIZE = 19_786_646_016
+SUPER_START_SECTOR = 1_458_176
+SUPER_SIZE = 12_884_901_888
+SYSTEM_A_START_SECTOR = 2_048
+SYSTEM_A_SIZE = 1_133_674_496
+VENDOR_A_START_SECTOR = 10_825_728
+VENDOR_A_SIZE = 387_108_864
+VBMETA_A_START_SECTOR = 27_942_912
+VBMETA_A_SIZE = 4 * 1024 * 1024
+CHUNK = 8 * 1024 * 1024
+
+
+def digest_range(path, start, size):
+    digest = hashlib.sha256()
+    with path.open("rb") as stream:
+        stream.seek(start)
+        remaining = size
+        while remaining:
+            block = stream.read(min(CHUNK, remaining))
+            if not block:
+                raise RuntimeError(f"Short read from {path} at {start}")
+            digest.update(block)
+            remaining -= len(block)
+    return digest.hexdigest()
+
+
+def sha256(path):
+    return digest_range(path, 0, path.stat().st_size)
+
+
+def copy_range(src, dst, source_offset, destination_offset, size):
+    with src.open("rb") as source, dst.open("r+b") as destination:
+        source.seek(source_offset)
+        destination.seek(destination_offset)
+        remaining = size
+        while remaining:
+            block = source.read(min(CHUNK, remaining))
+            if not block:
+                raise RuntimeError(f"Short source read while copying {src}")
+            destination.write(block)
+            remaining -= len(block)
+        destination.flush()
+        os.fsync(destination.fileno())
+
+
+def clone_super_range(source, destination):
+    """Copy a raw image's super range while preserving sparse extents."""
+    offset = SUPER_START_SECTOR * SECTOR
+    source_fd = os.open(source, os.O_RDONLY)
+    destination_fd = os.open(destination, os.O_CREAT | os.O_EXCL | os.O_RDWR, 0o644)
+    try:
+        os.ftruncate(destination_fd, SUPER_SIZE)
+        cursor = offset
+        limit = offset + SUPER_SIZE
+        while cursor < limit:
+            try:
+                data_start = os.lseek(source_fd, cursor, os.SEEK_DATA)
+            except OSError as error:
+                if error.errno == 6:  # ENXIO: no more allocated data extents
+                    break
+                raise
+            hole_start = min(os.lseek(source_fd, data_start, os.SEEK_HOLE), limit)
+            read_at = data_start
+            write_at = data_start - offset
+            while read_at < hole_start:
+                block = os.pread(source_fd, min(CHUNK, hole_start - read_at), read_at)
+                if not block:
+                    raise RuntimeError("Short read while extracting sparse super range")
+                os.pwrite(destination_fd, block, write_at)
+                read_at += len(block)
+                write_at += len(block)
+            cursor = hole_start
+        os.fsync(destination_fd)
+    finally:
+        os.close(source_fd)
+        os.close(destination_fd)
+
+
+def compare_outside_allowed(source, candidate, allowed):
+    """Compare all bytes except the explicitly replaced partition ranges."""
+    ordered = sorted(allowed)
+    digest_source = hashlib.sha256()
+    digest_candidate = hashlib.sha256()
+    with source.open("rb") as left, candidate.open("rb") as right:
+        cursor = 0
+        for start, end in ordered + [(RAW_SIZE, RAW_SIZE)]:
+            if start < cursor or end < start:
+                raise ValueError("Overlapping or invalid mutation ranges")
+            while cursor < start:
+                count = min(CHUNK, start - cursor)
+                a = left.read(count)
+                b = right.read(count)
+                if len(a) != count or len(b) != count:
+                    raise RuntimeError("Short read while checking unchanged disk ranges")
+                if a != b:
+                    raise RuntimeError(f"Unexpected raw-image change outside allowed ranges at byte {cursor}")
+                digest_source.update(a)
+                digest_candidate.update(b)
+                cursor += count
+            if start == RAW_SIZE:
+                break
+            left.seek(end)
+            right.seek(end)
+            cursor = end
+    return digest_source.hexdigest(), digest_candidate.hexdigest()
+
+
+def run(args, cwd=None, capture=False):
+    print("+", " ".join(map(str, args)), flush=True)
+    if capture:
+        return subprocess.run(list(map(str, args)), cwd=cwd, check=True,
+                              text=True, capture_output=True)
+    subprocess.run(list(map(str, args)), cwd=cwd, check=True)
+    return None
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--source-image", type=Path, required=True)
+    parser.add_argument("--system-image", type=Path, required=True)
+    parser.add_argument("--vendor-image", type=Path, required=True)
+    parser.add_argument("--vbmeta-image", type=Path, required=True)
+    parser.add_argument("--avb-key", type=Path, required=True)
+    parser.add_argument("--avbtool", type=Path, required=True)
+    parser.add_argument("--lpdump", type=Path, required=True)
+    parser.add_argument("--lpunpack", type=Path, required=True)
+    parser.add_argument("--unchanged-image", action="append", default=[],
+                        metavar="PARTITION=PATH")
+    parser.add_argument("--output", type=Path, required=True)
+    args = parser.parse_args()
+
+    for name in ("source_image", "system_image", "vendor_image", "vbmeta_image",
+                 "avb_key", "avbtool", "lpdump", "lpunpack"):
+        path = getattr(args, name).resolve(strict=True)
+        if not path.is_file():
+            raise SystemExit(f"Expected a regular file: {path}")
+        setattr(args, name, path)
+    if args.source_image.stat().st_size != RAW_SIZE:
+        raise SystemExit(f"Unexpected source image size: {args.source_image.stat().st_size}")
+    if args.system_image.stat().st_size != SYSTEM_A_SIZE:
+        raise SystemExit("system_a image does not fill its declared LP partition capacity")
+    if args.vendor_image.stat().st_size != VENDOR_A_SIZE:
+        raise SystemExit("vendor_a image does not fill its declared LP partition capacity")
+    if args.vbmeta_image.stat().st_size > VBMETA_A_SIZE:
+        raise SystemExit("vbmeta_a image exceeds its GPT partition capacity")
+    if not args.avb_key.stat().st_mode & 0o077 == 0:
+        raise SystemExit("Refusing a development key accessible by group/other users")
+
+    unchanged = {}
+    for item in args.unchanged_image:
+        if "=" not in item:
+            raise SystemExit(f"Expected PARTITION=PATH: {item}")
+        name, value = item.split("=", 1)
+        path = Path(value).resolve(strict=True)
+        if not name or not path.is_file() or name in unchanged:
+            raise SystemExit(f"Invalid or duplicate partition image: {item}")
+        unchanged[name] = path
+    required = {"boot", "init_boot", "pvmfw", "vendor_boot", "product",
+                "system_dlkm", "system_ext", "vendor_dlkm"}
+    if set(unchanged) != required:
+        raise SystemExit(f"Unchanged AVB image set mismatch: {sorted(set(unchanged) ^ required)}")
+
+    output = args.output.resolve()
+    if output.exists():
+        raise SystemExit(f"Refusing to overwrite existing deployment candidate: {output}")
+    if shutil.disk_usage(output.parent).free < 12 * 1024**3:
+        raise SystemExit("At least 12 GiB free space is required for the candidate and verification outputs")
+    output.mkdir(parents=True)
+    raw_candidate = output / "BOOT28-development.raw"
+    run(["cp", "--reflink=always", "--sparse=auto", args.source_image, raw_candidate])
+    if raw_candidate.stat().st_size != RAW_SIZE:
+        raise SystemExit("CoW image clone has the wrong length")
+
+    super_start = SUPER_START_SECTOR * SECTOR
+    system_offset = super_start + SYSTEM_A_START_SECTOR * SECTOR
+    vendor_offset = super_start + VENDOR_A_START_SECTOR * SECTOR
+    vbmeta_offset = VBMETA_A_START_SECTOR * SECTOR
+    copy_range(args.system_image, raw_candidate, 0, system_offset, SYSTEM_A_SIZE)
+    copy_range(args.vendor_image, raw_candidate, 0, vendor_offset, VENDOR_A_SIZE)
+    with raw_candidate.open("r+b") as destination, args.vbmeta_image.open("rb") as source:
+        destination.seek(vbmeta_offset)
+        payload = source.read()
+        destination.write(payload)
+        destination.write(b"\0" * (VBMETA_A_SIZE - len(payload)))
+        destination.flush()
+        os.fsync(destination.fileno())
+
+    allowed = [
+        (system_offset, system_offset + SYSTEM_A_SIZE),
+        (vendor_offset, vendor_offset + VENDOR_A_SIZE),
+        (vbmeta_offset, vbmeta_offset + VBMETA_A_SIZE),
+    ]
+    _, candidate_outside_sha = compare_outside_allowed(args.source_image, raw_candidate, allowed)
+    if digest_range(raw_candidate, system_offset, SYSTEM_A_SIZE) != sha256(args.system_image):
+        raise SystemExit("system_a readback differs from signed system image")
+    if digest_range(raw_candidate, vendor_offset, VENDOR_A_SIZE) != sha256(args.vendor_image):
+        raise SystemExit("vendor_a readback differs from signed vendor image")
+    if digest_range(raw_candidate, vbmeta_offset, args.vbmeta_image.stat().st_size) != sha256(args.vbmeta_image):
+        raise SystemExit("vbmeta_a readback differs from signed vbmeta image")
+
+    super_candidate = output / "super.img"
+    clone_super_range(raw_candidate, super_candidate)
+    source_lpdump = run([args.lpdump, "-j", "/home/majorxghost/BOOT28-work/BOOT28/reports/super-hwc3.img"],
+                        capture=True)
+    candidate_lpdump = run([args.lpdump, "-j", super_candidate], capture=True)
+    source_metadata = json.loads(source_lpdump.stdout)
+    candidate_metadata = json.loads(candidate_lpdump.stdout)
+    if source_metadata != candidate_metadata:
+        raise SystemExit("LP metadata differs from the preserved HWC3 candidate")
+
+    unpacked = output / "partitions"
+    unpacked.mkdir()
+    run([args.lpunpack, "-p", "system_a", "-p", "vendor_a", "-p", "product_a",
+         "-p", "system_ext_a", "-p", "system_dlkm_a", "-p", "vendor_dlkm_a",
+         super_candidate, unpacked])
+    extracted_hashes = {}
+    expected = {
+        "system_a": args.system_image,
+        "vendor_a": args.vendor_image,
+        "product_a": unchanged["product"],
+        "system_ext_a": unchanged["system_ext"],
+        "system_dlkm_a": unchanged["system_dlkm"],
+        "vendor_dlkm_a": unchanged["vendor_dlkm"],
+    }
+    for name, expected_path in expected.items():
+        path = unpacked / f"{name}.img"
+        if not path.is_file() or path.stat().st_size != expected_path.stat().st_size:
+            raise SystemExit(f"LP extraction size mismatch: {name}")
+        actual_hash = sha256(path)
+        if actual_hash != sha256(expected_path):
+            raise SystemExit(f"LP extraction content mismatch: {name}")
+        extracted_hashes[name] = actual_hash
+
+    vbmeta_partition = output / "partitions/vbmeta_a.img"
+    with raw_candidate.open("rb") as source, vbmeta_partition.open("xb") as target:
+        source.seek(vbmeta_offset)
+        target.write(source.read(VBMETA_A_SIZE))
+    for name, path in unchanged.items():
+        (output / "partitions" / f"{name}.img").symlink_to(path)
+    (output / "partitions" / "system.img").symlink_to(unpacked / "system_a.img")
+    (output / "partitions" / "vendor.img").symlink_to(unpacked / "vendor_a.img")
+    verify = run(["python3", args.avbtool, "verify_image", "--image", vbmeta_partition,
+                  "--key", args.avb_key], cwd=output, capture=True)
+
+    report = {
+        "format": "BOOT28-Ruby-Android17-HWC3-Minigbm-development-image",
+        "source_image": str(args.source_image),
+        "source_image_sha256": digest_range(args.source_image, 0, RAW_SIZE),
+        "candidate_image": str(raw_candidate),
+        "candidate_image_sha256": digest_range(raw_candidate, 0, RAW_SIZE),
+        "candidate_image_size_bytes": raw_candidate.stat().st_size,
+        "candidate_super_image": str(super_candidate),
+        "candidate_super_sha256": sha256(super_candidate),
+        "bytes_outside_changed_system_vendor_vbmeta_ranges_unchanged": True,
+        "candidate_outside_ranges_sha256": candidate_outside_sha,
+        "updated_partition_images": {
+            "system_a": {"sha256": sha256(args.system_image), "bytes": SYSTEM_A_SIZE},
+            "vendor_a": {"sha256": sha256(args.vendor_image), "bytes": VENDOR_A_SIZE},
+            "vbmeta_a": {"sha256": sha256(args.vbmeta_image), "bytes": VBMETA_A_SIZE},
+        },
+        "lp_metadata_matches_preserved_candidate": True,
+        "lpunpack_partition_sha256": extracted_hashes,
+        "avb_verify_image": "passed; new vbmeta signature, system/vendor hashtrees, and retained descriptors verified",
+        "avb_verify_log": verify.stdout + verify.stderr,
+        "physical_storage_written": False,
+        "limitations": [
+            "This is a local development-signed candidate and is not production trusted",
+            "It has not been booted on Android or PS4 hardware",
+            "No runtime linker, HWC3 registration, graphics acceleration, or desktop acceptance is claimed",
+        ],
+    }
+    (output / "candidate.json").write_text(json.dumps(report, indent=2) + "\n")
+    (output / "avb-verify.log").write_text(verify.stdout + verify.stderr)
+    print("Offline BOOT28 candidate assembled:", raw_candidate, flush=True)
+    print("Image SHA-256:", report["candidate_image_sha256"], flush=True)
+
+
+if __name__ == "__main__":
+    main()

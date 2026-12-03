@@ -52,6 +52,7 @@ The clean Android source was synced from `android17-release` with partial/bloble
 - ACK 6.18.21 BOOT28 kernel iteration 28 compiled. `bzImage` SHA-256 `ef6b74b24cd516eaaa04b80f08f1fe1c99d8ff1fbda67ba9a6e853d2282c07eb`.
 - The original kernel-only diagnostic probe on USB remains checksum-verified and untouched. A host QEMU smoke boot reached Android first-stage init and stopped because the VM did not expose the configured boot-partition UUID. That is not a PS4 boot result.
 - A full offline Ruby raw candidate exists at `/home/majorxghost/BOOT28-work/BOOT28/images/GB01-android-BOOT28-HWC3-GBVENDOR.raw` (19 GiB). The earlier `GB01-android-BOOT28-HWC3.raw` and `GB01-android-BOOT28.raw` are separate earlier candidates. Know which candidate a report refers to before changing or testing anything.
+- A separate assembled development-signed image now exists at `/home/majorxghost/BOOT28-work/android17-generated/boot28-development-image-candidate-001/BOOT28-development.raw`, SHA-256 `49791106f6ac4ae09cdf045515c1379d1ffb812b168e3cfa08af0d4089235e16`. Its offline AVB and partition checks passed; it has not been booted or accepted by the PS4 trust chain. See [candidate evidence](validation/development-image-candidate.md).
 - The vendor EROFS candidate fits its partition, keeps the original vendor filesystem UUID, and passed extraction/content checks. GPT, LP metadata, and bytes outside vendor A matched the source image in the reported comparison. The candidate was never written to a physical device.
 - `checkvintf --check-compat` exited 0 and reported compatible for extracted system/vendor/product/system_ext, 47 installed APEX packages and 8 APEX VINTF fragments against the ACK 6.18.21 kernel configuration.
 - Extracted platform, system_ext, product, vendor and ODM SELinux policy compiled with host `secilc`. The resulting policy SHA-256 is `cb2e54827f1af5e630dbc1fc2bd789023f1e11d24c3835912ef195bc68c13242`. Relevant precompiled policy hashes match; HWC3 service labels resolve. Hardware service registration is untested.
@@ -69,13 +70,9 @@ Its SHA-256 is `42e9edd6abce49c84e2dcd61f34c8ec15992b33f86822ed083293b8780a0d92f
 
 The AOSP runtime APEX linker is a different binary at a different boot phase. Replacing only the APEX linker would not fix this observed bootstrap failure. The bootstrap replacement belongs at `/system/bin/bootstrap/linker64` in the system image or a boot path that presents that same path.
 
-### AVB and signing blocker
+### AVB and signing status
 
-The modified vendor partition no longer matches the release-signed `vbmeta_a` vendor hashtree descriptor. The signed descriptor digest is `43a15dd0d4c2a7b99bc045628f4e51357359df7e63d83b2f9f4da8c3c55f2499`; the modified vendor hashtree digest is `316b6d9c915177a2d864980409e62da3aa6eca498857f11e313bcca7e9968408`. Therefore, the stock probe's vendor `avb=vbmeta` mount and modified vendor image are not a valid verified-boot pair.
-
-A separate development-only vendor AVB bypass test bundle exists at `/run/media/majorxghost/781E-BE0E/BOOT28-kernel-probe-vendor-avbtest`. It does not replace or modify the original probe. It has not been booted and does not solve production signing. System, product and system_ext AVB entries remain. Never characterize this as secure verified boot.
-
-System modifications for the bootstrap linker and runtime APEX also require an explicit compatible AVB trust path. Ruby's current runtime APEX is `updatable:false`. The AOSP and Ruby APEX signing keys differ. The local release `vbmeta_a` uses a release key. Do not rebuild or rewrite signed metadata speculatively. First understand the existing PS4 launch verification chain and legitimate development-key/trust mechanism using the documented boot flow. The system A partition extent within `super` starts at relative sector 2048 and is 1,133,674,496 bytes.
+An offline full-image development candidate now replaces system A, vendor A and vbmeta A, preserves the other image bytes and LP metadata, and passes offline AVB descriptor verification. The candidate digest, verification scope, development-key caveat and remaining runtime gates are documented in [Offline development image candidate](validation/development-image-candidate.md). This does not establish that the PS4 boot chain trusts the project-local key, nor does it demonstrate a boot. Keep the release image and prior candidates unchanged.
 
 ## Dependency scan status and build tool defect
 
@@ -130,12 +127,12 @@ The branch's latest release requirements also include integrated AOSP Recovery, 
 ## Suggested continuation sequence
 
 1. Check current process state, disk capacity, Git branch/revisions, and existing artifacts. Do not repeat source sync unless a specific missing project is demonstrated.
-2. Audit runtime APEX integration as a coherent unit. Check the vendor/runtime ABI and APEX trust keys, then include it in a candidate image only under the documented development signing path.
-3. Rebuild only the Jaguar bootstrap linker replacement into an image candidate, preserving the raw source candidates. Resolve the intended AVB/development trust path before claiming a bootable image.
-4. Audit required runtime APEX integration as a coherent unit. Check the vendor/runtime ABI and APEX trust keys. Do not swap files solely because names match.
+2. Test the assembled development candidate in a safe supported environment, beginning with non-destructive boot-chain/trust analysis and then runtime startup; do not write physical PS4 storage without authorization.
+3. Resolve whether the project-controlled development AVB key can be accepted by the real launch chain, and verify runtime APEX trust/activation before making any bootability claim.
+4. Audit the APEX activation and vendor/runtime ABI against this assembled candidate. Do not swap files solely because names match.
 5. Build only any still-missing required target closure using cached outputs and six jobs initially. Avoid cleaning the output directory.
-6. Assemble an independent candidate, verify checksums, filesystem metadata, partition extents, AVB descriptors and manifests, then test in order. Host static linker tests, VM test with correct storage boot inputs, and physical PS4 test are distinct gates.
-7. For a real PS4 test, use the user's UDP netconsole receiver with the log filename's `#` replaced by the kernel iteration, e.g. `BOOT28`. This is the user's connector procedure. A successful kernel probe does not establish Android userspace, desktop, graphics or gaming acceptance.
+6. Test in order: host static linker checks, a VM test with correct storage boot inputs if available, then authorized physical PS4 acceptance. These are distinct gates.
+7. For a real PS4 test, use the user's UDP netconsole receiver with the log filename's `#` replaced by the kernel iteration, e.g. `BOOT28`. A successful kernel probe does not establish Android userspace, desktop, graphics or gaming acceptance.
 8. Final hardware acceptance must verify Android boot completion, init/zygote/SystemServer, SurfaceFlinger, physical HDMI at 1080p, HWC3 and legacy KMS, RadeonSI GPU acceleration, RADV, keyboard/mouse, network, audio, Android native and translated games, and sustained frame pacing. No such hardware or gaming pass is presently claimed.
 
 ## Current limitations
