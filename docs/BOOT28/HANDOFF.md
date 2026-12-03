@@ -43,6 +43,32 @@ The clean Android source was synced from `android17-release` with partial/bloble
 
 ## Current engineering state
 
+### Latest continuation: init stages and verified vendor probe
+
+The current publication worktree is `/home/majorxghost/BOOT28-work/boot28-publish-current`.
+Its local branch is `minigbm-host-validation`; verified commits are pushed to
+`origin/experimental`. Later sections retain historical paths and build states.
+
+The Jaguar second-stage init compiled, but it cannot serve as ramdisk root
+init because it has dynamic dependencies. The init_boot candidates through
+005 and full development image 005 contain that wrong-stage replacement and
+must not be deployed. A static `init_first_stage` build is currently running
+in the isolated source checkout. See [init-stage evidence](validation/init-stage-selection.md).
+Build log: `android17-generated/init-first-stage-build.log` under BOOT28-work.
+Candidate 006 packaging is queued behind that process and requires a newly
+produced binary; existence of a queued task is not packaging success.
+
+The old QEMU probe bypassed vendor AVB. A separate probe now restores logical
+vendor mounts with `avb=vbmeta` in both concatenated fstab copies. Its source is
+`android17-generated/probe-logical-vendor-avb-001.cpio.gz`. Use it for the next
+static-init probe. Actual vendor AVB boot verification remains outstanding.
+
+The healthy NVMe approached capacity. Verified identical-image reflinks are
+reclaiming space while preserving candidates. The assembler also now reflinks
+the super range where supported; full-image checksum and fallback checks
+passed. See [storage evidence](validation/image-storage-reflinks.md). Do not
+use the failing or erased drives as spill storage.
+
 ### Confirmed completed work
 
 - Active project docs and initramfs comments identify the Android/PS4 target; legacy ChromeOS/OpenFyde materials were moved under archive docs.
