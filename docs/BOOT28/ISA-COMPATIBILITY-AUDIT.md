@@ -18,6 +18,8 @@ An existing AOSP Android 17 Jaguar-variant `liblzma.so` is available at the buil
 
 The binary audit found 193 unsupported-extension instructions in this replacement: 53 AVX2, 56 SHA-NI, and 84 VAES. Source tracing establishes that 149 are in guarded SHA-NI, AVX2, or VAES paths. The remaining 44 VAES instructions are in `AesCbc_Encode_HW`, `AesCbc_Decode_HW`, and `AesCtr_Code_HW`; `external/lzma/C/Aes.c` selects these functions with `CPU_IsSupported_AES()` and only replaces two functions after `CPU_IsSupported_VAES_AVX2()`. Those 44 instructions are therefore incorrectly guarded. Patch `0008-lzma-keep-vaes-out-of-aes-dispatch.patch` pins the AES-only source functions to `target("aes,no-vaes")`. Its Jaguar-target `AesOpt.o` rebuild has the expected `-vaes` LLVM target feature; final shared-library relink and disassembly are still pending. Do not install the prior `liblzma.so` output into a candidate image.
 
+The existing kernel-emulator v3 host suites were compiled and run on a host exposing AVX2 and BMI2. They passed 114,688 base AVX2/BMI2 comparisons, 131,072 additional AVX2 comparisons, 253,952 new AVX2 comparisons, and 3,074 modeled dispatch/register/memory checks. The dispatch suite exercises the emulator headers with mocked register and user-memory operations; it does not validate Linux's real instruction decoder, FPU context handling, trap delivery, or PS4 hardware. v3 documentation still lists FMA3 and EVEX/AVX-512 as unsupported, plus uncommon AVX2 encodings and precise page-fault semantics as limitations.
+
 ## Running the utility
 
 Install the pinned Python decoder dependency:

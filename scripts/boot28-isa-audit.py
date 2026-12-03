@@ -32,7 +32,7 @@ except ImportError as exc:  # pragma: no cover - exercised by command-line use
     ) from exc
 
 
-SCHEMA = 8
+SCHEMA = 9
 ELF_MAGIC = b"\x7fELF"
 SHT_PROGBITS = 1
 SHT_SYMTAB = 2
@@ -846,9 +846,19 @@ def build_dependency_report(binaries: dict[str, dict], rc_seeds: list[dict]) -> 
                 continue
             visited.add(current)
             record = binaries.get(current, {})
+            interpreter = record.get("interpreter")
+            if interpreter:
+                interpreter_name = PurePosixPath(interpreter).name
+                matches = sorted(set(basename_map.get(interpreter_name, [])))
+                edges.append({
+                    "from": current, "kind": "elf_interpreter", "needed": interpreter,
+                    "matches": matches, "resolved": bool(matches),
+                })
+                queue.extend(matches)
             for needed in record.get("needed", []):
                 matches = sorted(set(basename_map.get(needed, [])))
-                edges.append({"from": current, "needed": needed, "matches": matches, "resolved": bool(matches)})
+                edges.append({"from": current, "kind": "dt_needed", "needed": needed,
+                              "matches": matches, "resolved": bool(matches)})
                 queue.extend(matches)
         closures[seed_path] = {
             **meta,
