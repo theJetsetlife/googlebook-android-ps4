@@ -25,6 +25,24 @@ establish a Zygote ISA failure. Collect allocator logcat and inspect available
 DRM devices before attributing the exit to linkage, allocation or CPU support.
 This QEMU invocation has no passed-through PS4 GPU.
 
+The saved kernel source configuration disables `CONFIG_DRM_BOCHS`,
+`CONFIG_DRM_QXL`, `CONFIG_DRM_VIRTIO_GPU`, `CONFIG_DRM_VKMS` and
+`CONFIG_DRM_SIMPLEDRM`. The default QEMU VGA therefore has no matching DRM
+driver in this kernel. Adding a Virtio GPU device alone would not fix that.
+In Minigbm's `cros_gralloc/aidl/Main.cpp`, failure of `Allocator::init()`
+returns `EXIT_FAILURE`; initialization obtains the singleton driver, whose
+constructor tries render nodes followed by card nodes. Lack of a supported
+DRM driver is therefore a concrete environmental explanation consistent with
+the status-1 exits. It is not yet a direct observation of the allocator's
+error message, and does not rule out additional integration issues.
+
+Continue the PS4 AMDGPU/Mesa integration independently of this limitation.
+A virtual graphics validation configuration must explicitly provide a matching
+kernel DRM driver and allocator backend, and remain a separate test artifact.
+Do not change the accepted PS4 allocator to suppress these exits or treat
+virtual rendering as physical Radeon validation. Collect guest logcat before
+choosing the next graphics correction.
+
 The emulator records total 1,048,576 at 40.793s in `aconfigd-mainli`, kind 14
 (`K_SHA256RNDS2` in the kernel source enum). This is a cumulative global
 counter sampled at one process's trap, not a per-process count or rate.
