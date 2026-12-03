@@ -167,6 +167,7 @@
   <project path="external/zopfli" name="platform/external/zopfli" revision="eef2dd4266802ab1b7f26cb72cb1fc9b8ed3f55b" />
   <project path="frameworks/libs/native_bridge_support" name="platform/frameworks/libs/native_bridge_support" revision="3d6ed1bcc2f0be54f92cf40458253647e8891176" />
   <project path="prebuilts/jdk/jdk8" name="platform/prebuilts/jdk/jdk8" revision="6cd518be7a7147ed5b1053edfbf66379bf5a45f9" />
+  <project path="system/gsid" name="platform/system/gsid" revision="35a92d40f529b605fad8ff622691e76901044cc8" />
   <project path="system/incremental_delivery" name="platform/system/incremental_delivery" revision="6b853f9e5703a8c90648f82850a3a01d9763e619" />
   <project path="system/libartpalette" name="platform/system/libartpalette" revision="9d680186fa4f024111b271feedb5cd7156768902" />
   <project path="system/memory/libdmabufheap" name="platform/system/memory/libdmabufheap" revision="09fe72b6ce0feead1b97c2859979b125f815d9b0" />

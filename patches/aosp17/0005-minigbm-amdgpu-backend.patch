@@ -1,9 +1,0 @@
-diff --git a/Android.bp b/Android.bp
---- a/Android.bp
-+++ b/Android.bp
-@@ -73,4 +73,4 @@ filegroup {
--generic_cflags = ["-DHAS_DMABUF_SYSTEM_HEAP"]
-+generic_cflags = ["-DDRV_AMDGPU", "-DHAS_DMABUF_SYSTEM_HEAP"]
- intel_cflags = [
-     "-DDRV_I915",
-     "-DDRV_XE",
