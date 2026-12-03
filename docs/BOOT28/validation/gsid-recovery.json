@@ -1,0 +1,11 @@
+{
+  "project": "platform/system/gsid",
+  "source": "https://github.com/LineageOS/android_system_gsid",
+  "upstream_commit": "35a92d40f529b605fad8ff622691e76901044cc8",
+  "upstream_tag": "android-17.0.0_r1",
+  "expected_tree": "734d5d458d06f15960fd493f61705d483c79b757",
+  "reconstructed_tree": "734d5d458d06f15960fd493f61705d483c79b757",
+  "file_count": 34,
+  "destination": "/home/majorxghost/BOOT28-work/aosp-graph-isolated/source/system/gsid",
+  "note": "Recovered exact AOSP Git objects through the LineageOS public mirror because command-line DNS for android.googlesource.com was unavailable. Staged files were verified with git write-tree before copying into the isolated source."
+}
