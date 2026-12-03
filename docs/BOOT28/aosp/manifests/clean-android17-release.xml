@@ -43,6 +43,7 @@
   <project path="external/libxml2" name="platform/external/libxml2" revision="e57cff8da55134774646a521a797bb03d46babd8" />
   <project path="external/mesa3d" name="platform/external/mesa3d" revision="875160ed32cc5bc32777fa04870a0a57ed38c987" />
   <project path="external/minigbm" name="platform/external/minigbm" revision="ce79bbee67b3e2ea7abb110e1415e9ceceaa6471" />
+  <project path="external/scrypt" name="platform/external/scrypt" revision="958140511cebc42a79e9eec852a4f7dfa2bd2755" />
   <project path="external/apache-xml" name="platform/external/apache-xml" revision="81c0feea7cb0987ae36811db43392c703576fb8f" />
   <project path="external/okhttp" name="platform/external/okhttp" revision="7fec69d8a7874ed20e11a9211d04b9fca71dcd72" />
   <project path="external/nanopb-c" name="platform/external/nanopb-c" revision="11c0a81eb894486d883f0543b23d0cdab9f9d5ec" />
