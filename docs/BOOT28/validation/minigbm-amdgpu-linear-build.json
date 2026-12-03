@@ -1,0 +1,25 @@
+{
+  "date": "2026-12-02",
+  "build": "Android 17 aosp_cf_x86_64_pc-cp2a-userdebug, TARGET_ARCH_VARIANT=jaguar",
+  "workspace": "/home/majorxghost/BOOT28-work/aosp-graph-isolated/source",
+  "patch": "patches/aosp17/0005-minigbm-amdgpu-linear-backend.patch",
+  "targets": [
+    "android.hardware.graphics.allocator-service.minigbm",
+    "android.hardware.graphics.mapper@4.0-impl.minigbm",
+    "gralloc.minigbm"
+  ],
+  "ninja_result": "42/42 actions completed",
+  "compile_arch": "-march=btver2",
+  "unstripped_symbol": "backend_amdgpu_linear",
+  "sha256": {
+    "vendor/lib64/libminigbm_gralloc.so": "a1de6e21186c2921b9b3f02b5c27edbbe8c122a3c8f1aceb51ee2b29e1747e35",
+    "vendor/bin/hw/android.hardware.graphics.allocator-service.minigbm": "453b25a775072ef8c93cbbededcd2063a6a55d144015aa2d24836fbf6588061f",
+    "vendor/lib64/hw/gralloc.minigbm.so": "ee3cf016f8b877801d6e5eab7b3d544509a577532e1279fd1c13c8e32b376354"
+  },
+  "kernel_evidence": "ACK 6.18.21 amdgpu_drv.c registers amdgpu_mode_dumb_create for both DRM driver variants",
+  "limitations": [
+    "No /dev/dri device is exposed in this build environment, so buffer allocation and DMA-BUF export were not executed",
+    "Mesa import, EGL rendering, HWC3 presentation, and 1080p60 PS4 behavior are unverified",
+    "The binaries have not been integrated into a signed boot image"
+  ]
+}
