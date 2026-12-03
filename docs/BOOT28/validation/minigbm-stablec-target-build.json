@@ -47,8 +47,8 @@
   "normal_soong_bootstrap": {
     "status": "blocked",
     "resolved_prior_error": "Fuzzer doesn't exist: aoad_fuzzer; fixed by retrieving system/usb",
-    "current_error": "Fuzzer doesn't exist: nfc_service_fuzzer",
-    "source_search": "No nfc_service_fuzzer module found in synced packages/modules/Nfc or hardware/interfaces/nfc",
+    "without_allow_missing": "Fuzzer doesn't exist: nfc_service_fuzzer; no matching module exists in synced packages/modules/Nfc or hardware/interfaces/nfc",
+    "with_allow_missing": "API-surface mismatches: Wi-Fi and Telephony API consumers depend on private-API java_aconfig_library variants",
     "complete_product_image_assembled": false
   },
   "runtime_verified_on_ps4": false

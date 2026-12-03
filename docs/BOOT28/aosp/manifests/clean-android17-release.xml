@@ -83,6 +83,7 @@
   <project path="packages/modules/NetworkStack" name="platform/packages/modules/NetworkStack" revision="928a826ae4887ce0e5d3c7209870e238cacbf548" />
   <project path="packages/modules/Nfc" name="platform/packages/modules/Nfc" revision="940212c440f57032a19cf0f90c7faa8eca48d546" />
   <project path="packages/modules/StatsD" name="platform/packages/modules/StatsD" revision="8129a553528b0ef83e87e00c9f2604ed8afb2949" />
+  <project path="packages/modules/Telephony" name="platform/packages/modules/Telephony" revision="d83f23a96fbe6d68942d8d7245dbd3db91e9c711" />
   <project path="packages/modules/NeuralNetworks" name="platform/packages/modules/NeuralNetworks" revision="a44a9032ab9a8438c0e13aca765d6ee4edebba2c" />
   <project path="packages/modules/Virtualization" name="platform/packages/modules/Virtualization" revision="22f1c9ee92b146e10c8f5e71338618f77ab1631e" />
   <project path="packages/modules/adb" name="platform/packages/modules/adb" revision="9084198a2d4b0f6a0f174260fb42da33485b684d" />
