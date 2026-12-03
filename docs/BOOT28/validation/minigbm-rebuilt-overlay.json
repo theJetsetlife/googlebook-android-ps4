@@ -1,0 +1,47 @@
+{
+  "overlay": "/home/majorxghost/BOOT28-work/android17-generated/candidate-vendor-overlay-minigbm-rebuilt",
+  "source_overlay_preserved": true,
+  "linear_snapshot_preserved": true,
+  "mesa_gbm_candidate_preserved": true,
+  "tar": {
+    "path": "/home/majorxghost/BOOT28-work/BOOT28/reports/vendor-minigbm-rebuilt.tar",
+    "size_bytes": 767242240,
+    "sha256": "869b32802ffc75fd0f6d622493f08a8f177da5a4de7401f9adf0c404805e6255",
+    "signed_or_avb_verified": false
+  },
+  "rebuilt_artifacts": {
+    "vendor/lib64/libminigbm_gralloc.so": "bd7718c4a5e427b81f69bd5318b32677e20d9cb40082db0d880ef7e6edfe664a",
+    "vendor/lib64/libminigbm_gralloc4_utils.so": "8ce23306e64e43dea38801cd4fd4951496e009697cb4470daa823ce30dd03b63",
+    "vendor/lib64/hw/mapper.minigbm.so": "b255adfaa753d265b95419f2fa12085977db0802107c75cf0c0617a1d94595d6",
+    "vendor/lib64/hw/gralloc.minigbm.so": "ee3cf016f8b877801d6e5eab7b3d544509a577532e1279fd1c13c8e32b376354",
+    "vendor/bin/hw/android.hardware.graphics.allocator-service.minigbm": "453b25a775072ef8c93cbbededcd2063a6a55d144015aa2d24836fbf6588061f"
+  },
+  "allocator_vintf_and_init_retained_from_base": {
+    "vendor/etc/init/allocator.rc": "6399fd2e6ab2b4297a64eac9d3593d9c4dd9c0cfd12094ac75f3858f1ff7ad4e",
+    "vendor/etc/vintf/manifest/allocator.xml": "7f2924173b7b9a4ec765986032fda70c67dba08bc1b1241505be2aaa3f20454a",
+    "vendor/etc/vintf/manifest/mapper.minigbm.xml": "89ea599e25d05f4316d88982b4ea9aa817add552da1817895d5e104e3a33d4c6"
+  },
+  "dependency_closure": {
+    "method": "ELF DT_NEEDED inventory by SONAME across overlay, vendor base, Ruby system partitions, and active APEX files",
+    "checked_objects": 6,
+    "unresolved_dt_needed": [],
+    "runtime_load_verified": false
+  },
+  "mesa_gbm": {
+    "path": "vendor/lib64/libgbm_mesa.so",
+    "sha256": "c15d047e9ac75aba7eecab9a671731b29994097210714de265e3d821a25c7235",
+    "soname": "libgbm_mesa.so",
+    "required_gbm_exports_present": true,
+    "vendor_and_sphal_namespace_path_supported": true,
+    "runtime_dlopen_verified": false
+  },
+  "allocator_safety_default": "debug.minigbm.amdgpu.linear_only=true",
+  "allocator_exec_selinux_type": "hal_graphics_allocator_default_exec",
+  "tar_pax_selinux_label_verified": true,
+  "full_extract_xattr_verification": "unavailable: security.selinux xattrs cannot be restored by current workspace user",
+  "runtime_verified_on_android": false,
+  "runtime_verified_on_ps4": false,
+  "ps4_tiled_allocation_verified": false,
+  "physical_storage_written": false,
+  "staging_script": "scripts/stage-minigbm-vendor-candidate.py"
+}
