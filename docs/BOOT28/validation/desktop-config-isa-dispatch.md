@@ -40,9 +40,11 @@ not prove eligibility or successful emulation. The QEMU harness now uses
 decimal family 22 and model 0. It also disables BMI1, BMI2 and FMA, which the
 previous `max` profile incorrectly left exposed for this compatibility test.
 
-A fresh candidate 010 overlay test is running at
+A fresh candidate 010 overlay test was run at
 `/tmp/boot28-qemu-probe-candidate-010-family22` with the existing image,
-kernel and probe initramfs. No repack was required. Until the new boot evidence
-is reviewed, the known crash cannot be attributed to missing VPERMPD semantics.
+kernel and probe initramfs. No repack was required. QEMU exited with status 0
+before emitting any serial output; this is not a successful boot. The revised
+CPU profile needs early reset/firmware diagnosis before it supplies runtime
+evidence. The known crash cannot yet be attributed to missing VPERMPD semantics.
 The synthetic CPU profile remains a test approximation, not physical PS4
 CPUID or XSTATE validation.
