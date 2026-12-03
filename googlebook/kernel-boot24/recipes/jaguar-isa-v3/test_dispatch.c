@@ -54,6 +54,21 @@ int main(void){struct pt_regs regs={0};u8 want[32];u8 old[32];int i,j;unsigned t
  RUN(0,0xc4,0x62,0xb5,0x8e,0x06);for(i=0;i<32;i++)assert(mem[i]==(((i/8+t)&1)?(u8)(i+t):0x42));tests++;
  RUN(1,0xc4,0x63,0x7d,0x39,0x0e,1);assert(!memcmp(mem,xs.v[9]+16,16));tests++;
  }
+ /* Candidate 010 desktop_init_dev_config SIGILL at ELF VA 0x27902:
+  * VPERMPD ymm0,ymm0,0xc4. Exercise the exact encoding and aliasing,
+  * preserve flags and other vector registers, and advance by six bytes. */
+ for(int t=0;t<512;t++){
+  struct xregs_state before;
+  for(i=0;i<16;i++)for(j=0;j<32;j++)xs.v[i][j]=(i*71+j*13+t*17)&255;
+  before=xs;
+  __m256d source=_mm256_loadu_pd((const double*)before.v[0]);
+  _mm256_storeu_pd((double*)want,_mm256_permute4x64_pd(source,0xc4));
+  regs.ip=0x27902;regs.flags=0xad7;
+  RUN(1,0xc4,0xe3,0xfd,0x01,0xc0,0xc4);
+  assert(!memcmp(want,xs.v[0],32));
+  assert(!memcmp(before.v[1],xs.v[1],15*32));
+  assert(regs.ip==0x27908&&regs.flags==0xad7);tests++;
+ }
  /* Fault: gather first lane valid, second invalid, subsequent lanes unaccessed. */
  memset(&xs,0,sizeof(xs));regs.g[6]=(uintptr_t)mem;limit=32;for(i=0;i<4;i++){jag_put(xs.v[8]+8*i,8,i==1?100:0);jag_put(xs.v[10]+4*i,4,0x80000000);}
  unsigned long ip=regs.ip;RUN(0,0xc4,0x22,0x2d,0x91,0x0c,0x86);assert(faults==1&&fault_at==(uintptr_t)mem+400&&regs.ip==ip);assert(jag_get(xs.v[9],4)==jag_get(mem,4));assert(jag_get(xs.v[10],4)==0&&jag_get(xs.v[10]+4,4)==0xffffffff);tests++;
