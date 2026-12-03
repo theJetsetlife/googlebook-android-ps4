@@ -1,0 +1,1546 @@
+{
+  "2193266299bce552147c9a6f354cc4e7956e0acf8b47f2440266caf21b0ca2f9:0x150c4:AVX2": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/LzFind.c selects LzFind_SaturSub_256 only after CPU_IsSupported_AVX2(); the CPU predicate is implemented from runtime CPUID in C/CpuArch.c."
+  },
+  "2193266299bce552147c9a6f354cc4e7956e0acf8b47f2440266caf21b0ca2f9:0x150d0:AVX2": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/LzFind.c selects LzFind_SaturSub_256 only after CPU_IsSupported_AVX2(); the CPU predicate is implemented from runtime CPUID in C/CpuArch.c."
+  },
+  "2193266299bce552147c9a6f354cc4e7956e0acf8b47f2440266caf21b0ca2f9:0x150d5:AVX2": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/LzFind.c selects LzFind_SaturSub_256 only after CPU_IsSupported_AVX2(); the CPU predicate is implemented from runtime CPUID in C/CpuArch.c."
+  },
+  "2193266299bce552147c9a6f354cc4e7956e0acf8b47f2440266caf21b0ca2f9:0x150dd:AVX2": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/LzFind.c selects LzFind_SaturSub_256 only after CPU_IsSupported_AVX2(); the CPU predicate is implemented from runtime CPUID in C/CpuArch.c."
+  },
+  "2193266299bce552147c9a6f354cc4e7956e0acf8b47f2440266caf21b0ca2f9:0x150e3:AVX2": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/LzFind.c selects LzFind_SaturSub_256 only after CPU_IsSupported_AVX2(); the CPU predicate is implemented from runtime CPUID in C/CpuArch.c."
+  },
+  "2193266299bce552147c9a6f354cc4e7956e0acf8b47f2440266caf21b0ca2f9:0x150ec:AVX2": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/LzFind.c selects LzFind_SaturSub_256 only after CPU_IsSupported_AVX2(); the CPU predicate is implemented from runtime CPUID in C/CpuArch.c."
+  },
+  "2193266299bce552147c9a6f354cc4e7956e0acf8b47f2440266caf21b0ca2f9:0x150f2:AVX2": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/LzFind.c selects LzFind_SaturSub_256 only after CPU_IsSupported_AVX2(); the CPU predicate is implemented from runtime CPUID in C/CpuArch.c."
+  },
+  "2193266299bce552147c9a6f354cc4e7956e0acf8b47f2440266caf21b0ca2f9:0x150fb:AVX2": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/LzFind.c selects LzFind_SaturSub_256 only after CPU_IsSupported_AVX2(); the CPU predicate is implemented from runtime CPUID in C/CpuArch.c."
+  },
+  "2193266299bce552147c9a6f354cc4e7956e0acf8b47f2440266caf21b0ca2f9:0x15101:AVX2": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/LzFind.c selects LzFind_SaturSub_256 only after CPU_IsSupported_AVX2(); the CPU predicate is implemented from runtime CPUID in C/CpuArch.c."
+  },
+  "2193266299bce552147c9a6f354cc4e7956e0acf8b47f2440266caf21b0ca2f9:0x22afe:SHA_NI": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Sha256.c selects Sha256_UpdateBlocks_HW only after CPU_IsSupported_SHA() and SSSE3 checks (lines 448-456)."
+  },
+  "2193266299bce552147c9a6f354cc4e7956e0acf8b47f2440266caf21b0ca2f9:0x22b02:SHA_NI": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Sha256.c selects Sha256_UpdateBlocks_HW only after CPU_IsSupported_SHA() and SSSE3 checks (lines 448-456)."
+  },
+  "2193266299bce552147c9a6f354cc4e7956e0acf8b47f2440266caf21b0ca2f9:0x22b07:SHA_NI": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Sha256.c selects Sha256_UpdateBlocks_HW only after CPU_IsSupported_SHA() and SSSE3 checks (lines 448-456)."
+  },
+  "2193266299bce552147c9a6f354cc4e7956e0acf8b47f2440266caf21b0ca2f9:0x22b11:SHA_NI": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Sha256.c selects Sha256_UpdateBlocks_HW only after CPU_IsSupported_SHA() and SSSE3 checks (lines 448-456)."
+  },
+  "2193266299bce552147c9a6f354cc4e7956e0acf8b47f2440266caf21b0ca2f9:0x22b19:SHA_NI": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Sha256.c selects Sha256_UpdateBlocks_HW only after CPU_IsSupported_SHA() and SSSE3 checks (lines 448-456)."
+  },
+  "2193266299bce552147c9a6f354cc4e7956e0acf8b47f2440266caf21b0ca2f9:0x22b27:SHA_NI": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Sha256.c selects Sha256_UpdateBlocks_HW only after CPU_IsSupported_SHA() and SSSE3 checks (lines 448-456)."
+  },
+  "2193266299bce552147c9a6f354cc4e7956e0acf8b47f2440266caf21b0ca2f9:0x22b31:SHA_NI": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Sha256.c selects Sha256_UpdateBlocks_HW only after CPU_IsSupported_SHA() and SSSE3 checks (lines 448-456)."
+  },
+  "2193266299bce552147c9a6f354cc4e7956e0acf8b47f2440266caf21b0ca2f9:0x22b46:SHA_NI": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Sha256.c selects Sha256_UpdateBlocks_HW only after CPU_IsSupported_SHA() and SSSE3 checks (lines 448-456)."
+  },
+  "2193266299bce552147c9a6f354cc4e7956e0acf8b47f2440266caf21b0ca2f9:0x22b4a:SHA_NI": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Sha256.c selects Sha256_UpdateBlocks_HW only after CPU_IsSupported_SHA() and SSSE3 checks (lines 448-456)."
+  },
+  "2193266299bce552147c9a6f354cc4e7956e0acf8b47f2440266caf21b0ca2f9:0x22b53:SHA_NI": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Sha256.c selects Sha256_UpdateBlocks_HW only after CPU_IsSupported_SHA() and SSSE3 checks (lines 448-456)."
+  },
+  "2193266299bce552147c9a6f354cc4e7956e0acf8b47f2440266caf21b0ca2f9:0x22b5d:SHA_NI": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Sha256.c selects Sha256_UpdateBlocks_HW only after CPU_IsSupported_SHA() and SSSE3 checks (lines 448-456)."
+  },
+  "2193266299bce552147c9a6f354cc4e7956e0acf8b47f2440266caf21b0ca2f9:0x22b66:SHA_NI": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Sha256.c selects Sha256_UpdateBlocks_HW only after CPU_IsSupported_SHA() and SSSE3 checks (lines 448-456)."
+  },
+  "2193266299bce552147c9a6f354cc4e7956e0acf8b47f2440266caf21b0ca2f9:0x22b7b:SHA_NI": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Sha256.c selects Sha256_UpdateBlocks_HW only after CPU_IsSupported_SHA() and SSSE3 checks (lines 448-456)."
+  },
+  "2193266299bce552147c9a6f354cc4e7956e0acf8b47f2440266caf21b0ca2f9:0x22b83:SHA_NI": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Sha256.c selects Sha256_UpdateBlocks_HW only after CPU_IsSupported_SHA() and SSSE3 checks (lines 448-456)."
+  },
+  "2193266299bce552147c9a6f354cc4e7956e0acf8b47f2440266caf21b0ca2f9:0x22b8d:SHA_NI": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Sha256.c selects Sha256_UpdateBlocks_HW only after CPU_IsSupported_SHA() and SSSE3 checks (lines 448-456)."
+  },
+  "2193266299bce552147c9a6f354cc4e7956e0acf8b47f2440266caf21b0ca2f9:0x22b95:SHA_NI": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Sha256.c selects Sha256_UpdateBlocks_HW only after CPU_IsSupported_SHA() and SSSE3 checks (lines 448-456)."
+  },
+  "2193266299bce552147c9a6f354cc4e7956e0acf8b47f2440266caf21b0ca2f9:0x22bab:SHA_NI": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Sha256.c selects Sha256_UpdateBlocks_HW only after CPU_IsSupported_SHA() and SSSE3 checks (lines 448-456)."
+  },
+  "2193266299bce552147c9a6f354cc4e7956e0acf8b47f2440266caf21b0ca2f9:0x22bb3:SHA_NI": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Sha256.c selects Sha256_UpdateBlocks_HW only after CPU_IsSupported_SHA() and SSSE3 checks (lines 448-456)."
+  },
+  "2193266299bce552147c9a6f354cc4e7956e0acf8b47f2440266caf21b0ca2f9:0x22bbd:SHA_NI": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Sha256.c selects Sha256_UpdateBlocks_HW only after CPU_IsSupported_SHA() and SSSE3 checks (lines 448-456)."
+  },
+  "2193266299bce552147c9a6f354cc4e7956e0acf8b47f2440266caf21b0ca2f9:0x22bc6:SHA_NI": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Sha256.c selects Sha256_UpdateBlocks_HW only after CPU_IsSupported_SHA() and SSSE3 checks (lines 448-456)."
+  },
+  "2193266299bce552147c9a6f354cc4e7956e0acf8b47f2440266caf21b0ca2f9:0x22bdc:SHA_NI": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Sha256.c selects Sha256_UpdateBlocks_HW only after CPU_IsSupported_SHA() and SSSE3 checks (lines 448-456)."
+  },
+  "2193266299bce552147c9a6f354cc4e7956e0acf8b47f2440266caf21b0ca2f9:0x22be4:SHA_NI": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Sha256.c selects Sha256_UpdateBlocks_HW only after CPU_IsSupported_SHA() and SSSE3 checks (lines 448-456)."
+  },
+  "2193266299bce552147c9a6f354cc4e7956e0acf8b47f2440266caf21b0ca2f9:0x22bee:SHA_NI": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Sha256.c selects Sha256_UpdateBlocks_HW only after CPU_IsSupported_SHA() and SSSE3 checks (lines 448-456)."
+  },
+  "2193266299bce552147c9a6f354cc4e7956e0acf8b47f2440266caf21b0ca2f9:0x22bf7:SHA_NI": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Sha256.c selects Sha256_UpdateBlocks_HW only after CPU_IsSupported_SHA() and SSSE3 checks (lines 448-456)."
+  },
+  "2193266299bce552147c9a6f354cc4e7956e0acf8b47f2440266caf21b0ca2f9:0x22c0d:SHA_NI": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Sha256.c selects Sha256_UpdateBlocks_HW only after CPU_IsSupported_SHA() and SSSE3 checks (lines 448-456)."
+  },
+  "2193266299bce552147c9a6f354cc4e7956e0acf8b47f2440266caf21b0ca2f9:0x22c15:SHA_NI": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Sha256.c selects Sha256_UpdateBlocks_HW only after CPU_IsSupported_SHA() and SSSE3 checks (lines 448-456)."
+  },
+  "2193266299bce552147c9a6f354cc4e7956e0acf8b47f2440266caf21b0ca2f9:0x22c1f:SHA_NI": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Sha256.c selects Sha256_UpdateBlocks_HW only after CPU_IsSupported_SHA() and SSSE3 checks (lines 448-456)."
+  },
+  "2193266299bce552147c9a6f354cc4e7956e0acf8b47f2440266caf21b0ca2f9:0x22c28:SHA_NI": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Sha256.c selects Sha256_UpdateBlocks_HW only after CPU_IsSupported_SHA() and SSSE3 checks (lines 448-456)."
+  },
+  "2193266299bce552147c9a6f354cc4e7956e0acf8b47f2440266caf21b0ca2f9:0x22c3d:SHA_NI": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Sha256.c selects Sha256_UpdateBlocks_HW only after CPU_IsSupported_SHA() and SSSE3 checks (lines 448-456)."
+  },
+  "2193266299bce552147c9a6f354cc4e7956e0acf8b47f2440266caf21b0ca2f9:0x22c45:SHA_NI": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Sha256.c selects Sha256_UpdateBlocks_HW only after CPU_IsSupported_SHA() and SSSE3 checks (lines 448-456)."
+  },
+  "2193266299bce552147c9a6f354cc4e7956e0acf8b47f2440266caf21b0ca2f9:0x22c4f:SHA_NI": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Sha256.c selects Sha256_UpdateBlocks_HW only after CPU_IsSupported_SHA() and SSSE3 checks (lines 448-456)."
+  },
+  "2193266299bce552147c9a6f354cc4e7956e0acf8b47f2440266caf21b0ca2f9:0x22c57:SHA_NI": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Sha256.c selects Sha256_UpdateBlocks_HW only after CPU_IsSupported_SHA() and SSSE3 checks (lines 448-456)."
+  },
+  "2193266299bce552147c9a6f354cc4e7956e0acf8b47f2440266caf21b0ca2f9:0x22c6d:SHA_NI": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Sha256.c selects Sha256_UpdateBlocks_HW only after CPU_IsSupported_SHA() and SSSE3 checks (lines 448-456)."
+  },
+  "2193266299bce552147c9a6f354cc4e7956e0acf8b47f2440266caf21b0ca2f9:0x22c75:SHA_NI": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Sha256.c selects Sha256_UpdateBlocks_HW only after CPU_IsSupported_SHA() and SSSE3 checks (lines 448-456)."
+  },
+  "2193266299bce552147c9a6f354cc4e7956e0acf8b47f2440266caf21b0ca2f9:0x22c7f:SHA_NI": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Sha256.c selects Sha256_UpdateBlocks_HW only after CPU_IsSupported_SHA() and SSSE3 checks (lines 448-456)."
+  },
+  "2193266299bce552147c9a6f354cc4e7956e0acf8b47f2440266caf21b0ca2f9:0x22c88:SHA_NI": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Sha256.c selects Sha256_UpdateBlocks_HW only after CPU_IsSupported_SHA() and SSSE3 checks (lines 448-456)."
+  },
+  "2193266299bce552147c9a6f354cc4e7956e0acf8b47f2440266caf21b0ca2f9:0x22c9e:SHA_NI": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Sha256.c selects Sha256_UpdateBlocks_HW only after CPU_IsSupported_SHA() and SSSE3 checks (lines 448-456)."
+  },
+  "2193266299bce552147c9a6f354cc4e7956e0acf8b47f2440266caf21b0ca2f9:0x22ca6:SHA_NI": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Sha256.c selects Sha256_UpdateBlocks_HW only after CPU_IsSupported_SHA() and SSSE3 checks (lines 448-456)."
+  },
+  "2193266299bce552147c9a6f354cc4e7956e0acf8b47f2440266caf21b0ca2f9:0x22cb0:SHA_NI": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Sha256.c selects Sha256_UpdateBlocks_HW only after CPU_IsSupported_SHA() and SSSE3 checks (lines 448-456)."
+  },
+  "2193266299bce552147c9a6f354cc4e7956e0acf8b47f2440266caf21b0ca2f9:0x22cb9:SHA_NI": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Sha256.c selects Sha256_UpdateBlocks_HW only after CPU_IsSupported_SHA() and SSSE3 checks (lines 448-456)."
+  },
+  "2193266299bce552147c9a6f354cc4e7956e0acf8b47f2440266caf21b0ca2f9:0x22ccf:SHA_NI": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Sha256.c selects Sha256_UpdateBlocks_HW only after CPU_IsSupported_SHA() and SSSE3 checks (lines 448-456)."
+  },
+  "2193266299bce552147c9a6f354cc4e7956e0acf8b47f2440266caf21b0ca2f9:0x22cdd:SHA_NI": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Sha256.c selects Sha256_UpdateBlocks_HW only after CPU_IsSupported_SHA() and SSSE3 checks (lines 448-456)."
+  },
+  "2193266299bce552147c9a6f354cc4e7956e0acf8b47f2440266caf21b0ca2f9:0x22ce2:SHA_NI": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Sha256.c selects Sha256_UpdateBlocks_HW only after CPU_IsSupported_SHA() and SSSE3 checks (lines 448-456)."
+  },
+  "2193266299bce552147c9a6f354cc4e7956e0acf8b47f2440266caf21b0ca2f9:0x22cea:SHA_NI": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Sha256.c selects Sha256_UpdateBlocks_HW only after CPU_IsSupported_SHA() and SSSE3 checks (lines 448-456)."
+  },
+  "2193266299bce552147c9a6f354cc4e7956e0acf8b47f2440266caf21b0ca2f9:0x22cfb:SHA_NI": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Sha256.c selects Sha256_UpdateBlocks_HW only after CPU_IsSupported_SHA() and SSSE3 checks (lines 448-456)."
+  },
+  "2193266299bce552147c9a6f354cc4e7956e0acf8b47f2440266caf21b0ca2f9:0x22cff:SHA_NI": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Sha256.c selects Sha256_UpdateBlocks_HW only after CPU_IsSupported_SHA() and SSSE3 checks (lines 448-456)."
+  },
+  "2193266299bce552147c9a6f354cc4e7956e0acf8b47f2440266caf21b0ca2f9:0x22d07:SHA_NI": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Sha256.c selects Sha256_UpdateBlocks_HW only after CPU_IsSupported_SHA() and SSSE3 checks (lines 448-456)."
+  },
+  "2193266299bce552147c9a6f354cc4e7956e0acf8b47f2440266caf21b0ca2f9:0x22d1a:SHA_NI": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Sha256.c selects Sha256_UpdateBlocks_HW only after CPU_IsSupported_SHA() and SSSE3 checks (lines 448-456)."
+  },
+  "2193266299bce552147c9a6f354cc4e7956e0acf8b47f2440266caf21b0ca2f9:0x22d22:SHA_NI": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Sha256.c selects Sha256_UpdateBlocks_HW only after CPU_IsSupported_SHA() and SSSE3 checks (lines 448-456)."
+  },
+  "2193266299bce552147c9a6f354cc4e7956e0acf8b47f2440266caf21b0ca2f9:0x22d26:SHA_NI": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Sha256.c selects Sha256_UpdateBlocks_HW only after CPU_IsSupported_SHA() and SSSE3 checks (lines 448-456)."
+  },
+  "2193266299bce552147c9a6f354cc4e7956e0acf8b47f2440266caf21b0ca2f9:0x22d39:SHA_NI": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Sha256.c selects Sha256_UpdateBlocks_HW only after CPU_IsSupported_SHA() and SSSE3 checks (lines 448-456)."
+  },
+  "2193266299bce552147c9a6f354cc4e7956e0acf8b47f2440266caf21b0ca2f9:0x22d41:SHA_NI": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Sha256.c selects Sha256_UpdateBlocks_HW only after CPU_IsSupported_SHA() and SSSE3 checks (lines 448-456)."
+  },
+  "2193266299bce552147c9a6f354cc4e7956e0acf8b47f2440266caf21b0ca2f9:0x22d45:SHA_NI": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Sha256.c selects Sha256_UpdateBlocks_HW only after CPU_IsSupported_SHA() and SSSE3 checks (lines 448-456)."
+  },
+  "2193266299bce552147c9a6f354cc4e7956e0acf8b47f2440266caf21b0ca2f9:0x22d52:SHA_NI": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Sha256.c selects Sha256_UpdateBlocks_HW only after CPU_IsSupported_SHA() and SSSE3 checks (lines 448-456)."
+  },
+  "2193266299bce552147c9a6f354cc4e7956e0acf8b47f2440266caf21b0ca2f9:0x22d5a:SHA_NI": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Sha256.c selects Sha256_UpdateBlocks_HW only after CPU_IsSupported_SHA() and SSSE3 checks (lines 448-456)."
+  },
+  "2193266299bce552147c9a6f354cc4e7956e0acf8b47f2440266caf21b0ca2f9:0x22d63:SHA_NI": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Sha256.c selects Sha256_UpdateBlocks_HW only after CPU_IsSupported_SHA() and SSSE3 checks (lines 448-456)."
+  },
+  "2193266299bce552147c9a6f354cc4e7956e0acf8b47f2440266caf21b0ca2f9:0xebde:AES": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c selects the AES-NI routines only after CPU_IsSupported_AES(); the rebuilt functions contain legacy AESENC/AESDEC encodings, not VAES."
+  },
+  "2193266299bce552147c9a6f354cc4e7956e0acf8b47f2440266caf21b0ca2f9:0xebfb:AES": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c selects the AES-NI routines only after CPU_IsSupported_AES(); the rebuilt functions contain legacy AESENC/AESDEC encodings, not VAES."
+  },
+  "2193266299bce552147c9a6f354cc4e7956e0acf8b47f2440266caf21b0ca2f9:0xec00:AES": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c selects the AES-NI routines only after CPU_IsSupported_AES(); the rebuilt functions contain legacy AESENC/AESDEC encodings, not VAES."
+  },
+  "2193266299bce552147c9a6f354cc4e7956e0acf8b47f2440266caf21b0ca2f9:0xec13:AES": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c selects the AES-NI routines only after CPU_IsSupported_AES(); the rebuilt functions contain legacy AESENC/AESDEC encodings, not VAES."
+  },
+  "2193266299bce552147c9a6f354cc4e7956e0acf8b47f2440266caf21b0ca2f9:0xeccb:AES": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c selects the AES-NI routines only after CPU_IsSupported_AES(); the rebuilt functions contain legacy AESENC/AESDEC encodings, not VAES."
+  },
+  "2193266299bce552147c9a6f354cc4e7956e0acf8b47f2440266caf21b0ca2f9:0xecd0:AES": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c selects the AES-NI routines only after CPU_IsSupported_AES(); the rebuilt functions contain legacy AESENC/AESDEC encodings, not VAES."
+  },
+  "2193266299bce552147c9a6f354cc4e7956e0acf8b47f2440266caf21b0ca2f9:0xecd6:AES": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c selects the AES-NI routines only after CPU_IsSupported_AES(); the rebuilt functions contain legacy AESENC/AESDEC encodings, not VAES."
+  },
+  "2193266299bce552147c9a6f354cc4e7956e0acf8b47f2440266caf21b0ca2f9:0xecdc:AES": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c selects the AES-NI routines only after CPU_IsSupported_AES(); the rebuilt functions contain legacy AESENC/AESDEC encodings, not VAES."
+  },
+  "2193266299bce552147c9a6f354cc4e7956e0acf8b47f2440266caf21b0ca2f9:0xece2:AES": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c selects the AES-NI routines only after CPU_IsSupported_AES(); the rebuilt functions contain legacy AESENC/AESDEC encodings, not VAES."
+  },
+  "2193266299bce552147c9a6f354cc4e7956e0acf8b47f2440266caf21b0ca2f9:0xece8:AES": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c selects the AES-NI routines only after CPU_IsSupported_AES(); the rebuilt functions contain legacy AESENC/AESDEC encodings, not VAES."
+  },
+  "2193266299bce552147c9a6f354cc4e7956e0acf8b47f2440266caf21b0ca2f9:0xecee:AES": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c selects the AES-NI routines only after CPU_IsSupported_AES(); the rebuilt functions contain legacy AESENC/AESDEC encodings, not VAES."
+  },
+  "2193266299bce552147c9a6f354cc4e7956e0acf8b47f2440266caf21b0ca2f9:0xecf4:AES": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c selects the AES-NI routines only after CPU_IsSupported_AES(); the rebuilt functions contain legacy AESENC/AESDEC encodings, not VAES."
+  },
+  "2193266299bce552147c9a6f354cc4e7956e0acf8b47f2440266caf21b0ca2f9:0xed05:AES": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c selects the AES-NI routines only after CPU_IsSupported_AES(); the rebuilt functions contain legacy AESENC/AESDEC encodings, not VAES."
+  },
+  "2193266299bce552147c9a6f354cc4e7956e0acf8b47f2440266caf21b0ca2f9:0xed0a:AES": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c selects the AES-NI routines only after CPU_IsSupported_AES(); the rebuilt functions contain legacy AESENC/AESDEC encodings, not VAES."
+  },
+  "2193266299bce552147c9a6f354cc4e7956e0acf8b47f2440266caf21b0ca2f9:0xed10:AES": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c selects the AES-NI routines only after CPU_IsSupported_AES(); the rebuilt functions contain legacy AESENC/AESDEC encodings, not VAES."
+  },
+  "2193266299bce552147c9a6f354cc4e7956e0acf8b47f2440266caf21b0ca2f9:0xed16:AES": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c selects the AES-NI routines only after CPU_IsSupported_AES(); the rebuilt functions contain legacy AESENC/AESDEC encodings, not VAES."
+  },
+  "2193266299bce552147c9a6f354cc4e7956e0acf8b47f2440266caf21b0ca2f9:0xed1c:AES": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c selects the AES-NI routines only after CPU_IsSupported_AES(); the rebuilt functions contain legacy AESENC/AESDEC encodings, not VAES."
+  },
+  "2193266299bce552147c9a6f354cc4e7956e0acf8b47f2440266caf21b0ca2f9:0xed22:AES": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c selects the AES-NI routines only after CPU_IsSupported_AES(); the rebuilt functions contain legacy AESENC/AESDEC encodings, not VAES."
+  },
+  "2193266299bce552147c9a6f354cc4e7956e0acf8b47f2440266caf21b0ca2f9:0xed28:AES": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c selects the AES-NI routines only after CPU_IsSupported_AES(); the rebuilt functions contain legacy AESENC/AESDEC encodings, not VAES."
+  },
+  "2193266299bce552147c9a6f354cc4e7956e0acf8b47f2440266caf21b0ca2f9:0xed2e:AES": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c selects the AES-NI routines only after CPU_IsSupported_AES(); the rebuilt functions contain legacy AESENC/AESDEC encodings, not VAES."
+  },
+  "2193266299bce552147c9a6f354cc4e7956e0acf8b47f2440266caf21b0ca2f9:0xedc1:AES": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c selects the AES-NI routines only after CPU_IsSupported_AES(); the rebuilt functions contain legacy AESENC/AESDEC encodings, not VAES."
+  },
+  "2193266299bce552147c9a6f354cc4e7956e0acf8b47f2440266caf21b0ca2f9:0xedc6:AES": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c selects the AES-NI routines only after CPU_IsSupported_AES(); the rebuilt functions contain legacy AESENC/AESDEC encodings, not VAES."
+  },
+  "2193266299bce552147c9a6f354cc4e7956e0acf8b47f2440266caf21b0ca2f9:0xeddb:AES": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c selects the AES-NI routines only after CPU_IsSupported_AES(); the rebuilt functions contain legacy AESENC/AESDEC encodings, not VAES."
+  },
+  "2193266299bce552147c9a6f354cc4e7956e0acf8b47f2440266caf21b0ca2f9:0xede0:AES": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c selects the AES-NI routines only after CPU_IsSupported_AES(); the rebuilt functions contain legacy AESENC/AESDEC encodings, not VAES."
+  },
+  "2193266299bce552147c9a6f354cc4e7956e0acf8b47f2440266caf21b0ca2f9:0xeec5:AES": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c selects the AES-NI routines only after CPU_IsSupported_AES(); the rebuilt functions contain legacy AESENC/AESDEC encodings, not VAES."
+  },
+  "2193266299bce552147c9a6f354cc4e7956e0acf8b47f2440266caf21b0ca2f9:0xeeca:AES": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c selects the AES-NI routines only after CPU_IsSupported_AES(); the rebuilt functions contain legacy AESENC/AESDEC encodings, not VAES."
+  },
+  "2193266299bce552147c9a6f354cc4e7956e0acf8b47f2440266caf21b0ca2f9:0xeed0:AES": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c selects the AES-NI routines only after CPU_IsSupported_AES(); the rebuilt functions contain legacy AESENC/AESDEC encodings, not VAES."
+  },
+  "2193266299bce552147c9a6f354cc4e7956e0acf8b47f2440266caf21b0ca2f9:0xeed6:AES": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c selects the AES-NI routines only after CPU_IsSupported_AES(); the rebuilt functions contain legacy AESENC/AESDEC encodings, not VAES."
+  },
+  "2193266299bce552147c9a6f354cc4e7956e0acf8b47f2440266caf21b0ca2f9:0xeedc:AES": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c selects the AES-NI routines only after CPU_IsSupported_AES(); the rebuilt functions contain legacy AESENC/AESDEC encodings, not VAES."
+  },
+  "2193266299bce552147c9a6f354cc4e7956e0acf8b47f2440266caf21b0ca2f9:0xeee2:AES": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c selects the AES-NI routines only after CPU_IsSupported_AES(); the rebuilt functions contain legacy AESENC/AESDEC encodings, not VAES."
+  },
+  "2193266299bce552147c9a6f354cc4e7956e0acf8b47f2440266caf21b0ca2f9:0xeee8:AES": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c selects the AES-NI routines only after CPU_IsSupported_AES(); the rebuilt functions contain legacy AESENC/AESDEC encodings, not VAES."
+  },
+  "2193266299bce552147c9a6f354cc4e7956e0acf8b47f2440266caf21b0ca2f9:0xeeee:AES": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c selects the AES-NI routines only after CPU_IsSupported_AES(); the rebuilt functions contain legacy AESENC/AESDEC encodings, not VAES."
+  },
+  "2193266299bce552147c9a6f354cc4e7956e0acf8b47f2440266caf21b0ca2f9:0xef02:AES": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c selects the AES-NI routines only after CPU_IsSupported_AES(); the rebuilt functions contain legacy AESENC/AESDEC encodings, not VAES."
+  },
+  "2193266299bce552147c9a6f354cc4e7956e0acf8b47f2440266caf21b0ca2f9:0xef0b:AES": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c selects the AES-NI routines only after CPU_IsSupported_AES(); the rebuilt functions contain legacy AESENC/AESDEC encodings, not VAES."
+  },
+  "2193266299bce552147c9a6f354cc4e7956e0acf8b47f2440266caf21b0ca2f9:0xef11:AES": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c selects the AES-NI routines only after CPU_IsSupported_AES(); the rebuilt functions contain legacy AESENC/AESDEC encodings, not VAES."
+  },
+  "2193266299bce552147c9a6f354cc4e7956e0acf8b47f2440266caf21b0ca2f9:0xef17:AES": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c selects the AES-NI routines only after CPU_IsSupported_AES(); the rebuilt functions contain legacy AESENC/AESDEC encodings, not VAES."
+  },
+  "2193266299bce552147c9a6f354cc4e7956e0acf8b47f2440266caf21b0ca2f9:0xef1d:AES": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c selects the AES-NI routines only after CPU_IsSupported_AES(); the rebuilt functions contain legacy AESENC/AESDEC encodings, not VAES."
+  },
+  "2193266299bce552147c9a6f354cc4e7956e0acf8b47f2440266caf21b0ca2f9:0xef23:AES": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c selects the AES-NI routines only after CPU_IsSupported_AES(); the rebuilt functions contain legacy AESENC/AESDEC encodings, not VAES."
+  },
+  "2193266299bce552147c9a6f354cc4e7956e0acf8b47f2440266caf21b0ca2f9:0xef29:AES": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c selects the AES-NI routines only after CPU_IsSupported_AES(); the rebuilt functions contain legacy AESENC/AESDEC encodings, not VAES."
+  },
+  "2193266299bce552147c9a6f354cc4e7956e0acf8b47f2440266caf21b0ca2f9:0xef2f:AES": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c selects the AES-NI routines only after CPU_IsSupported_AES(); the rebuilt functions contain legacy AESENC/AESDEC encodings, not VAES."
+  },
+  "2193266299bce552147c9a6f354cc4e7956e0acf8b47f2440266caf21b0ca2f9:0xefcb:AES": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c selects the AES-NI routines only after CPU_IsSupported_AES(); the rebuilt functions contain legacy AESENC/AESDEC encodings, not VAES."
+  },
+  "2193266299bce552147c9a6f354cc4e7956e0acf8b47f2440266caf21b0ca2f9:0xefd0:AES": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c selects the AES-NI routines only after CPU_IsSupported_AES(); the rebuilt functions contain legacy AESENC/AESDEC encodings, not VAES."
+  },
+  "2193266299bce552147c9a6f354cc4e7956e0acf8b47f2440266caf21b0ca2f9:0xefe8:AES": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c selects the AES-NI routines only after CPU_IsSupported_AES(); the rebuilt functions contain legacy AESENC/AESDEC encodings, not VAES."
+  },
+  "2193266299bce552147c9a6f354cc4e7956e0acf8b47f2440266caf21b0ca2f9:0xefed:AES": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c selects the AES-NI routines only after CPU_IsSupported_AES(); the rebuilt functions contain legacy AESENC/AESDEC encodings, not VAES."
+  },
+  "2193266299bce552147c9a6f354cc4e7956e0acf8b47f2440266caf21b0ca2f9:0xf13c:AVX2": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c dispatches the _HW_256 routines only after CPU_IsSupported_VAES_AVX2(); the legacy AES entry points no longer contain VAES after the patched relink."
+  },
+  "2193266299bce552147c9a6f354cc4e7956e0acf8b47f2440266caf21b0ca2f9:0xf141:AVX2": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c dispatches the _HW_256 routines only after CPU_IsSupported_VAES_AVX2(); the legacy AES entry points no longer contain VAES after the patched relink."
+  },
+  "2193266299bce552147c9a6f354cc4e7956e0acf8b47f2440266caf21b0ca2f9:0xf146:AVX2": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c dispatches the _HW_256 routines only after CPU_IsSupported_VAES_AVX2(); the legacy AES entry points no longer contain VAES after the patched relink."
+  },
+  "2193266299bce552147c9a6f354cc4e7956e0acf8b47f2440266caf21b0ca2f9:0xf14b:AVX2": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c dispatches the _HW_256 routines only after CPU_IsSupported_VAES_AVX2(); the legacy AES entry points no longer contain VAES after the patched relink."
+  },
+  "2193266299bce552147c9a6f354cc4e7956e0acf8b47f2440266caf21b0ca2f9:0xf153:AVX2": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c dispatches the _HW_256 routines only after CPU_IsSupported_VAES_AVX2(); the legacy AES entry points no longer contain VAES after the patched relink."
+  },
+  "2193266299bce552147c9a6f354cc4e7956e0acf8b47f2440266caf21b0ca2f9:0xf15b:AVX2": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c dispatches the _HW_256 routines only after CPU_IsSupported_VAES_AVX2(); the legacy AES entry points no longer contain VAES after the patched relink."
+  },
+  "2193266299bce552147c9a6f354cc4e7956e0acf8b47f2440266caf21b0ca2f9:0xf166:AVX2": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c dispatches the _HW_256 routines only after CPU_IsSupported_VAES_AVX2(); the legacy AES entry points no longer contain VAES after the patched relink."
+  },
+  "2193266299bce552147c9a6f354cc4e7956e0acf8b47f2440266caf21b0ca2f9:0xf16a:AVX2": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c dispatches the _HW_256 routines only after CPU_IsSupported_VAES_AVX2(); the legacy AES entry points no longer contain VAES after the patched relink."
+  },
+  "2193266299bce552147c9a6f354cc4e7956e0acf8b47f2440266caf21b0ca2f9:0xf17b:VAES": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c dispatches the _HW_256 routines only after CPU_IsSupported_VAES_AVX2(); the legacy AES entry points no longer contain VAES after the patched relink."
+  },
+  "2193266299bce552147c9a6f354cc4e7956e0acf8b47f2440266caf21b0ca2f9:0xf180:VAES": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c dispatches the _HW_256 routines only after CPU_IsSupported_VAES_AVX2(); the legacy AES entry points no longer contain VAES after the patched relink."
+  },
+  "2193266299bce552147c9a6f354cc4e7956e0acf8b47f2440266caf21b0ca2f9:0xf185:VAES": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c dispatches the _HW_256 routines only after CPU_IsSupported_VAES_AVX2(); the legacy AES entry points no longer contain VAES after the patched relink."
+  },
+  "2193266299bce552147c9a6f354cc4e7956e0acf8b47f2440266caf21b0ca2f9:0xf18a:VAES": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c dispatches the _HW_256 routines only after CPU_IsSupported_VAES_AVX2(); the legacy AES entry points no longer contain VAES after the patched relink."
+  },
+  "2193266299bce552147c9a6f354cc4e7956e0acf8b47f2440266caf21b0ca2f9:0xf18f:VAES": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c dispatches the _HW_256 routines only after CPU_IsSupported_VAES_AVX2(); the legacy AES entry points no longer contain VAES after the patched relink."
+  },
+  "2193266299bce552147c9a6f354cc4e7956e0acf8b47f2440266caf21b0ca2f9:0xf194:VAES": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c dispatches the _HW_256 routines only after CPU_IsSupported_VAES_AVX2(); the legacy AES entry points no longer contain VAES after the patched relink."
+  },
+  "2193266299bce552147c9a6f354cc4e7956e0acf8b47f2440266caf21b0ca2f9:0xf199:VAES": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c dispatches the _HW_256 routines only after CPU_IsSupported_VAES_AVX2(); the legacy AES entry points no longer contain VAES after the patched relink."
+  },
+  "2193266299bce552147c9a6f354cc4e7956e0acf8b47f2440266caf21b0ca2f9:0xf19e:VAES": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c dispatches the _HW_256 routines only after CPU_IsSupported_VAES_AVX2(); the legacy AES entry points no longer contain VAES after the patched relink."
+  },
+  "2193266299bce552147c9a6f354cc4e7956e0acf8b47f2440266caf21b0ca2f9:0xf1a5:VAES": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c dispatches the _HW_256 routines only after CPU_IsSupported_VAES_AVX2(); the legacy AES entry points no longer contain VAES after the patched relink."
+  },
+  "2193266299bce552147c9a6f354cc4e7956e0acf8b47f2440266caf21b0ca2f9:0xf1aa:VAES": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c dispatches the _HW_256 routines only after CPU_IsSupported_VAES_AVX2(); the legacy AES entry points no longer contain VAES after the patched relink."
+  },
+  "2193266299bce552147c9a6f354cc4e7956e0acf8b47f2440266caf21b0ca2f9:0xf1af:VAES": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c dispatches the _HW_256 routines only after CPU_IsSupported_VAES_AVX2(); the legacy AES entry points no longer contain VAES after the patched relink."
+  },
+  "2193266299bce552147c9a6f354cc4e7956e0acf8b47f2440266caf21b0ca2f9:0xf1b4:VAES": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c dispatches the _HW_256 routines only after CPU_IsSupported_VAES_AVX2(); the legacy AES entry points no longer contain VAES after the patched relink."
+  },
+  "2193266299bce552147c9a6f354cc4e7956e0acf8b47f2440266caf21b0ca2f9:0xf1b9:VAES": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c dispatches the _HW_256 routines only after CPU_IsSupported_VAES_AVX2(); the legacy AES entry points no longer contain VAES after the patched relink."
+  },
+  "2193266299bce552147c9a6f354cc4e7956e0acf8b47f2440266caf21b0ca2f9:0xf1be:VAES": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c dispatches the _HW_256 routines only after CPU_IsSupported_VAES_AVX2(); the legacy AES entry points no longer contain VAES after the patched relink."
+  },
+  "2193266299bce552147c9a6f354cc4e7956e0acf8b47f2440266caf21b0ca2f9:0xf1c3:VAES": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c dispatches the _HW_256 routines only after CPU_IsSupported_VAES_AVX2(); the legacy AES entry points no longer contain VAES after the patched relink."
+  },
+  "2193266299bce552147c9a6f354cc4e7956e0acf8b47f2440266caf21b0ca2f9:0xf1c8:VAES": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c dispatches the _HW_256 routines only after CPU_IsSupported_VAES_AVX2(); the legacy AES entry points no longer contain VAES after the patched relink."
+  },
+  "2193266299bce552147c9a6f354cc4e7956e0acf8b47f2440266caf21b0ca2f9:0xf1cd:AVX2": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c dispatches the _HW_256 routines only after CPU_IsSupported_VAES_AVX2(); the legacy AES entry points no longer contain VAES after the patched relink."
+  },
+  "2193266299bce552147c9a6f354cc4e7956e0acf8b47f2440266caf21b0ca2f9:0xf1d3:AVX2": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c dispatches the _HW_256 routines only after CPU_IsSupported_VAES_AVX2(); the legacy AES entry points no longer contain VAES after the patched relink."
+  },
+  "2193266299bce552147c9a6f354cc4e7956e0acf8b47f2440266caf21b0ca2f9:0xf1d9:AVX2": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c dispatches the _HW_256 routines only after CPU_IsSupported_VAES_AVX2(); the legacy AES entry points no longer contain VAES after the patched relink."
+  },
+  "2193266299bce552147c9a6f354cc4e7956e0acf8b47f2440266caf21b0ca2f9:0xf1dd:AVX2": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c dispatches the _HW_256 routines only after CPU_IsSupported_VAES_AVX2(); the legacy AES entry points no longer contain VAES after the patched relink."
+  },
+  "2193266299bce552147c9a6f354cc4e7956e0acf8b47f2440266caf21b0ca2f9:0xf1e2:AVX2": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c dispatches the _HW_256 routines only after CPU_IsSupported_VAES_AVX2(); the legacy AES entry points no longer contain VAES after the patched relink."
+  },
+  "2193266299bce552147c9a6f354cc4e7956e0acf8b47f2440266caf21b0ca2f9:0xf1e7:AVX2": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c dispatches the _HW_256 routines only after CPU_IsSupported_VAES_AVX2(); the legacy AES entry points no longer contain VAES after the patched relink."
+  },
+  "2193266299bce552147c9a6f354cc4e7956e0acf8b47f2440266caf21b0ca2f9:0xf1ec:AVX2": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c dispatches the _HW_256 routines only after CPU_IsSupported_VAES_AVX2(); the legacy AES entry points no longer contain VAES after the patched relink."
+  },
+  "2193266299bce552147c9a6f354cc4e7956e0acf8b47f2440266caf21b0ca2f9:0xf1f1:AVX2": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c dispatches the _HW_256 routines only after CPU_IsSupported_VAES_AVX2(); the legacy AES entry points no longer contain VAES after the patched relink."
+  },
+  "2193266299bce552147c9a6f354cc4e7956e0acf8b47f2440266caf21b0ca2f9:0xf1f9:AVX2": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c dispatches the _HW_256 routines only after CPU_IsSupported_VAES_AVX2(); the legacy AES entry points no longer contain VAES after the patched relink."
+  },
+  "2193266299bce552147c9a6f354cc4e7956e0acf8b47f2440266caf21b0ca2f9:0xf201:AVX2": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c dispatches the _HW_256 routines only after CPU_IsSupported_VAES_AVX2(); the legacy AES entry points no longer contain VAES after the patched relink."
+  },
+  "2193266299bce552147c9a6f354cc4e7956e0acf8b47f2440266caf21b0ca2f9:0xf2a0:VAES": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c dispatches the _HW_256 routines only after CPU_IsSupported_VAES_AVX2(); the legacy AES entry points no longer contain VAES after the patched relink."
+  },
+  "2193266299bce552147c9a6f354cc4e7956e0acf8b47f2440266caf21b0ca2f9:0xf2a7:VAES": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c dispatches the _HW_256 routines only after CPU_IsSupported_VAES_AVX2(); the legacy AES entry points no longer contain VAES after the patched relink."
+  },
+  "2193266299bce552147c9a6f354cc4e7956e0acf8b47f2440266caf21b0ca2f9:0xf2b7:VAES": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c dispatches the _HW_256 routines only after CPU_IsSupported_VAES_AVX2(); the legacy AES entry points no longer contain VAES after the patched relink."
+  },
+  "2193266299bce552147c9a6f354cc4e7956e0acf8b47f2440266caf21b0ca2f9:0xf2bd:VAES": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c dispatches the _HW_256 routines only after CPU_IsSupported_VAES_AVX2(); the legacy AES entry points no longer contain VAES after the patched relink."
+  },
+  "2193266299bce552147c9a6f354cc4e7956e0acf8b47f2440266caf21b0ca2f9:0xf436:AVX2": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c dispatches the _HW_256 routines only after CPU_IsSupported_VAES_AVX2(); the legacy AES entry points no longer contain VAES after the patched relink."
+  },
+  "2193266299bce552147c9a6f354cc4e7956e0acf8b47f2440266caf21b0ca2f9:0xf440:AVX2": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c dispatches the _HW_256 routines only after CPU_IsSupported_VAES_AVX2(); the legacy AES entry points no longer contain VAES after the patched relink."
+  },
+  "2193266299bce552147c9a6f354cc4e7956e0acf8b47f2440266caf21b0ca2f9:0xf44e:AVX2": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c dispatches the _HW_256 routines only after CPU_IsSupported_VAES_AVX2(); the legacy AES entry points no longer contain VAES after the patched relink."
+  },
+  "2193266299bce552147c9a6f354cc4e7956e0acf8b47f2440266caf21b0ca2f9:0xf452:AVX2": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c dispatches the _HW_256 routines only after CPU_IsSupported_VAES_AVX2(); the legacy AES entry points no longer contain VAES after the patched relink."
+  },
+  "2193266299bce552147c9a6f354cc4e7956e0acf8b47f2440266caf21b0ca2f9:0xf45a:AVX2": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c dispatches the _HW_256 routines only after CPU_IsSupported_VAES_AVX2(); the legacy AES entry points no longer contain VAES after the patched relink."
+  },
+  "2193266299bce552147c9a6f354cc4e7956e0acf8b47f2440266caf21b0ca2f9:0xf45e:AVX2": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c dispatches the _HW_256 routines only after CPU_IsSupported_VAES_AVX2(); the legacy AES entry points no longer contain VAES after the patched relink."
+  },
+  "2193266299bce552147c9a6f354cc4e7956e0acf8b47f2440266caf21b0ca2f9:0xf466:AVX2": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c dispatches the _HW_256 routines only after CPU_IsSupported_VAES_AVX2(); the legacy AES entry points no longer contain VAES after the patched relink."
+  },
+  "2193266299bce552147c9a6f354cc4e7956e0acf8b47f2440266caf21b0ca2f9:0xf46a:AVX2": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c dispatches the _HW_256 routines only after CPU_IsSupported_VAES_AVX2(); the legacy AES entry points no longer contain VAES after the patched relink."
+  },
+  "2193266299bce552147c9a6f354cc4e7956e0acf8b47f2440266caf21b0ca2f9:0xf46e:AVX2": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c dispatches the _HW_256 routines only after CPU_IsSupported_VAES_AVX2(); the legacy AES entry points no longer contain VAES after the patched relink."
+  },
+  "2193266299bce552147c9a6f354cc4e7956e0acf8b47f2440266caf21b0ca2f9:0xf472:AVX2": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c dispatches the _HW_256 routines only after CPU_IsSupported_VAES_AVX2(); the legacy AES entry points no longer contain VAES after the patched relink."
+  },
+  "2193266299bce552147c9a6f354cc4e7956e0acf8b47f2440266caf21b0ca2f9:0xf476:AVX2": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c dispatches the _HW_256 routines only after CPU_IsSupported_VAES_AVX2(); the legacy AES entry points no longer contain VAES after the patched relink."
+  },
+  "2193266299bce552147c9a6f354cc4e7956e0acf8b47f2440266caf21b0ca2f9:0xf47a:AVX2": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c dispatches the _HW_256 routines only after CPU_IsSupported_VAES_AVX2(); the legacy AES entry points no longer contain VAES after the patched relink."
+  },
+  "2193266299bce552147c9a6f354cc4e7956e0acf8b47f2440266caf21b0ca2f9:0xf47e:AVX2": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c dispatches the _HW_256 routines only after CPU_IsSupported_VAES_AVX2(); the legacy AES entry points no longer contain VAES after the patched relink."
+  },
+  "2193266299bce552147c9a6f354cc4e7956e0acf8b47f2440266caf21b0ca2f9:0xf482:AVX2": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c dispatches the _HW_256 routines only after CPU_IsSupported_VAES_AVX2(); the legacy AES entry points no longer contain VAES after the patched relink."
+  },
+  "2193266299bce552147c9a6f354cc4e7956e0acf8b47f2440266caf21b0ca2f9:0xf486:AVX2": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c dispatches the _HW_256 routines only after CPU_IsSupported_VAES_AVX2(); the legacy AES entry points no longer contain VAES after the patched relink."
+  },
+  "2193266299bce552147c9a6f354cc4e7956e0acf8b47f2440266caf21b0ca2f9:0xf48a:AVX2": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c dispatches the _HW_256 routines only after CPU_IsSupported_VAES_AVX2(); the legacy AES entry points no longer contain VAES after the patched relink."
+  },
+  "2193266299bce552147c9a6f354cc4e7956e0acf8b47f2440266caf21b0ca2f9:0xf48e:AVX2": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c dispatches the _HW_256 routines only after CPU_IsSupported_VAES_AVX2(); the legacy AES entry points no longer contain VAES after the patched relink."
+  },
+  "2193266299bce552147c9a6f354cc4e7956e0acf8b47f2440266caf21b0ca2f9:0xf4ac:VAES": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c dispatches the _HW_256 routines only after CPU_IsSupported_VAES_AVX2(); the legacy AES entry points no longer contain VAES after the patched relink."
+  },
+  "2193266299bce552147c9a6f354cc4e7956e0acf8b47f2440266caf21b0ca2f9:0xf4b1:VAES": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c dispatches the _HW_256 routines only after CPU_IsSupported_VAES_AVX2(); the legacy AES entry points no longer contain VAES after the patched relink."
+  },
+  "2193266299bce552147c9a6f354cc4e7956e0acf8b47f2440266caf21b0ca2f9:0xf4b6:VAES": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c dispatches the _HW_256 routines only after CPU_IsSupported_VAES_AVX2(); the legacy AES entry points no longer contain VAES after the patched relink."
+  },
+  "2193266299bce552147c9a6f354cc4e7956e0acf8b47f2440266caf21b0ca2f9:0xf4bb:VAES": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c dispatches the _HW_256 routines only after CPU_IsSupported_VAES_AVX2(); the legacy AES entry points no longer contain VAES after the patched relink."
+  },
+  "2193266299bce552147c9a6f354cc4e7956e0acf8b47f2440266caf21b0ca2f9:0xf4c0:VAES": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c dispatches the _HW_256 routines only after CPU_IsSupported_VAES_AVX2(); the legacy AES entry points no longer contain VAES after the patched relink."
+  },
+  "2193266299bce552147c9a6f354cc4e7956e0acf8b47f2440266caf21b0ca2f9:0xf4c5:VAES": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c dispatches the _HW_256 routines only after CPU_IsSupported_VAES_AVX2(); the legacy AES entry points no longer contain VAES after the patched relink."
+  },
+  "2193266299bce552147c9a6f354cc4e7956e0acf8b47f2440266caf21b0ca2f9:0xf4ca:VAES": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c dispatches the _HW_256 routines only after CPU_IsSupported_VAES_AVX2(); the legacy AES entry points no longer contain VAES after the patched relink."
+  },
+  "2193266299bce552147c9a6f354cc4e7956e0acf8b47f2440266caf21b0ca2f9:0xf4cf:VAES": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c dispatches the _HW_256 routines only after CPU_IsSupported_VAES_AVX2(); the legacy AES entry points no longer contain VAES after the patched relink."
+  },
+  "2193266299bce552147c9a6f354cc4e7956e0acf8b47f2440266caf21b0ca2f9:0xf4db:VAES": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c dispatches the _HW_256 routines only after CPU_IsSupported_VAES_AVX2(); the legacy AES entry points no longer contain VAES after the patched relink."
+  },
+  "2193266299bce552147c9a6f354cc4e7956e0acf8b47f2440266caf21b0ca2f9:0xf4e0:VAES": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c dispatches the _HW_256 routines only after CPU_IsSupported_VAES_AVX2(); the legacy AES entry points no longer contain VAES after the patched relink."
+  },
+  "2193266299bce552147c9a6f354cc4e7956e0acf8b47f2440266caf21b0ca2f9:0xf4e5:VAES": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c dispatches the _HW_256 routines only after CPU_IsSupported_VAES_AVX2(); the legacy AES entry points no longer contain VAES after the patched relink."
+  },
+  "2193266299bce552147c9a6f354cc4e7956e0acf8b47f2440266caf21b0ca2f9:0xf4ea:VAES": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c dispatches the _HW_256 routines only after CPU_IsSupported_VAES_AVX2(); the legacy AES entry points no longer contain VAES after the patched relink."
+  },
+  "2193266299bce552147c9a6f354cc4e7956e0acf8b47f2440266caf21b0ca2f9:0xf4ef:VAES": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c dispatches the _HW_256 routines only after CPU_IsSupported_VAES_AVX2(); the legacy AES entry points no longer contain VAES after the patched relink."
+  },
+  "2193266299bce552147c9a6f354cc4e7956e0acf8b47f2440266caf21b0ca2f9:0xf4f4:VAES": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c dispatches the _HW_256 routines only after CPU_IsSupported_VAES_AVX2(); the legacy AES entry points no longer contain VAES after the patched relink."
+  },
+  "2193266299bce552147c9a6f354cc4e7956e0acf8b47f2440266caf21b0ca2f9:0xf4f9:VAES": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c dispatches the _HW_256 routines only after CPU_IsSupported_VAES_AVX2(); the legacy AES entry points no longer contain VAES after the patched relink."
+  },
+  "2193266299bce552147c9a6f354cc4e7956e0acf8b47f2440266caf21b0ca2f9:0xf4fe:VAES": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c dispatches the _HW_256 routines only after CPU_IsSupported_VAES_AVX2(); the legacy AES entry points no longer contain VAES after the patched relink."
+  },
+  "2193266299bce552147c9a6f354cc4e7956e0acf8b47f2440266caf21b0ca2f9:0xf503:AVX2": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c dispatches the _HW_256 routines only after CPU_IsSupported_VAES_AVX2(); the legacy AES entry points no longer contain VAES after the patched relink."
+  },
+  "2193266299bce552147c9a6f354cc4e7956e0acf8b47f2440266caf21b0ca2f9:0xf50b:AVX2": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c dispatches the _HW_256 routines only after CPU_IsSupported_VAES_AVX2(); the legacy AES entry points no longer contain VAES after the patched relink."
+  },
+  "2193266299bce552147c9a6f354cc4e7956e0acf8b47f2440266caf21b0ca2f9:0xf515:AVX2": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c dispatches the _HW_256 routines only after CPU_IsSupported_VAES_AVX2(); the legacy AES entry points no longer contain VAES after the patched relink."
+  },
+  "2193266299bce552147c9a6f354cc4e7956e0acf8b47f2440266caf21b0ca2f9:0xf51f:AVX2": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c dispatches the _HW_256 routines only after CPU_IsSupported_VAES_AVX2(); the legacy AES entry points no longer contain VAES after the patched relink."
+  },
+  "2193266299bce552147c9a6f354cc4e7956e0acf8b47f2440266caf21b0ca2f9:0xf529:AVX2": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c dispatches the _HW_256 routines only after CPU_IsSupported_VAES_AVX2(); the legacy AES entry points no longer contain VAES after the patched relink."
+  },
+  "2193266299bce552147c9a6f354cc4e7956e0acf8b47f2440266caf21b0ca2f9:0xf539:AVX2": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c dispatches the _HW_256 routines only after CPU_IsSupported_VAES_AVX2(); the legacy AES entry points no longer contain VAES after the patched relink."
+  },
+  "2193266299bce552147c9a6f354cc4e7956e0acf8b47f2440266caf21b0ca2f9:0xf549:AVX2": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c dispatches the _HW_256 routines only after CPU_IsSupported_VAES_AVX2(); the legacy AES entry points no longer contain VAES after the patched relink."
+  },
+  "2193266299bce552147c9a6f354cc4e7956e0acf8b47f2440266caf21b0ca2f9:0xf559:AVX2": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c dispatches the _HW_256 routines only after CPU_IsSupported_VAES_AVX2(); the legacy AES entry points no longer contain VAES after the patched relink."
+  },
+  "2193266299bce552147c9a6f354cc4e7956e0acf8b47f2440266caf21b0ca2f9:0xf579:AVX2": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c dispatches the _HW_256 routines only after CPU_IsSupported_VAES_AVX2(); the legacy AES entry points no longer contain VAES after the patched relink."
+  },
+  "2193266299bce552147c9a6f354cc4e7956e0acf8b47f2440266caf21b0ca2f9:0xf5c0:VAES": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c dispatches the _HW_256 routines only after CPU_IsSupported_VAES_AVX2(); the legacy AES entry points no longer contain VAES after the patched relink."
+  },
+  "2193266299bce552147c9a6f354cc4e7956e0acf8b47f2440266caf21b0ca2f9:0xf5c5:VAES": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c dispatches the _HW_256 routines only after CPU_IsSupported_VAES_AVX2(); the legacy AES entry points no longer contain VAES after the patched relink."
+  },
+  "2193266299bce552147c9a6f354cc4e7956e0acf8b47f2440266caf21b0ca2f9:0xf5d3:VAES": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c dispatches the _HW_256 routines only after CPU_IsSupported_VAES_AVX2(); the legacy AES entry points no longer contain VAES after the patched relink."
+  },
+  "2193266299bce552147c9a6f354cc4e7956e0acf8b47f2440266caf21b0ca2f9:0xf5d8:VAES": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c dispatches the _HW_256 routines only after CPU_IsSupported_VAES_AVX2(); the legacy AES entry points no longer contain VAES after the patched relink."
+  },
+  "bfaceed09881c29c34352999bb31f43a564c4ddc70d32191c121b9b233cb3008:0x150c4:AVX2": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/LzFind.c selects LzFind_SaturSub_256 only after CPU_IsSupported_AVX2() (lines 1729-1733)."
+  },
+  "bfaceed09881c29c34352999bb31f43a564c4ddc70d32191c121b9b233cb3008:0x150d0:AVX2": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/LzFind.c selects LzFind_SaturSub_256 only after CPU_IsSupported_AVX2() (lines 1729-1733)."
+  },
+  "bfaceed09881c29c34352999bb31f43a564c4ddc70d32191c121b9b233cb3008:0x150d5:AVX2": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/LzFind.c selects LzFind_SaturSub_256 only after CPU_IsSupported_AVX2() (lines 1729-1733)."
+  },
+  "bfaceed09881c29c34352999bb31f43a564c4ddc70d32191c121b9b233cb3008:0x150dd:AVX2": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/LzFind.c selects LzFind_SaturSub_256 only after CPU_IsSupported_AVX2() (lines 1729-1733)."
+  },
+  "bfaceed09881c29c34352999bb31f43a564c4ddc70d32191c121b9b233cb3008:0x150e3:AVX2": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/LzFind.c selects LzFind_SaturSub_256 only after CPU_IsSupported_AVX2() (lines 1729-1733)."
+  },
+  "bfaceed09881c29c34352999bb31f43a564c4ddc70d32191c121b9b233cb3008:0x150ec:AVX2": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/LzFind.c selects LzFind_SaturSub_256 only after CPU_IsSupported_AVX2() (lines 1729-1733)."
+  },
+  "bfaceed09881c29c34352999bb31f43a564c4ddc70d32191c121b9b233cb3008:0x150f2:AVX2": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/LzFind.c selects LzFind_SaturSub_256 only after CPU_IsSupported_AVX2() (lines 1729-1733)."
+  },
+  "bfaceed09881c29c34352999bb31f43a564c4ddc70d32191c121b9b233cb3008:0x150fb:AVX2": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/LzFind.c selects LzFind_SaturSub_256 only after CPU_IsSupported_AVX2() (lines 1729-1733)."
+  },
+  "bfaceed09881c29c34352999bb31f43a564c4ddc70d32191c121b9b233cb3008:0x15101:AVX2": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/LzFind.c selects LzFind_SaturSub_256 only after CPU_IsSupported_AVX2() (lines 1729-1733)."
+  },
+  "bfaceed09881c29c34352999bb31f43a564c4ddc70d32191c121b9b233cb3008:0x22afe:SHA_NI": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Sha256.c selects Sha256_UpdateBlocks_HW only after CPU_IsSupported_SHA() and SSSE3 checks (lines 448-456)."
+  },
+  "bfaceed09881c29c34352999bb31f43a564c4ddc70d32191c121b9b233cb3008:0x22b02:SHA_NI": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Sha256.c selects Sha256_UpdateBlocks_HW only after CPU_IsSupported_SHA() and SSSE3 checks (lines 448-456)."
+  },
+  "bfaceed09881c29c34352999bb31f43a564c4ddc70d32191c121b9b233cb3008:0x22b07:SHA_NI": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Sha256.c selects Sha256_UpdateBlocks_HW only after CPU_IsSupported_SHA() and SSSE3 checks (lines 448-456)."
+  },
+  "bfaceed09881c29c34352999bb31f43a564c4ddc70d32191c121b9b233cb3008:0x22b11:SHA_NI": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Sha256.c selects Sha256_UpdateBlocks_HW only after CPU_IsSupported_SHA() and SSSE3 checks (lines 448-456)."
+  },
+  "bfaceed09881c29c34352999bb31f43a564c4ddc70d32191c121b9b233cb3008:0x22b19:SHA_NI": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Sha256.c selects Sha256_UpdateBlocks_HW only after CPU_IsSupported_SHA() and SSSE3 checks (lines 448-456)."
+  },
+  "bfaceed09881c29c34352999bb31f43a564c4ddc70d32191c121b9b233cb3008:0x22b27:SHA_NI": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Sha256.c selects Sha256_UpdateBlocks_HW only after CPU_IsSupported_SHA() and SSSE3 checks (lines 448-456)."
+  },
+  "bfaceed09881c29c34352999bb31f43a564c4ddc70d32191c121b9b233cb3008:0x22b31:SHA_NI": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Sha256.c selects Sha256_UpdateBlocks_HW only after CPU_IsSupported_SHA() and SSSE3 checks (lines 448-456)."
+  },
+  "bfaceed09881c29c34352999bb31f43a564c4ddc70d32191c121b9b233cb3008:0x22b46:SHA_NI": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Sha256.c selects Sha256_UpdateBlocks_HW only after CPU_IsSupported_SHA() and SSSE3 checks (lines 448-456)."
+  },
+  "bfaceed09881c29c34352999bb31f43a564c4ddc70d32191c121b9b233cb3008:0x22b4a:SHA_NI": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Sha256.c selects Sha256_UpdateBlocks_HW only after CPU_IsSupported_SHA() and SSSE3 checks (lines 448-456)."
+  },
+  "bfaceed09881c29c34352999bb31f43a564c4ddc70d32191c121b9b233cb3008:0x22b53:SHA_NI": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Sha256.c selects Sha256_UpdateBlocks_HW only after CPU_IsSupported_SHA() and SSSE3 checks (lines 448-456)."
+  },
+  "bfaceed09881c29c34352999bb31f43a564c4ddc70d32191c121b9b233cb3008:0x22b5d:SHA_NI": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Sha256.c selects Sha256_UpdateBlocks_HW only after CPU_IsSupported_SHA() and SSSE3 checks (lines 448-456)."
+  },
+  "bfaceed09881c29c34352999bb31f43a564c4ddc70d32191c121b9b233cb3008:0x22b66:SHA_NI": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Sha256.c selects Sha256_UpdateBlocks_HW only after CPU_IsSupported_SHA() and SSSE3 checks (lines 448-456)."
+  },
+  "bfaceed09881c29c34352999bb31f43a564c4ddc70d32191c121b9b233cb3008:0x22b7b:SHA_NI": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Sha256.c selects Sha256_UpdateBlocks_HW only after CPU_IsSupported_SHA() and SSSE3 checks (lines 448-456)."
+  },
+  "bfaceed09881c29c34352999bb31f43a564c4ddc70d32191c121b9b233cb3008:0x22b83:SHA_NI": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Sha256.c selects Sha256_UpdateBlocks_HW only after CPU_IsSupported_SHA() and SSSE3 checks (lines 448-456)."
+  },
+  "bfaceed09881c29c34352999bb31f43a564c4ddc70d32191c121b9b233cb3008:0x22b8d:SHA_NI": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Sha256.c selects Sha256_UpdateBlocks_HW only after CPU_IsSupported_SHA() and SSSE3 checks (lines 448-456)."
+  },
+  "bfaceed09881c29c34352999bb31f43a564c4ddc70d32191c121b9b233cb3008:0x22b95:SHA_NI": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Sha256.c selects Sha256_UpdateBlocks_HW only after CPU_IsSupported_SHA() and SSSE3 checks (lines 448-456)."
+  },
+  "bfaceed09881c29c34352999bb31f43a564c4ddc70d32191c121b9b233cb3008:0x22bab:SHA_NI": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Sha256.c selects Sha256_UpdateBlocks_HW only after CPU_IsSupported_SHA() and SSSE3 checks (lines 448-456)."
+  },
+  "bfaceed09881c29c34352999bb31f43a564c4ddc70d32191c121b9b233cb3008:0x22bb3:SHA_NI": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Sha256.c selects Sha256_UpdateBlocks_HW only after CPU_IsSupported_SHA() and SSSE3 checks (lines 448-456)."
+  },
+  "bfaceed09881c29c34352999bb31f43a564c4ddc70d32191c121b9b233cb3008:0x22bbd:SHA_NI": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Sha256.c selects Sha256_UpdateBlocks_HW only after CPU_IsSupported_SHA() and SSSE3 checks (lines 448-456)."
+  },
+  "bfaceed09881c29c34352999bb31f43a564c4ddc70d32191c121b9b233cb3008:0x22bc6:SHA_NI": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Sha256.c selects Sha256_UpdateBlocks_HW only after CPU_IsSupported_SHA() and SSSE3 checks (lines 448-456)."
+  },
+  "bfaceed09881c29c34352999bb31f43a564c4ddc70d32191c121b9b233cb3008:0x22bdc:SHA_NI": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Sha256.c selects Sha256_UpdateBlocks_HW only after CPU_IsSupported_SHA() and SSSE3 checks (lines 448-456)."
+  },
+  "bfaceed09881c29c34352999bb31f43a564c4ddc70d32191c121b9b233cb3008:0x22be4:SHA_NI": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Sha256.c selects Sha256_UpdateBlocks_HW only after CPU_IsSupported_SHA() and SSSE3 checks (lines 448-456)."
+  },
+  "bfaceed09881c29c34352999bb31f43a564c4ddc70d32191c121b9b233cb3008:0x22bee:SHA_NI": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Sha256.c selects Sha256_UpdateBlocks_HW only after CPU_IsSupported_SHA() and SSSE3 checks (lines 448-456)."
+  },
+  "bfaceed09881c29c34352999bb31f43a564c4ddc70d32191c121b9b233cb3008:0x22bf7:SHA_NI": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Sha256.c selects Sha256_UpdateBlocks_HW only after CPU_IsSupported_SHA() and SSSE3 checks (lines 448-456)."
+  },
+  "bfaceed09881c29c34352999bb31f43a564c4ddc70d32191c121b9b233cb3008:0x22c0d:SHA_NI": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Sha256.c selects Sha256_UpdateBlocks_HW only after CPU_IsSupported_SHA() and SSSE3 checks (lines 448-456)."
+  },
+  "bfaceed09881c29c34352999bb31f43a564c4ddc70d32191c121b9b233cb3008:0x22c15:SHA_NI": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Sha256.c selects Sha256_UpdateBlocks_HW only after CPU_IsSupported_SHA() and SSSE3 checks (lines 448-456)."
+  },
+  "bfaceed09881c29c34352999bb31f43a564c4ddc70d32191c121b9b233cb3008:0x22c1f:SHA_NI": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Sha256.c selects Sha256_UpdateBlocks_HW only after CPU_IsSupported_SHA() and SSSE3 checks (lines 448-456)."
+  },
+  "bfaceed09881c29c34352999bb31f43a564c4ddc70d32191c121b9b233cb3008:0x22c28:SHA_NI": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Sha256.c selects Sha256_UpdateBlocks_HW only after CPU_IsSupported_SHA() and SSSE3 checks (lines 448-456)."
+  },
+  "bfaceed09881c29c34352999bb31f43a564c4ddc70d32191c121b9b233cb3008:0x22c3d:SHA_NI": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Sha256.c selects Sha256_UpdateBlocks_HW only after CPU_IsSupported_SHA() and SSSE3 checks (lines 448-456)."
+  },
+  "bfaceed09881c29c34352999bb31f43a564c4ddc70d32191c121b9b233cb3008:0x22c45:SHA_NI": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Sha256.c selects Sha256_UpdateBlocks_HW only after CPU_IsSupported_SHA() and SSSE3 checks (lines 448-456)."
+  },
+  "bfaceed09881c29c34352999bb31f43a564c4ddc70d32191c121b9b233cb3008:0x22c4f:SHA_NI": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Sha256.c selects Sha256_UpdateBlocks_HW only after CPU_IsSupported_SHA() and SSSE3 checks (lines 448-456)."
+  },
+  "bfaceed09881c29c34352999bb31f43a564c4ddc70d32191c121b9b233cb3008:0x22c57:SHA_NI": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Sha256.c selects Sha256_UpdateBlocks_HW only after CPU_IsSupported_SHA() and SSSE3 checks (lines 448-456)."
+  },
+  "bfaceed09881c29c34352999bb31f43a564c4ddc70d32191c121b9b233cb3008:0x22c6d:SHA_NI": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Sha256.c selects Sha256_UpdateBlocks_HW only after CPU_IsSupported_SHA() and SSSE3 checks (lines 448-456)."
+  },
+  "bfaceed09881c29c34352999bb31f43a564c4ddc70d32191c121b9b233cb3008:0x22c75:SHA_NI": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Sha256.c selects Sha256_UpdateBlocks_HW only after CPU_IsSupported_SHA() and SSSE3 checks (lines 448-456)."
+  },
+  "bfaceed09881c29c34352999bb31f43a564c4ddc70d32191c121b9b233cb3008:0x22c7f:SHA_NI": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Sha256.c selects Sha256_UpdateBlocks_HW only after CPU_IsSupported_SHA() and SSSE3 checks (lines 448-456)."
+  },
+  "bfaceed09881c29c34352999bb31f43a564c4ddc70d32191c121b9b233cb3008:0x22c88:SHA_NI": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Sha256.c selects Sha256_UpdateBlocks_HW only after CPU_IsSupported_SHA() and SSSE3 checks (lines 448-456)."
+  },
+  "bfaceed09881c29c34352999bb31f43a564c4ddc70d32191c121b9b233cb3008:0x22c9e:SHA_NI": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Sha256.c selects Sha256_UpdateBlocks_HW only after CPU_IsSupported_SHA() and SSSE3 checks (lines 448-456)."
+  },
+  "bfaceed09881c29c34352999bb31f43a564c4ddc70d32191c121b9b233cb3008:0x22ca6:SHA_NI": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Sha256.c selects Sha256_UpdateBlocks_HW only after CPU_IsSupported_SHA() and SSSE3 checks (lines 448-456)."
+  },
+  "bfaceed09881c29c34352999bb31f43a564c4ddc70d32191c121b9b233cb3008:0x22cb0:SHA_NI": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Sha256.c selects Sha256_UpdateBlocks_HW only after CPU_IsSupported_SHA() and SSSE3 checks (lines 448-456)."
+  },
+  "bfaceed09881c29c34352999bb31f43a564c4ddc70d32191c121b9b233cb3008:0x22cb9:SHA_NI": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Sha256.c selects Sha256_UpdateBlocks_HW only after CPU_IsSupported_SHA() and SSSE3 checks (lines 448-456)."
+  },
+  "bfaceed09881c29c34352999bb31f43a564c4ddc70d32191c121b9b233cb3008:0x22ccf:SHA_NI": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Sha256.c selects Sha256_UpdateBlocks_HW only after CPU_IsSupported_SHA() and SSSE3 checks (lines 448-456)."
+  },
+  "bfaceed09881c29c34352999bb31f43a564c4ddc70d32191c121b9b233cb3008:0x22cdd:SHA_NI": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Sha256.c selects Sha256_UpdateBlocks_HW only after CPU_IsSupported_SHA() and SSSE3 checks (lines 448-456)."
+  },
+  "bfaceed09881c29c34352999bb31f43a564c4ddc70d32191c121b9b233cb3008:0x22ce2:SHA_NI": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Sha256.c selects Sha256_UpdateBlocks_HW only after CPU_IsSupported_SHA() and SSSE3 checks (lines 448-456)."
+  },
+  "bfaceed09881c29c34352999bb31f43a564c4ddc70d32191c121b9b233cb3008:0x22cea:SHA_NI": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Sha256.c selects Sha256_UpdateBlocks_HW only after CPU_IsSupported_SHA() and SSSE3 checks (lines 448-456)."
+  },
+  "bfaceed09881c29c34352999bb31f43a564c4ddc70d32191c121b9b233cb3008:0x22cfb:SHA_NI": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Sha256.c selects Sha256_UpdateBlocks_HW only after CPU_IsSupported_SHA() and SSSE3 checks (lines 448-456)."
+  },
+  "bfaceed09881c29c34352999bb31f43a564c4ddc70d32191c121b9b233cb3008:0x22cff:SHA_NI": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Sha256.c selects Sha256_UpdateBlocks_HW only after CPU_IsSupported_SHA() and SSSE3 checks (lines 448-456)."
+  },
+  "bfaceed09881c29c34352999bb31f43a564c4ddc70d32191c121b9b233cb3008:0x22d07:SHA_NI": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Sha256.c selects Sha256_UpdateBlocks_HW only after CPU_IsSupported_SHA() and SSSE3 checks (lines 448-456)."
+  },
+  "bfaceed09881c29c34352999bb31f43a564c4ddc70d32191c121b9b233cb3008:0x22d1a:SHA_NI": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Sha256.c selects Sha256_UpdateBlocks_HW only after CPU_IsSupported_SHA() and SSSE3 checks (lines 448-456)."
+  },
+  "bfaceed09881c29c34352999bb31f43a564c4ddc70d32191c121b9b233cb3008:0x22d22:SHA_NI": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Sha256.c selects Sha256_UpdateBlocks_HW only after CPU_IsSupported_SHA() and SSSE3 checks (lines 448-456)."
+  },
+  "bfaceed09881c29c34352999bb31f43a564c4ddc70d32191c121b9b233cb3008:0x22d26:SHA_NI": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Sha256.c selects Sha256_UpdateBlocks_HW only after CPU_IsSupported_SHA() and SSSE3 checks (lines 448-456)."
+  },
+  "bfaceed09881c29c34352999bb31f43a564c4ddc70d32191c121b9b233cb3008:0x22d39:SHA_NI": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Sha256.c selects Sha256_UpdateBlocks_HW only after CPU_IsSupported_SHA() and SSSE3 checks (lines 448-456)."
+  },
+  "bfaceed09881c29c34352999bb31f43a564c4ddc70d32191c121b9b233cb3008:0x22d41:SHA_NI": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Sha256.c selects Sha256_UpdateBlocks_HW only after CPU_IsSupported_SHA() and SSSE3 checks (lines 448-456)."
+  },
+  "bfaceed09881c29c34352999bb31f43a564c4ddc70d32191c121b9b233cb3008:0x22d45:SHA_NI": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Sha256.c selects Sha256_UpdateBlocks_HW only after CPU_IsSupported_SHA() and SSSE3 checks (lines 448-456)."
+  },
+  "bfaceed09881c29c34352999bb31f43a564c4ddc70d32191c121b9b233cb3008:0x22d52:SHA_NI": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Sha256.c selects Sha256_UpdateBlocks_HW only after CPU_IsSupported_SHA() and SSSE3 checks (lines 448-456)."
+  },
+  "bfaceed09881c29c34352999bb31f43a564c4ddc70d32191c121b9b233cb3008:0x22d5a:SHA_NI": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Sha256.c selects Sha256_UpdateBlocks_HW only after CPU_IsSupported_SHA() and SSSE3 checks (lines 448-456)."
+  },
+  "bfaceed09881c29c34352999bb31f43a564c4ddc70d32191c121b9b233cb3008:0x22d63:SHA_NI": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Sha256.c selects Sha256_UpdateBlocks_HW only after CPU_IsSupported_SHA() and SSSE3 checks (lines 448-456)."
+  },
+  "bfaceed09881c29c34352999bb31f43a564c4ddc70d32191c121b9b233cb3008:0xebde:AES": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c selects the AES-NI routines only after CPU_IsSupported_AES(); the rebuilt functions contain legacy AESENC/AESDEC encodings, not VAES."
+  },
+  "bfaceed09881c29c34352999bb31f43a564c4ddc70d32191c121b9b233cb3008:0xebfb:AES": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c selects the AES-NI routines only after CPU_IsSupported_AES(); the rebuilt functions contain legacy AESENC/AESDEC encodings, not VAES."
+  },
+  "bfaceed09881c29c34352999bb31f43a564c4ddc70d32191c121b9b233cb3008:0xec00:AES": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c selects the AES-NI routines only after CPU_IsSupported_AES(); the rebuilt functions contain legacy AESENC/AESDEC encodings, not VAES."
+  },
+  "bfaceed09881c29c34352999bb31f43a564c4ddc70d32191c121b9b233cb3008:0xec13:AES": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c selects the AES-NI routines only after CPU_IsSupported_AES(); the rebuilt functions contain legacy AESENC/AESDEC encodings, not VAES."
+  },
+  "bfaceed09881c29c34352999bb31f43a564c4ddc70d32191c121b9b233cb3008:0xeccb:AES": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c selects the AES-NI routines only after CPU_IsSupported_AES(); the rebuilt functions contain legacy AESENC/AESDEC encodings, not VAES."
+  },
+  "bfaceed09881c29c34352999bb31f43a564c4ddc70d32191c121b9b233cb3008:0xecd0:AES": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c selects the AES-NI routines only after CPU_IsSupported_AES(); the rebuilt functions contain legacy AESENC/AESDEC encodings, not VAES."
+  },
+  "bfaceed09881c29c34352999bb31f43a564c4ddc70d32191c121b9b233cb3008:0xecd6:AES": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c selects the AES-NI routines only after CPU_IsSupported_AES(); the rebuilt functions contain legacy AESENC/AESDEC encodings, not VAES."
+  },
+  "bfaceed09881c29c34352999bb31f43a564c4ddc70d32191c121b9b233cb3008:0xecdc:AES": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c selects the AES-NI routines only after CPU_IsSupported_AES(); the rebuilt functions contain legacy AESENC/AESDEC encodings, not VAES."
+  },
+  "bfaceed09881c29c34352999bb31f43a564c4ddc70d32191c121b9b233cb3008:0xece2:AES": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c selects the AES-NI routines only after CPU_IsSupported_AES(); the rebuilt functions contain legacy AESENC/AESDEC encodings, not VAES."
+  },
+  "bfaceed09881c29c34352999bb31f43a564c4ddc70d32191c121b9b233cb3008:0xece8:AES": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c selects the AES-NI routines only after CPU_IsSupported_AES(); the rebuilt functions contain legacy AESENC/AESDEC encodings, not VAES."
+  },
+  "bfaceed09881c29c34352999bb31f43a564c4ddc70d32191c121b9b233cb3008:0xecee:AES": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c selects the AES-NI routines only after CPU_IsSupported_AES(); the rebuilt functions contain legacy AESENC/AESDEC encodings, not VAES."
+  },
+  "bfaceed09881c29c34352999bb31f43a564c4ddc70d32191c121b9b233cb3008:0xecf4:AES": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c selects the AES-NI routines only after CPU_IsSupported_AES(); the rebuilt functions contain legacy AESENC/AESDEC encodings, not VAES."
+  },
+  "bfaceed09881c29c34352999bb31f43a564c4ddc70d32191c121b9b233cb3008:0xed05:AES": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c selects the AES-NI routines only after CPU_IsSupported_AES(); the rebuilt functions contain legacy AESENC/AESDEC encodings, not VAES."
+  },
+  "bfaceed09881c29c34352999bb31f43a564c4ddc70d32191c121b9b233cb3008:0xed0a:AES": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c selects the AES-NI routines only after CPU_IsSupported_AES(); the rebuilt functions contain legacy AESENC/AESDEC encodings, not VAES."
+  },
+  "bfaceed09881c29c34352999bb31f43a564c4ddc70d32191c121b9b233cb3008:0xed10:AES": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c selects the AES-NI routines only after CPU_IsSupported_AES(); the rebuilt functions contain legacy AESENC/AESDEC encodings, not VAES."
+  },
+  "bfaceed09881c29c34352999bb31f43a564c4ddc70d32191c121b9b233cb3008:0xed16:AES": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c selects the AES-NI routines only after CPU_IsSupported_AES(); the rebuilt functions contain legacy AESENC/AESDEC encodings, not VAES."
+  },
+  "bfaceed09881c29c34352999bb31f43a564c4ddc70d32191c121b9b233cb3008:0xed1c:AES": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c selects the AES-NI routines only after CPU_IsSupported_AES(); the rebuilt functions contain legacy AESENC/AESDEC encodings, not VAES."
+  },
+  "bfaceed09881c29c34352999bb31f43a564c4ddc70d32191c121b9b233cb3008:0xed22:AES": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c selects the AES-NI routines only after CPU_IsSupported_AES(); the rebuilt functions contain legacy AESENC/AESDEC encodings, not VAES."
+  },
+  "bfaceed09881c29c34352999bb31f43a564c4ddc70d32191c121b9b233cb3008:0xed28:AES": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c selects the AES-NI routines only after CPU_IsSupported_AES(); the rebuilt functions contain legacy AESENC/AESDEC encodings, not VAES."
+  },
+  "bfaceed09881c29c34352999bb31f43a564c4ddc70d32191c121b9b233cb3008:0xed2e:AES": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c selects the AES-NI routines only after CPU_IsSupported_AES(); the rebuilt functions contain legacy AESENC/AESDEC encodings, not VAES."
+  },
+  "bfaceed09881c29c34352999bb31f43a564c4ddc70d32191c121b9b233cb3008:0xedc1:AES": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c selects the AES-NI routines only after CPU_IsSupported_AES(); the rebuilt functions contain legacy AESENC/AESDEC encodings, not VAES."
+  },
+  "bfaceed09881c29c34352999bb31f43a564c4ddc70d32191c121b9b233cb3008:0xedc6:AES": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c selects the AES-NI routines only after CPU_IsSupported_AES(); the rebuilt functions contain legacy AESENC/AESDEC encodings, not VAES."
+  },
+  "bfaceed09881c29c34352999bb31f43a564c4ddc70d32191c121b9b233cb3008:0xeddb:AES": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c selects the AES-NI routines only after CPU_IsSupported_AES(); the rebuilt functions contain legacy AESENC/AESDEC encodings, not VAES."
+  },
+  "bfaceed09881c29c34352999bb31f43a564c4ddc70d32191c121b9b233cb3008:0xede0:AES": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c selects the AES-NI routines only after CPU_IsSupported_AES(); the rebuilt functions contain legacy AESENC/AESDEC encodings, not VAES."
+  },
+  "bfaceed09881c29c34352999bb31f43a564c4ddc70d32191c121b9b233cb3008:0xeec5:AES": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c selects the AES-NI routines only after CPU_IsSupported_AES(); the rebuilt functions contain legacy AESENC/AESDEC encodings, not VAES."
+  },
+  "bfaceed09881c29c34352999bb31f43a564c4ddc70d32191c121b9b233cb3008:0xeeca:AES": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c selects the AES-NI routines only after CPU_IsSupported_AES(); the rebuilt functions contain legacy AESENC/AESDEC encodings, not VAES."
+  },
+  "bfaceed09881c29c34352999bb31f43a564c4ddc70d32191c121b9b233cb3008:0xeed0:AES": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c selects the AES-NI routines only after CPU_IsSupported_AES(); the rebuilt functions contain legacy AESENC/AESDEC encodings, not VAES."
+  },
+  "bfaceed09881c29c34352999bb31f43a564c4ddc70d32191c121b9b233cb3008:0xeed6:AES": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c selects the AES-NI routines only after CPU_IsSupported_AES(); the rebuilt functions contain legacy AESENC/AESDEC encodings, not VAES."
+  },
+  "bfaceed09881c29c34352999bb31f43a564c4ddc70d32191c121b9b233cb3008:0xeedc:AES": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c selects the AES-NI routines only after CPU_IsSupported_AES(); the rebuilt functions contain legacy AESENC/AESDEC encodings, not VAES."
+  },
+  "bfaceed09881c29c34352999bb31f43a564c4ddc70d32191c121b9b233cb3008:0xeee2:AES": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c selects the AES-NI routines only after CPU_IsSupported_AES(); the rebuilt functions contain legacy AESENC/AESDEC encodings, not VAES."
+  },
+  "bfaceed09881c29c34352999bb31f43a564c4ddc70d32191c121b9b233cb3008:0xeee8:AES": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c selects the AES-NI routines only after CPU_IsSupported_AES(); the rebuilt functions contain legacy AESENC/AESDEC encodings, not VAES."
+  },
+  "bfaceed09881c29c34352999bb31f43a564c4ddc70d32191c121b9b233cb3008:0xeeee:AES": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c selects the AES-NI routines only after CPU_IsSupported_AES(); the rebuilt functions contain legacy AESENC/AESDEC encodings, not VAES."
+  },
+  "bfaceed09881c29c34352999bb31f43a564c4ddc70d32191c121b9b233cb3008:0xef02:AES": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c selects the AES-NI routines only after CPU_IsSupported_AES(); the rebuilt functions contain legacy AESENC/AESDEC encodings, not VAES."
+  },
+  "bfaceed09881c29c34352999bb31f43a564c4ddc70d32191c121b9b233cb3008:0xef0b:AES": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c selects the AES-NI routines only after CPU_IsSupported_AES(); the rebuilt functions contain legacy AESENC/AESDEC encodings, not VAES."
+  },
+  "bfaceed09881c29c34352999bb31f43a564c4ddc70d32191c121b9b233cb3008:0xef11:AES": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c selects the AES-NI routines only after CPU_IsSupported_AES(); the rebuilt functions contain legacy AESENC/AESDEC encodings, not VAES."
+  },
+  "bfaceed09881c29c34352999bb31f43a564c4ddc70d32191c121b9b233cb3008:0xef17:AES": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c selects the AES-NI routines only after CPU_IsSupported_AES(); the rebuilt functions contain legacy AESENC/AESDEC encodings, not VAES."
+  },
+  "bfaceed09881c29c34352999bb31f43a564c4ddc70d32191c121b9b233cb3008:0xef1d:AES": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c selects the AES-NI routines only after CPU_IsSupported_AES(); the rebuilt functions contain legacy AESENC/AESDEC encodings, not VAES."
+  },
+  "bfaceed09881c29c34352999bb31f43a564c4ddc70d32191c121b9b233cb3008:0xef23:AES": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c selects the AES-NI routines only after CPU_IsSupported_AES(); the rebuilt functions contain legacy AESENC/AESDEC encodings, not VAES."
+  },
+  "bfaceed09881c29c34352999bb31f43a564c4ddc70d32191c121b9b233cb3008:0xef29:AES": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c selects the AES-NI routines only after CPU_IsSupported_AES(); the rebuilt functions contain legacy AESENC/AESDEC encodings, not VAES."
+  },
+  "bfaceed09881c29c34352999bb31f43a564c4ddc70d32191c121b9b233cb3008:0xef2f:AES": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c selects the AES-NI routines only after CPU_IsSupported_AES(); the rebuilt functions contain legacy AESENC/AESDEC encodings, not VAES."
+  },
+  "bfaceed09881c29c34352999bb31f43a564c4ddc70d32191c121b9b233cb3008:0xefcb:AES": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c selects the AES-NI routines only after CPU_IsSupported_AES(); the rebuilt functions contain legacy AESENC/AESDEC encodings, not VAES."
+  },
+  "bfaceed09881c29c34352999bb31f43a564c4ddc70d32191c121b9b233cb3008:0xefd0:AES": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c selects the AES-NI routines only after CPU_IsSupported_AES(); the rebuilt functions contain legacy AESENC/AESDEC encodings, not VAES."
+  },
+  "bfaceed09881c29c34352999bb31f43a564c4ddc70d32191c121b9b233cb3008:0xefe8:AES": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c selects the AES-NI routines only after CPU_IsSupported_AES(); the rebuilt functions contain legacy AESENC/AESDEC encodings, not VAES."
+  },
+  "bfaceed09881c29c34352999bb31f43a564c4ddc70d32191c121b9b233cb3008:0xefed:AES": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c selects the AES-NI routines only after CPU_IsSupported_AES(); the rebuilt functions contain legacy AESENC/AESDEC encodings, not VAES."
+  },
+  "bfaceed09881c29c34352999bb31f43a564c4ddc70d32191c121b9b233cb3008:0xf13c:AVX2": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c dispatches the _HW_256 routines only after CPU_IsSupported_VAES_AVX2(); the legacy AES entry points no longer contain VAES after the patched relink."
+  },
+  "bfaceed09881c29c34352999bb31f43a564c4ddc70d32191c121b9b233cb3008:0xf141:AVX2": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c dispatches the _HW_256 routines only after CPU_IsSupported_VAES_AVX2(); the legacy AES entry points no longer contain VAES after the patched relink."
+  },
+  "bfaceed09881c29c34352999bb31f43a564c4ddc70d32191c121b9b233cb3008:0xf146:AVX2": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c dispatches the _HW_256 routines only after CPU_IsSupported_VAES_AVX2(); the legacy AES entry points no longer contain VAES after the patched relink."
+  },
+  "bfaceed09881c29c34352999bb31f43a564c4ddc70d32191c121b9b233cb3008:0xf14b:AVX2": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c dispatches the _HW_256 routines only after CPU_IsSupported_VAES_AVX2(); the legacy AES entry points no longer contain VAES after the patched relink."
+  },
+  "bfaceed09881c29c34352999bb31f43a564c4ddc70d32191c121b9b233cb3008:0xf153:AVX2": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c dispatches the _HW_256 routines only after CPU_IsSupported_VAES_AVX2(); the legacy AES entry points no longer contain VAES after the patched relink."
+  },
+  "bfaceed09881c29c34352999bb31f43a564c4ddc70d32191c121b9b233cb3008:0xf15b:AVX2": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c dispatches the _HW_256 routines only after CPU_IsSupported_VAES_AVX2(); the legacy AES entry points no longer contain VAES after the patched relink."
+  },
+  "bfaceed09881c29c34352999bb31f43a564c4ddc70d32191c121b9b233cb3008:0xf166:AVX2": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c dispatches the _HW_256 routines only after CPU_IsSupported_VAES_AVX2(); the legacy AES entry points no longer contain VAES after the patched relink."
+  },
+  "bfaceed09881c29c34352999bb31f43a564c4ddc70d32191c121b9b233cb3008:0xf16a:AVX2": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c dispatches the _HW_256 routines only after CPU_IsSupported_VAES_AVX2(); the legacy AES entry points no longer contain VAES after the patched relink."
+  },
+  "bfaceed09881c29c34352999bb31f43a564c4ddc70d32191c121b9b233cb3008:0xf17b:VAES": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c dispatches the _HW_256 routines only after CPU_IsSupported_VAES_AVX2(); the legacy AES entry points no longer contain VAES after the patched relink."
+  },
+  "bfaceed09881c29c34352999bb31f43a564c4ddc70d32191c121b9b233cb3008:0xf180:VAES": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c dispatches the _HW_256 routines only after CPU_IsSupported_VAES_AVX2(); the legacy AES entry points no longer contain VAES after the patched relink."
+  },
+  "bfaceed09881c29c34352999bb31f43a564c4ddc70d32191c121b9b233cb3008:0xf185:VAES": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c dispatches the _HW_256 routines only after CPU_IsSupported_VAES_AVX2(); the legacy AES entry points no longer contain VAES after the patched relink."
+  },
+  "bfaceed09881c29c34352999bb31f43a564c4ddc70d32191c121b9b233cb3008:0xf18a:VAES": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c dispatches the _HW_256 routines only after CPU_IsSupported_VAES_AVX2(); the legacy AES entry points no longer contain VAES after the patched relink."
+  },
+  "bfaceed09881c29c34352999bb31f43a564c4ddc70d32191c121b9b233cb3008:0xf18f:VAES": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c dispatches the _HW_256 routines only after CPU_IsSupported_VAES_AVX2(); the legacy AES entry points no longer contain VAES after the patched relink."
+  },
+  "bfaceed09881c29c34352999bb31f43a564c4ddc70d32191c121b9b233cb3008:0xf194:VAES": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c dispatches the _HW_256 routines only after CPU_IsSupported_VAES_AVX2(); the legacy AES entry points no longer contain VAES after the patched relink."
+  },
+  "bfaceed09881c29c34352999bb31f43a564c4ddc70d32191c121b9b233cb3008:0xf199:VAES": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c dispatches the _HW_256 routines only after CPU_IsSupported_VAES_AVX2(); the legacy AES entry points no longer contain VAES after the patched relink."
+  },
+  "bfaceed09881c29c34352999bb31f43a564c4ddc70d32191c121b9b233cb3008:0xf19e:VAES": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c dispatches the _HW_256 routines only after CPU_IsSupported_VAES_AVX2(); the legacy AES entry points no longer contain VAES after the patched relink."
+  },
+  "bfaceed09881c29c34352999bb31f43a564c4ddc70d32191c121b9b233cb3008:0xf1a5:VAES": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c dispatches the _HW_256 routines only after CPU_IsSupported_VAES_AVX2(); the legacy AES entry points no longer contain VAES after the patched relink."
+  },
+  "bfaceed09881c29c34352999bb31f43a564c4ddc70d32191c121b9b233cb3008:0xf1aa:VAES": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c dispatches the _HW_256 routines only after CPU_IsSupported_VAES_AVX2(); the legacy AES entry points no longer contain VAES after the patched relink."
+  },
+  "bfaceed09881c29c34352999bb31f43a564c4ddc70d32191c121b9b233cb3008:0xf1af:VAES": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c dispatches the _HW_256 routines only after CPU_IsSupported_VAES_AVX2(); the legacy AES entry points no longer contain VAES after the patched relink."
+  },
+  "bfaceed09881c29c34352999bb31f43a564c4ddc70d32191c121b9b233cb3008:0xf1b4:VAES": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c dispatches the _HW_256 routines only after CPU_IsSupported_VAES_AVX2(); the legacy AES entry points no longer contain VAES after the patched relink."
+  },
+  "bfaceed09881c29c34352999bb31f43a564c4ddc70d32191c121b9b233cb3008:0xf1b9:VAES": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c dispatches the _HW_256 routines only after CPU_IsSupported_VAES_AVX2(); the legacy AES entry points no longer contain VAES after the patched relink."
+  },
+  "bfaceed09881c29c34352999bb31f43a564c4ddc70d32191c121b9b233cb3008:0xf1be:VAES": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c dispatches the _HW_256 routines only after CPU_IsSupported_VAES_AVX2(); the legacy AES entry points no longer contain VAES after the patched relink."
+  },
+  "bfaceed09881c29c34352999bb31f43a564c4ddc70d32191c121b9b233cb3008:0xf1c3:VAES": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c dispatches the _HW_256 routines only after CPU_IsSupported_VAES_AVX2(); the legacy AES entry points no longer contain VAES after the patched relink."
+  },
+  "bfaceed09881c29c34352999bb31f43a564c4ddc70d32191c121b9b233cb3008:0xf1c8:VAES": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c dispatches the _HW_256 routines only after CPU_IsSupported_VAES_AVX2(); the legacy AES entry points no longer contain VAES after the patched relink."
+  },
+  "bfaceed09881c29c34352999bb31f43a564c4ddc70d32191c121b9b233cb3008:0xf1cd:AVX2": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c dispatches the _HW_256 routines only after CPU_IsSupported_VAES_AVX2(); the legacy AES entry points no longer contain VAES after the patched relink."
+  },
+  "bfaceed09881c29c34352999bb31f43a564c4ddc70d32191c121b9b233cb3008:0xf1d3:AVX2": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c dispatches the _HW_256 routines only after CPU_IsSupported_VAES_AVX2(); the legacy AES entry points no longer contain VAES after the patched relink."
+  },
+  "bfaceed09881c29c34352999bb31f43a564c4ddc70d32191c121b9b233cb3008:0xf1d9:AVX2": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c dispatches the _HW_256 routines only after CPU_IsSupported_VAES_AVX2(); the legacy AES entry points no longer contain VAES after the patched relink."
+  },
+  "bfaceed09881c29c34352999bb31f43a564c4ddc70d32191c121b9b233cb3008:0xf1dd:AVX2": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c dispatches the _HW_256 routines only after CPU_IsSupported_VAES_AVX2(); the legacy AES entry points no longer contain VAES after the patched relink."
+  },
+  "bfaceed09881c29c34352999bb31f43a564c4ddc70d32191c121b9b233cb3008:0xf1e2:AVX2": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c dispatches the _HW_256 routines only after CPU_IsSupported_VAES_AVX2(); the legacy AES entry points no longer contain VAES after the patched relink."
+  },
+  "bfaceed09881c29c34352999bb31f43a564c4ddc70d32191c121b9b233cb3008:0xf1e7:AVX2": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c dispatches the _HW_256 routines only after CPU_IsSupported_VAES_AVX2(); the legacy AES entry points no longer contain VAES after the patched relink."
+  },
+  "bfaceed09881c29c34352999bb31f43a564c4ddc70d32191c121b9b233cb3008:0xf1ec:AVX2": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c dispatches the _HW_256 routines only after CPU_IsSupported_VAES_AVX2(); the legacy AES entry points no longer contain VAES after the patched relink."
+  },
+  "bfaceed09881c29c34352999bb31f43a564c4ddc70d32191c121b9b233cb3008:0xf1f1:AVX2": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c dispatches the _HW_256 routines only after CPU_IsSupported_VAES_AVX2(); the legacy AES entry points no longer contain VAES after the patched relink."
+  },
+  "bfaceed09881c29c34352999bb31f43a564c4ddc70d32191c121b9b233cb3008:0xf1f9:AVX2": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c dispatches the _HW_256 routines only after CPU_IsSupported_VAES_AVX2(); the legacy AES entry points no longer contain VAES after the patched relink."
+  },
+  "bfaceed09881c29c34352999bb31f43a564c4ddc70d32191c121b9b233cb3008:0xf201:AVX2": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c dispatches the _HW_256 routines only after CPU_IsSupported_VAES_AVX2(); the legacy AES entry points no longer contain VAES after the patched relink."
+  },
+  "bfaceed09881c29c34352999bb31f43a564c4ddc70d32191c121b9b233cb3008:0xf2a0:VAES": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c dispatches the _HW_256 routines only after CPU_IsSupported_VAES_AVX2(); the legacy AES entry points no longer contain VAES after the patched relink."
+  },
+  "bfaceed09881c29c34352999bb31f43a564c4ddc70d32191c121b9b233cb3008:0xf2a7:VAES": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c dispatches the _HW_256 routines only after CPU_IsSupported_VAES_AVX2(); the legacy AES entry points no longer contain VAES after the patched relink."
+  },
+  "bfaceed09881c29c34352999bb31f43a564c4ddc70d32191c121b9b233cb3008:0xf2b7:VAES": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c dispatches the _HW_256 routines only after CPU_IsSupported_VAES_AVX2(); the legacy AES entry points no longer contain VAES after the patched relink."
+  },
+  "bfaceed09881c29c34352999bb31f43a564c4ddc70d32191c121b9b233cb3008:0xf2bd:VAES": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c dispatches the _HW_256 routines only after CPU_IsSupported_VAES_AVX2(); the legacy AES entry points no longer contain VAES after the patched relink."
+  },
+  "bfaceed09881c29c34352999bb31f43a564c4ddc70d32191c121b9b233cb3008:0xf436:AVX2": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c dispatches the _HW_256 routines only after CPU_IsSupported_VAES_AVX2(); the legacy AES entry points no longer contain VAES after the patched relink."
+  },
+  "bfaceed09881c29c34352999bb31f43a564c4ddc70d32191c121b9b233cb3008:0xf440:AVX2": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c dispatches the _HW_256 routines only after CPU_IsSupported_VAES_AVX2(); the legacy AES entry points no longer contain VAES after the patched relink."
+  },
+  "bfaceed09881c29c34352999bb31f43a564c4ddc70d32191c121b9b233cb3008:0xf44e:AVX2": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c dispatches the _HW_256 routines only after CPU_IsSupported_VAES_AVX2(); the legacy AES entry points no longer contain VAES after the patched relink."
+  },
+  "bfaceed09881c29c34352999bb31f43a564c4ddc70d32191c121b9b233cb3008:0xf452:AVX2": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c dispatches the _HW_256 routines only after CPU_IsSupported_VAES_AVX2(); the legacy AES entry points no longer contain VAES after the patched relink."
+  },
+  "bfaceed09881c29c34352999bb31f43a564c4ddc70d32191c121b9b233cb3008:0xf45a:AVX2": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c dispatches the _HW_256 routines only after CPU_IsSupported_VAES_AVX2(); the legacy AES entry points no longer contain VAES after the patched relink."
+  },
+  "bfaceed09881c29c34352999bb31f43a564c4ddc70d32191c121b9b233cb3008:0xf45e:AVX2": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c dispatches the _HW_256 routines only after CPU_IsSupported_VAES_AVX2(); the legacy AES entry points no longer contain VAES after the patched relink."
+  },
+  "bfaceed09881c29c34352999bb31f43a564c4ddc70d32191c121b9b233cb3008:0xf466:AVX2": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c dispatches the _HW_256 routines only after CPU_IsSupported_VAES_AVX2(); the legacy AES entry points no longer contain VAES after the patched relink."
+  },
+  "bfaceed09881c29c34352999bb31f43a564c4ddc70d32191c121b9b233cb3008:0xf46a:AVX2": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c dispatches the _HW_256 routines only after CPU_IsSupported_VAES_AVX2(); the legacy AES entry points no longer contain VAES after the patched relink."
+  },
+  "bfaceed09881c29c34352999bb31f43a564c4ddc70d32191c121b9b233cb3008:0xf46e:AVX2": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c dispatches the _HW_256 routines only after CPU_IsSupported_VAES_AVX2(); the legacy AES entry points no longer contain VAES after the patched relink."
+  },
+  "bfaceed09881c29c34352999bb31f43a564c4ddc70d32191c121b9b233cb3008:0xf472:AVX2": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c dispatches the _HW_256 routines only after CPU_IsSupported_VAES_AVX2(); the legacy AES entry points no longer contain VAES after the patched relink."
+  },
+  "bfaceed09881c29c34352999bb31f43a564c4ddc70d32191c121b9b233cb3008:0xf476:AVX2": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c dispatches the _HW_256 routines only after CPU_IsSupported_VAES_AVX2(); the legacy AES entry points no longer contain VAES after the patched relink."
+  },
+  "bfaceed09881c29c34352999bb31f43a564c4ddc70d32191c121b9b233cb3008:0xf47a:AVX2": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c dispatches the _HW_256 routines only after CPU_IsSupported_VAES_AVX2(); the legacy AES entry points no longer contain VAES after the patched relink."
+  },
+  "bfaceed09881c29c34352999bb31f43a564c4ddc70d32191c121b9b233cb3008:0xf47e:AVX2": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c dispatches the _HW_256 routines only after CPU_IsSupported_VAES_AVX2(); the legacy AES entry points no longer contain VAES after the patched relink."
+  },
+  "bfaceed09881c29c34352999bb31f43a564c4ddc70d32191c121b9b233cb3008:0xf482:AVX2": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c dispatches the _HW_256 routines only after CPU_IsSupported_VAES_AVX2(); the legacy AES entry points no longer contain VAES after the patched relink."
+  },
+  "bfaceed09881c29c34352999bb31f43a564c4ddc70d32191c121b9b233cb3008:0xf486:AVX2": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c dispatches the _HW_256 routines only after CPU_IsSupported_VAES_AVX2(); the legacy AES entry points no longer contain VAES after the patched relink."
+  },
+  "bfaceed09881c29c34352999bb31f43a564c4ddc70d32191c121b9b233cb3008:0xf48a:AVX2": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c dispatches the _HW_256 routines only after CPU_IsSupported_VAES_AVX2(); the legacy AES entry points no longer contain VAES after the patched relink."
+  },
+  "bfaceed09881c29c34352999bb31f43a564c4ddc70d32191c121b9b233cb3008:0xf48e:AVX2": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c dispatches the _HW_256 routines only after CPU_IsSupported_VAES_AVX2(); the legacy AES entry points no longer contain VAES after the patched relink."
+  },
+  "bfaceed09881c29c34352999bb31f43a564c4ddc70d32191c121b9b233cb3008:0xf4ac:VAES": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c dispatches the _HW_256 routines only after CPU_IsSupported_VAES_AVX2(); the legacy AES entry points no longer contain VAES after the patched relink."
+  },
+  "bfaceed09881c29c34352999bb31f43a564c4ddc70d32191c121b9b233cb3008:0xf4b1:VAES": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c dispatches the _HW_256 routines only after CPU_IsSupported_VAES_AVX2(); the legacy AES entry points no longer contain VAES after the patched relink."
+  },
+  "bfaceed09881c29c34352999bb31f43a564c4ddc70d32191c121b9b233cb3008:0xf4b6:VAES": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c dispatches the _HW_256 routines only after CPU_IsSupported_VAES_AVX2(); the legacy AES entry points no longer contain VAES after the patched relink."
+  },
+  "bfaceed09881c29c34352999bb31f43a564c4ddc70d32191c121b9b233cb3008:0xf4bb:VAES": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c dispatches the _HW_256 routines only after CPU_IsSupported_VAES_AVX2(); the legacy AES entry points no longer contain VAES after the patched relink."
+  },
+  "bfaceed09881c29c34352999bb31f43a564c4ddc70d32191c121b9b233cb3008:0xf4c0:VAES": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c dispatches the _HW_256 routines only after CPU_IsSupported_VAES_AVX2(); the legacy AES entry points no longer contain VAES after the patched relink."
+  },
+  "bfaceed09881c29c34352999bb31f43a564c4ddc70d32191c121b9b233cb3008:0xf4c5:VAES": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c dispatches the _HW_256 routines only after CPU_IsSupported_VAES_AVX2(); the legacy AES entry points no longer contain VAES after the patched relink."
+  },
+  "bfaceed09881c29c34352999bb31f43a564c4ddc70d32191c121b9b233cb3008:0xf4ca:VAES": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c dispatches the _HW_256 routines only after CPU_IsSupported_VAES_AVX2(); the legacy AES entry points no longer contain VAES after the patched relink."
+  },
+  "bfaceed09881c29c34352999bb31f43a564c4ddc70d32191c121b9b233cb3008:0xf4cf:VAES": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c dispatches the _HW_256 routines only after CPU_IsSupported_VAES_AVX2(); the legacy AES entry points no longer contain VAES after the patched relink."
+  },
+  "bfaceed09881c29c34352999bb31f43a564c4ddc70d32191c121b9b233cb3008:0xf4db:VAES": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c dispatches the _HW_256 routines only after CPU_IsSupported_VAES_AVX2(); the legacy AES entry points no longer contain VAES after the patched relink."
+  },
+  "bfaceed09881c29c34352999bb31f43a564c4ddc70d32191c121b9b233cb3008:0xf4e0:VAES": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c dispatches the _HW_256 routines only after CPU_IsSupported_VAES_AVX2(); the legacy AES entry points no longer contain VAES after the patched relink."
+  },
+  "bfaceed09881c29c34352999bb31f43a564c4ddc70d32191c121b9b233cb3008:0xf4e5:VAES": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c dispatches the _HW_256 routines only after CPU_IsSupported_VAES_AVX2(); the legacy AES entry points no longer contain VAES after the patched relink."
+  },
+  "bfaceed09881c29c34352999bb31f43a564c4ddc70d32191c121b9b233cb3008:0xf4ea:VAES": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c dispatches the _HW_256 routines only after CPU_IsSupported_VAES_AVX2(); the legacy AES entry points no longer contain VAES after the patched relink."
+  },
+  "bfaceed09881c29c34352999bb31f43a564c4ddc70d32191c121b9b233cb3008:0xf4ef:VAES": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c dispatches the _HW_256 routines only after CPU_IsSupported_VAES_AVX2(); the legacy AES entry points no longer contain VAES after the patched relink."
+  },
+  "bfaceed09881c29c34352999bb31f43a564c4ddc70d32191c121b9b233cb3008:0xf4f4:VAES": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c dispatches the _HW_256 routines only after CPU_IsSupported_VAES_AVX2(); the legacy AES entry points no longer contain VAES after the patched relink."
+  },
+  "bfaceed09881c29c34352999bb31f43a564c4ddc70d32191c121b9b233cb3008:0xf4f9:VAES": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c dispatches the _HW_256 routines only after CPU_IsSupported_VAES_AVX2(); the legacy AES entry points no longer contain VAES after the patched relink."
+  },
+  "bfaceed09881c29c34352999bb31f43a564c4ddc70d32191c121b9b233cb3008:0xf4fe:VAES": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c dispatches the _HW_256 routines only after CPU_IsSupported_VAES_AVX2(); the legacy AES entry points no longer contain VAES after the patched relink."
+  },
+  "bfaceed09881c29c34352999bb31f43a564c4ddc70d32191c121b9b233cb3008:0xf503:AVX2": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c dispatches the _HW_256 routines only after CPU_IsSupported_VAES_AVX2(); the legacy AES entry points no longer contain VAES after the patched relink."
+  },
+  "bfaceed09881c29c34352999bb31f43a564c4ddc70d32191c121b9b233cb3008:0xf50b:AVX2": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c dispatches the _HW_256 routines only after CPU_IsSupported_VAES_AVX2(); the legacy AES entry points no longer contain VAES after the patched relink."
+  },
+  "bfaceed09881c29c34352999bb31f43a564c4ddc70d32191c121b9b233cb3008:0xf515:AVX2": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c dispatches the _HW_256 routines only after CPU_IsSupported_VAES_AVX2(); the legacy AES entry points no longer contain VAES after the patched relink."
+  },
+  "bfaceed09881c29c34352999bb31f43a564c4ddc70d32191c121b9b233cb3008:0xf51f:AVX2": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c dispatches the _HW_256 routines only after CPU_IsSupported_VAES_AVX2(); the legacy AES entry points no longer contain VAES after the patched relink."
+  },
+  "bfaceed09881c29c34352999bb31f43a564c4ddc70d32191c121b9b233cb3008:0xf529:AVX2": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c dispatches the _HW_256 routines only after CPU_IsSupported_VAES_AVX2(); the legacy AES entry points no longer contain VAES after the patched relink."
+  },
+  "bfaceed09881c29c34352999bb31f43a564c4ddc70d32191c121b9b233cb3008:0xf539:AVX2": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c dispatches the _HW_256 routines only after CPU_IsSupported_VAES_AVX2(); the legacy AES entry points no longer contain VAES after the patched relink."
+  },
+  "bfaceed09881c29c34352999bb31f43a564c4ddc70d32191c121b9b233cb3008:0xf549:AVX2": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c dispatches the _HW_256 routines only after CPU_IsSupported_VAES_AVX2(); the legacy AES entry points no longer contain VAES after the patched relink."
+  },
+  "bfaceed09881c29c34352999bb31f43a564c4ddc70d32191c121b9b233cb3008:0xf559:AVX2": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c dispatches the _HW_256 routines only after CPU_IsSupported_VAES_AVX2(); the legacy AES entry points no longer contain VAES after the patched relink."
+  },
+  "bfaceed09881c29c34352999bb31f43a564c4ddc70d32191c121b9b233cb3008:0xf579:AVX2": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c dispatches the _HW_256 routines only after CPU_IsSupported_VAES_AVX2(); the legacy AES entry points no longer contain VAES after the patched relink."
+  },
+  "bfaceed09881c29c34352999bb31f43a564c4ddc70d32191c121b9b233cb3008:0xf5c0:VAES": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c dispatches the _HW_256 routines only after CPU_IsSupported_VAES_AVX2(); the legacy AES entry points no longer contain VAES after the patched relink."
+  },
+  "bfaceed09881c29c34352999bb31f43a564c4ddc70d32191c121b9b233cb3008:0xf5c5:VAES": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c dispatches the _HW_256 routines only after CPU_IsSupported_VAES_AVX2(); the legacy AES entry points no longer contain VAES after the patched relink."
+  },
+  "bfaceed09881c29c34352999bb31f43a564c4ddc70d32191c121b9b233cb3008:0xf5d3:VAES": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c dispatches the _HW_256 routines only after CPU_IsSupported_VAES_AVX2(); the legacy AES entry points no longer contain VAES after the patched relink."
+  },
+  "bfaceed09881c29c34352999bb31f43a564c4ddc70d32191c121b9b233cb3008:0xf5d8:VAES": {
+    "category": "correctly_guarded_cpu_dispatched_optimization_path",
+    "evidence": "external/lzma/C/Aes.c dispatches the _HW_256 routines only after CPU_IsSupported_VAES_AVX2(); the legacy AES entry points no longer contain VAES after the patched relink."
+  }
+}

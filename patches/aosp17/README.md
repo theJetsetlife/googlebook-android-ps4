@@ -11,7 +11,7 @@ These patches target the pinned, partial Android 17 checkout recorded in
 | `0004-runtime-apex-protobuf.patch` | `external/protobuf` | Permit the linker-specific protobuf library in `com.android.runtime` |
 | `0005-minigbm-amdgpu-linear-backend.patch` | `external/minigbm` | Register the existing linear dumb-buffer path for AMDGPU in Android's generic Minigbm build |
 | `0008-lzma-keep-vaes-out-of-aes-dispatch.patch` | `external/lzma` | Preserve legacy AES-NI encodings in AES-only dispatch paths; keep VAES in the separately guarded AVX2 path |
-| `0009-abseil-hash-legacy-aesni.patch` | `external/abseil-cpp` | Keep VAES out of compile-time AES hashing code in the bootstrap linker |
+| `0009-abseil-hash-legacy-aesni.patch` | `external/abseil-cpp` | Keep VAES out of AES hashing code and select the portable hash implementation until PS4 AES-NI support is verified |
 | `0010-zlib-legacy-pclmul-dispatch.patch` | `external/zlib` | Keep VPCLMULQDQ out of the SSE4.2+PCLMUL CRC dispatch path |
 
 The HWC3 patch was applied only after the companion preparation tool verified

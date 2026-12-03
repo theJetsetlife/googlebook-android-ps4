@@ -1,12 +1,48 @@
 From 474258796bcf112de75a1f89d022ba80b6d0b746 Mon Sep 17 00:00:00 2001
-Subject: [PATCH] external/abseil-cpp: keep VAES out of AES-only hash code
+Subject: [PATCH] external/abseil-cpp: avoid unverified Jaguar AES hash path
 
-Abseil selects this x86 AES path at compile time when AES and SSE4.2 are enabled; it has no runtime feature check at these call sites. Android LLVM lowered its 128-bit AES intrinsics to VAES. Preserve the hash algorithm while emitting legacy AESENC/AESDEC instructions.
+The Abseil hash implementation selects its AES-NI algorithm at compile time
+without a runtime feature check. The PS4 Jaguar AES CPUID bit remains
+unverified, so select Abseil's portable hash implementation for Android
+platform and no-TLS variants. Keep the legacy AES-NI encoding fix for other
+consumers that build the optimized path.
 
+diff --git a/Android.bp b/Android.bp
+index 5be4fd8..d7bbd28 100644
+--- a/Android.bp
++++ b/Android.bp
+@@ -3186,6 +3186,10 @@ genrule {
+ cc_library_static {
+     name: "absl_hash",
+     defaults: ["absl_defaults"],
++    // The PS4 Jaguar feature mask is not yet verified for AES-NI. Keep the
++    // portable hash implementation selected instead of compiling an
++    // unconditional AES-NI path into consumers such as init.
++    cflags: ["-DABSL_DISABLE_AES_SIMD"],
+     visibility: ["//visibility:public"],
+     srcs: [
+         "absl/hash/internal/hash.cc",
+@@ -3233,6 +3237,7 @@ cc_library_static {
+ cc_library_static {
+     name: "absl_hash_notls",
+     defaults: ["absl_notls_defaults"],
++    cflags: ["-DABSL_DISABLE_AES_SIMD"],
+     visibility: ["//external/protobuf"],
+     srcs: [
+         "absl/hash/internal/hash.cc",
 diff --git a/absl/hash/internal/hash.cc b/absl/hash/internal/hash.cc
-index 23caae9..6e4f855 100644
+index 23caae9..2dd13a0 100644
 --- a/absl/hash/internal/hash.cc
 +++ b/absl/hash/internal/hash.cc
+@@ -28,7 +28,7 @@
+ 
+ #ifdef ABSL_AES_INTERNAL_HAVE_X86_SIMD
+ #error ABSL_AES_INTERNAL_HAVE_X86_SIMD cannot be directly set
+-#elif defined(__SSE4_2__) && defined(__AES__)
++#elif defined(__SSE4_2__) && defined(__AES__) && !defined(ABSL_DISABLE_AES_SIMD)
+ #define ABSL_AES_INTERNAL_HAVE_X86_SIMD
+ #endif
+ 
 @@ -50,10 +50,22 @@ void PrefetchFutureDataToLocalCache(const uint8_t* ptr) {
  }
  

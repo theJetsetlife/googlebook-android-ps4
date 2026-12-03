@@ -33,7 +33,7 @@ except ImportError as exc:  # pragma: no cover - exercised by command-line use
 
 
 SCHEMA = 10
-CLOSURE_SCHEMA = 2
+CLOSURE_SCHEMA = 3
 ELF_MAGIC = b"\x7fELF"
 SHT_PROGBITS = 1
 SHT_SYMTAB = 2
@@ -875,12 +875,28 @@ def build_dependency_report(binaries: dict[str, dict], rc_seeds: list[dict]) -> 
                 return "/" + component + "/" + path[offset + len(marker):]
         return None
 
-    def library_dirs(path: str | None, record: dict) -> list[str]:
+    def namespace_for(path: str | None, record: dict) -> str | None:
+        interpreter = record.get("interpreter") or ""
+        if "/bootstrap/" in interpreter or "/bootstrap/" in (path or ""):
+            return "bootstrap"
+        if path and path.startswith("/apex/"):
+            return "apex:" + path.split("/", 3)[2]
+        return None
+
+    def library_dirs(path: str | None, record: dict, namespace: str | None) -> list[str]:
+        # Android's bootstrap linker keeps the bootstrap Bionic namespace for
+        # the whole dependency closure, including system libraries that
+        # themselves need libc/libdl/libm. Resolve those dependencies against
+        # the bootstrap copies before considering ordinary system libraries.
+        if namespace == "bootstrap":
+            return ["/system/lib64/bootstrap", "/system/lib64", "/system_ext/lib64", "/product/lib64"]
+        if namespace and namespace.startswith("apex:"):
+            module = namespace.split(":", 1)[1]
+            return [f"/apex/{module}/lib64", "/system/lib64", "/system_ext/lib64"]
         if path and path.startswith("/apex/"):
             module = path.split("/", 3)[2]
             return [f"/apex/{module}/lib64", "/system/lib64", "/system_ext/lib64"]
-        interpreter = record.get("interpreter") or ""
-        if "/system/lib64/bootstrap/" in (path or "") or "/bootstrap/" in interpreter:
+        if "/system/lib64/bootstrap/" in (path or ""):
             return ["/system/lib64/bootstrap", "/system/lib64"]
         component = str(record.get("component", "")).split("(", 1)[0]
         order = {
@@ -920,6 +936,8 @@ def build_dependency_report(binaries: dict[str, dict], rc_seeds: list[dict]) -> 
     for seed_path, meta in sorted(seeds.items(), key=lambda item: (item[1]["phase_rank"], item[0])):
         visited, queue = set(), [seed_path]
         edges = []
+        seed_namespace = namespace_for(image_path(seed_path, binaries.get(seed_path, {})),
+                                      binaries.get(seed_path, {}))
         while queue:
             current = queue.pop(0)
             if current in visited:
@@ -944,7 +962,7 @@ def build_dependency_report(binaries: dict[str, dict], rc_seeds: list[dict]) -> 
                 candidates = sorted(set(basename_map.get(needed, [])))
                 path = record.get("virtual_path") or image_path(current, record)
                 selected = []
-                for directory in library_dirs(path, record):
+                for directory in library_dirs(path, record, seed_namespace):
                     selected = sorted(set(virtual_paths.get(f"{directory}/{needed}", [])))
                     if selected:
                         break

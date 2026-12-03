@@ -1,0 +1,85 @@
+{
+  "candidate_base": "candidate-007",
+  "status": "isolated overlay staged; not applied to image",
+  "selinux": "enforcing policy retained; final context labels must be assigned from the assembled candidate file_contexts",
+  "avb": "not signed; final AVB verification required after image assembly",
+  "artifacts": [
+    {
+      "staged_path": "ramdisk/init",
+      "image_path": "/init",
+      "sha256": "b4932e07c935ce6c13365a119ed8b29e1ed766a7026142ba24e41bcffecb33be",
+      "expected_mode": "0755",
+      "expected_owner": "0:0",
+      "expected_file_context_type": "init_exec",
+      "soname": null,
+      "needed": []
+    },
+    {
+      "staged_path": "system/bin/init",
+      "image_path": "/system/bin/init",
+      "sha256": "2151387fc931dbd861237509584265cb08509ff0371b7086704bd5ca65028cf4",
+      "expected_mode": "0755",
+      "expected_owner": "0:0",
+      "expected_file_context_type": "init_exec",
+      "soname": null,
+      "needed": [
+        "libbase.so",
+        "libcutils.so",
+        "libext4_utils.so",
+        "libfs_mgr.so",
+        "libgsi.so",
+        "liblog.so",
+        "liblogwrap.so",
+        "liblp.so",
+        "libprocessgroup.so",
+        "libprocessgroup_setup.so",
+        "libselinux.so",
+        "libunwindstack.so",
+        "libutils.so",
+        "libvendorsupport.so",
+        "libc++.so",
+        "libc.so",
+        "libm.so",
+        "libdl.so"
+      ]
+    },
+    {
+      "staged_path": "system/bin/secilc",
+      "image_path": "/system/bin/secilc",
+      "sha256": "b5a4d30a6654f99d2312bf8a1ee557d4af64583d386355de7a5266f12a309ac5",
+      "expected_mode": "0755",
+      "expected_owner": "0:0",
+      "expected_file_context_type": null,
+      "soname": null,
+      "needed": [
+        "libc.so",
+        "libm.so",
+        "libdl.so"
+      ]
+    },
+    {
+      "staged_path": "system/bin/bootstrap/linker64",
+      "image_path": "/system/bin/bootstrap/linker64",
+      "sha256": "5c1c6978910d85af52ef9d01a0881f99207841bfa6c49a204e59e2707b8c9293",
+      "expected_mode": "0755",
+      "expected_owner": "0:0",
+      "expected_file_context_type": "system_linker_exec",
+      "soname": "ld-android.so",
+      "needed": []
+    },
+    {
+      "staged_path": "system/lib64/liblzma.so",
+      "image_path": "/system/lib64/liblzma.so",
+      "sha256": "2193266299bce552147c9a6f354cc4e7956e0acf8b47f2440266caf21b0ca2f9",
+      "expected_mode": "0644",
+      "expected_owner": "0:0",
+      "expected_file_context_type": null,
+      "soname": "liblzma.so",
+      "needed": [
+        "libc.so",
+        "libm.so",
+        "libdl.so"
+      ]
+    }
+  ]
+}
