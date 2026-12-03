@@ -37,6 +37,7 @@
   <project path="external/kernel-headers" name="platform/external/kernel-headers" revision="68a96878f2ce5dd13f49c366bb9dabe48975e2ad" />
   <project path="external/libcxx" name="platform/external/libcxx" revision="88894a62bb97313ed9bf79a546f1486de4b2e723" />
   <project path="external/libcxxabi" name="platform/external/libcxxabi" revision="84450eba5a24fe5b7df77ed1307bfada05b14dc7" />
+  <project path="external/libchrome" name="platform/external/libchrome" revision="0aba0dccfcd93d8303678a4beb61594f7582c73c" />
   <project path="external/libdisplay-info" name="platform/external/libdisplay-info" revision="ece44313d723c11983e8d2fb01411eb11e717e3f" />
   <project path="external/libdrm" name="platform/external/libdrm" revision="12b44e2c3b5186a7e84a5f21830b077cb8587861" />
   <project path="external/libxml2" name="platform/external/libxml2" revision="e57cff8da55134774646a521a797bb03d46babd8" />
@@ -188,5 +189,6 @@
   <project path="system/memory/libdmabufheap" name="platform/system/memory/libdmabufheap" revision="09fe72b6ce0feead1b97c2859979b125f815d9b0" />
   <project path="system/memory/libmemunreachable" name="platform/system/memory/libmemunreachable" revision="c3dc0b2f3ce01b53388635a14b01ca7e7a7000cc" />
   <project path="system/memory/lmkd" name="platform/system/memory/lmkd" revision="c3601e823bd07c9c190f67e2f9bc7486e4978328" />
+  <project path="system/tools/mkbootimg" name="platform/system/tools/mkbootimg" revision="4a27dd13adf9846e12d585d6fe99a375ebb58396" />
   <project path="tools/apksig" name="platform/tools/apksig" revision="179f60df00d242f6bb22acf828b0884eac2d5f72" />
 </manifest>

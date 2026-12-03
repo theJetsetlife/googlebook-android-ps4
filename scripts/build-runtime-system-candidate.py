@@ -38,6 +38,8 @@ def main():
     parser.add_argument("--bootstrap-linker", type=Path, required=True)
     parser.add_argument("--bootstrap-lib-dir", type=Path,
                         help="Android 17 runtime APEX lib64/bionic directory to stage into system/lib64/bootstrap")
+    parser.add_argument("--init-binary", type=Path,
+                        help="Jaguar-compiled Android init binary to stage at system/bin/init")
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--avbtool", type=Path, required=True)
     parser.add_argument("--fec", type=Path, required=True,
@@ -55,6 +57,10 @@ def main():
         if not path.is_file():
             raise SystemExit(f"Expected a regular input file: {path}")
         setattr(args, name, path)
+    if args.init_binary is not None:
+        args.init_binary = args.init_binary.resolve(strict=True)
+        if not args.init_binary.is_file():
+            raise SystemExit(f"Expected a regular init binary: {args.init_binary}")
     if args.bootstrap_lib_dir is not None:
         args.bootstrap_lib_dir = args.bootstrap_lib_dir.resolve(strict=True)
         if not args.bootstrap_lib_dir.is_dir():
@@ -78,6 +84,8 @@ def main():
         for source, destination, _, _, _ in replacements[-4:]:
             if not source.is_file():
                 raise SystemExit(f"Missing Android runtime bootstrap library: {source}")
+    if args.init_binary is not None:
+        replacements.append((args.init_binary, tree / "system/bin/init", 0, 2000, 0o755))
     replacement_records = []
     if not args.resume:
         run([args.fsck_erofs, "--extract=" + str(tree), "--preserve", "--xattrs",

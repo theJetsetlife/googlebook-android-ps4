@@ -26,6 +26,8 @@ VBMETA_A_START_SECTOR = 27_942_912
 VBMETA_A_SIZE = 4 * 1024 * 1024
 GBVENDOR_START_SECTOR = 37_378_048
 GBVENDOR_SIZE = 743_424 * SECTOR
+INIT_BOOT_A_START_SECTOR = 28_090_368
+INIT_BOOT_A_SIZE = 16_384 * SECTOR
 CHUNK = 8 * 1024 * 1024
 
 
@@ -140,6 +142,8 @@ def main():
     parser.add_argument("--vendor-image", type=Path, required=True)
     parser.add_argument("--gbvendor-erofs-image", type=Path, required=True,
                         help="Raw EROFS payload for the physical GBVENDOR partition")
+    parser.add_argument("--init-boot-image", type=Path,
+                        help="Rebuilt init_boot_a image including its AVB footer")
     parser.add_argument("--vbmeta-image", type=Path, required=True)
     parser.add_argument("--avb-key", type=Path, required=True)
     parser.add_argument("--avbtool", type=Path, required=True)
@@ -156,6 +160,10 @@ def main():
         if not path.is_file():
             raise SystemExit(f"Expected a regular file: {path}")
         setattr(args, name, path)
+    if args.init_boot_image is not None:
+        args.init_boot_image = args.init_boot_image.resolve(strict=True)
+        if not args.init_boot_image.is_file():
+            raise SystemExit(f"Expected a regular init_boot image: {args.init_boot_image}")
     if args.source_image.stat().st_size != RAW_SIZE:
         raise SystemExit(f"Unexpected source image size: {args.source_image.stat().st_size}")
     if args.system_image.stat().st_size != SYSTEM_A_SIZE:
@@ -164,6 +172,8 @@ def main():
         raise SystemExit("vendor_a image does not fill its declared LP partition capacity")
     if args.gbvendor_erofs_image.stat().st_size > GBVENDOR_SIZE:
         raise SystemExit("GBVENDOR EROFS image exceeds its declared GPT partition capacity")
+    if args.init_boot_image is not None and args.init_boot_image.stat().st_size > INIT_BOOT_A_SIZE:
+        raise SystemExit("init_boot image exceeds its declared GPT partition capacity")
     run(["fsck.erofs", "-p", args.gbvendor_erofs_image])
     if args.vbmeta_image.stat().st_size > VBMETA_A_SIZE:
         raise SystemExit("vbmeta_a image exceeds its GPT partition capacity")
@@ -181,6 +191,8 @@ def main():
         unchanged[name] = path
     required = {"boot", "init_boot", "pvmfw", "vendor_boot", "product",
                 "system_dlkm", "system_ext", "vendor_dlkm"}
+    if args.init_boot_image is not None:
+        required.remove("init_boot")
     if set(unchanged) != required:
         raise SystemExit(f"Unchanged AVB image set mismatch: {sorted(set(unchanged) ^ required)}")
 
@@ -199,6 +211,7 @@ def main():
     system_offset = super_start + SYSTEM_A_START_SECTOR * SECTOR
     vendor_offset = super_start + VENDOR_A_START_SECTOR * SECTOR
     gbvendor_offset = GBVENDOR_START_SECTOR * SECTOR
+    init_boot_offset = INIT_BOOT_A_START_SECTOR * SECTOR
     vbmeta_offset = VBMETA_A_START_SECTOR * SECTOR
     copy_range(args.system_image, raw_candidate, 0, system_offset, SYSTEM_A_SIZE)
     copy_range(args.vendor_image, raw_candidate, 0, vendor_offset, VENDOR_A_SIZE)
@@ -209,6 +222,14 @@ def main():
         destination.write(b"\0" * (GBVENDOR_SIZE - args.gbvendor_erofs_image.stat().st_size))
         destination.flush()
         os.fsync(destination.fileno())
+    if args.init_boot_image is not None:
+        with raw_candidate.open("r+b") as destination, args.init_boot_image.open("rb") as source:
+            destination.seek(init_boot_offset)
+            payload = source.read()
+            destination.write(payload)
+            destination.write(b"\0" * (INIT_BOOT_A_SIZE - len(payload)))
+            destination.flush()
+            os.fsync(destination.fileno())
     with raw_candidate.open("r+b") as destination, args.vbmeta_image.open("rb") as source:
         destination.seek(vbmeta_offset)
         payload = source.read()
@@ -223,6 +244,8 @@ def main():
         (gbvendor_offset, gbvendor_offset + GBVENDOR_SIZE),
         (vbmeta_offset, vbmeta_offset + VBMETA_A_SIZE),
     ]
+    if args.init_boot_image is not None:
+        allowed.append((init_boot_offset, init_boot_offset + INIT_BOOT_A_SIZE))
     _, candidate_outside_sha = compare_outside_allowed(args.source_image, raw_candidate, allowed)
     if digest_range(raw_candidate, system_offset, SYSTEM_A_SIZE) != sha256(args.system_image):
         raise SystemExit("system_a readback differs from signed system image")
@@ -234,6 +257,13 @@ def main():
                     GBVENDOR_SIZE - args.gbvendor_erofs_image.stat().st_size) != hashlib.sha256(
                         b"\0" * (GBVENDOR_SIZE - args.gbvendor_erofs_image.stat().st_size)).hexdigest():
         raise SystemExit("GBVENDOR trailing partition padding is not zeroed")
+    if args.init_boot_image is not None:
+        if digest_range(raw_candidate, init_boot_offset, args.init_boot_image.stat().st_size) != sha256(args.init_boot_image):
+            raise SystemExit("init_boot_a readback differs from rebuilt init_boot image")
+        if digest_range(raw_candidate, init_boot_offset + args.init_boot_image.stat().st_size,
+                        INIT_BOOT_A_SIZE - args.init_boot_image.stat().st_size) != hashlib.sha256(
+                            b"\0" * (INIT_BOOT_A_SIZE - args.init_boot_image.stat().st_size)).hexdigest():
+            raise SystemExit("init_boot_a trailing partition padding is not zeroed")
     if digest_range(raw_candidate, vbmeta_offset, args.vbmeta_image.stat().st_size) != sha256(args.vbmeta_image):
         raise SystemExit("vbmeta_a readback differs from signed vbmeta image")
 
@@ -280,6 +310,8 @@ def main():
         target.write(source.read(VBMETA_A_SIZE))
     for name, path in unchanged.items():
         (output / "partitions" / f"{name}.img").symlink_to(path)
+    if args.init_boot_image is not None:
+        (output / "partitions" / "init_boot.img").symlink_to(args.init_boot_image)
     (output / "partitions" / "system.img").symlink_to(unpacked / "system_a.img")
     (output / "partitions" / "vendor.img").symlink_to(unpacked / "vendor_a.img")
     verify = run(["python3", args.avbtool, "verify_image", "--image", vbmeta_partition,
@@ -294,7 +326,7 @@ def main():
         "candidate_image_size_bytes": raw_candidate.stat().st_size,
         "candidate_super_image": str(super_candidate),
         "candidate_super_sha256": sha256(super_candidate),
-        "bytes_outside_changed_system_vendor_gbvendor_vbmeta_ranges_unchanged": True,
+        "bytes_outside_changed_system_vendor_gbvendor_init_boot_vbmeta_ranges_unchanged": True,
         "candidate_outside_ranges_sha256": candidate_outside_sha,
         "updated_partition_images": {
             "system_a": {"sha256": sha256(args.system_image), "bytes": SYSTEM_A_SIZE},
@@ -304,11 +336,17 @@ def main():
                          "partition_bytes": GBVENDOR_SIZE,
                          "readback_sha256": sha256(gbvendor_readback),
                          "readback_fsck_erofs": "passed"},
+            **({"init_boot_a": {"sha256": sha256(args.init_boot_image),
+                                "bytes": args.init_boot_image.stat().st_size,
+                                "partition_bytes": INIT_BOOT_A_SIZE,
+                                "readback_sha256": digest_range(raw_candidate, init_boot_offset,
+                                                                 args.init_boot_image.stat().st_size)}}
+               if args.init_boot_image is not None else {}),
             "vbmeta_a": {"sha256": sha256(args.vbmeta_image), "bytes": VBMETA_A_SIZE},
         },
         "lp_metadata_matches_preserved_candidate": True,
         "lpunpack_partition_sha256": extracted_hashes,
-        "avb_verify_image": "passed; new vbmeta signature, system/vendor hashtrees, and retained descriptors verified",
+        "avb_verify_image": "passed; new vbmeta signature, changed descriptors, and retained descriptors verified",
         "avb_verify_log": verify.stdout + verify.stderr,
         "physical_storage_written": False,
         "limitations": [

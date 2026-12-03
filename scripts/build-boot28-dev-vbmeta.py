@@ -44,6 +44,8 @@ def main():
     parser.add_argument("--original-vbmeta", type=Path, required=True)
     parser.add_argument("--system-image", type=Path, required=True)
     parser.add_argument("--vendor-image", type=Path, required=True)
+    parser.add_argument("--init-boot-image", type=Path,
+                        help="rebuilt init_boot image with its own AVB hash footer")
     parser.add_argument("--avbtool", type=Path, required=True)
     parser.add_argument("--key", type=Path, required=True,
                         help="local 4096-bit RSA private key path; never commit this file")
@@ -62,6 +64,10 @@ def main():
         if not path.is_file():
             raise SystemExit(f"Expected a regular file: {path}")
         setattr(args, name, path)
+    if args.init_boot_image is not None:
+        args.init_boot_image = args.init_boot_image.resolve(strict=True)
+        if not args.init_boot_image.is_file():
+            raise SystemExit(f"Expected a regular init_boot image: {args.init_boot_image}")
     key = args.key.expanduser().resolve()
     if key.is_relative_to(REPOSITORY_ROOT):
         raise SystemExit("Refusing to use a development private key inside the Git worktree")
@@ -96,22 +102,31 @@ def main():
         d for d in descriptors
         if isinstance(d, (module.AvbHashDescriptor, module.AvbHashtreeDescriptor))
     ]
-    changed_descriptors = [
-        d for d in old_partition_descriptors
-        if isinstance(d, module.AvbHashtreeDescriptor) and d.partition_name in {"system", "vendor"}
-    ]
-    if {d.partition_name for d in changed_descriptors} != {"system", "vendor"}:
-        raise SystemExit("Original vbmeta does not contain exactly the system and vendor descriptors to replace")
+    def should_replace(descriptor):
+        if isinstance(descriptor, module.AvbHashtreeDescriptor):
+            return descriptor.partition_name in {"system", "vendor"}
+        return (args.init_boot_image is not None and
+                isinstance(descriptor, module.AvbHashDescriptor) and
+                descriptor.partition_name == "init_boot")
+
+    changed_descriptors = [d for d in old_partition_descriptors if should_replace(d)]
+    expected_changed = {"system", "vendor"} | ({"init_boot"} if args.init_boot_image else set())
+    if {d.partition_name for d in changed_descriptors} != expected_changed:
+        raise SystemExit(f"Original vbmeta does not contain the expected descriptors to replace: {expected_changed}")
+    if args.init_boot_image is not None and sum(
+            isinstance(d, module.AvbHashDescriptor) and d.partition_name == "init_boot"
+            for d in changed_descriptors) != 1:
+        raise SystemExit("Original vbmeta must contain exactly one init_boot hash descriptor")
 
     retained = [
         d for d in descriptors
-        if not (isinstance(d, module.AvbHashtreeDescriptor) and d.partition_name in {"system", "vendor"})
+        if not should_replace(d)
     ]
     retained_names = {
         d.partition_name for d in retained
         if isinstance(d, (module.AvbHashDescriptor, module.AvbHashtreeDescriptor))
     }
-    required_unchanged = retained_names - {"system", "vendor"}
+    required_unchanged = retained_names - expected_changed
     if set(unchanged) != required_unchanged:
         raise SystemExit(
             f"Unchanged image set differs; missing={sorted(required_unchanged - set(unchanged))}, "
@@ -138,6 +153,8 @@ def main():
                "--include_descriptors_from_image", carrier,
                "--include_descriptors_from_image", args.system_image,
                "--include_descriptors_from_image", args.vendor_image]
+    if args.init_boot_image is not None:
+        command += ["--include_descriptors_from_image", args.init_boot_image]
     print("+", " ".join(map(str, command)), flush=True)
     subprocess.run(command, check=True)
     if vbmeta.stat().st_size > PARTITION_SIZE:
@@ -148,6 +165,8 @@ def main():
         link.symlink_to(path)
     (output / "system.img").symlink_to(args.system_image)
     (output / "vendor.img").symlink_to(args.vendor_image)
+    if args.init_boot_image is not None:
+        (output / "init_boot.img").symlink_to(args.init_boot_image)
     info = subprocess.check_output(
         ["python3", args.avbtool, "info_image", "--image", str(vbmeta)], text=True)
     verify = subprocess.run(
@@ -163,7 +182,7 @@ def main():
         d.partition_name for d in result_descriptors
         if isinstance(d, (module.AvbHashDescriptor, module.AvbHashtreeDescriptor))
     }
-    if final_names != retained_names | {"system", "vendor"}:
+    if final_names != retained_names | expected_changed:
         raise SystemExit(f"Final descriptor set differs: {sorted(final_names)}")
 
     report = {
@@ -179,7 +198,7 @@ def main():
         "vbmeta_image_size_bytes": vbmeta.stat().st_size,
         "partition_size_bytes": PARTITION_SIZE,
         "retained_original_descriptors": len(retained),
-        "replaced_descriptors": ["system", "vendor"],
+        "replaced_descriptors": sorted(expected_changed),
         "verified_descriptors": sorted(final_names),
         "avbtool_verify_image": "passed; signature and all referenced data descriptors verified",
         "limitations": [
