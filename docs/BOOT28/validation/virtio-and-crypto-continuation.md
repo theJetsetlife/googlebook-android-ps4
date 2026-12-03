@@ -24,12 +24,10 @@ Evidence under `~/BOOT28-work/android17-generated/qemu-virtio-validation-010/`:
 - `probe-002`: no guest boot occurred; QEMU was invoked without its extracted
   module directory and rejected `virtio-gpu-pci` as an unknown device. This is a
   host invocation failure, not a graphics result.
-- `probe-003/invocation.json` and `probe-003/serial.log`: a corrected 240-second
-  observation was in progress when this report was prepared. The QEMU process
-  loaded the Virtio GPU and booted far enough to start the allocator, Zygote and
-  SurfaceFlinger. The serial log had reached approximately 178 guest seconds;
-  `result.json` had not yet been written. Treat all probe-003 conclusions as
-  preliminary until its bounded run finishes and the final log is reviewed.
+- `probe-003/invocation.json`, `probe-003/serial.log`, and `probe-003/result.json`:
+  corrected 240-second observation completed by reaching the configured timeout.
+  The result records `timed_out: true`, a null QEMU exit code, and no boot
+  acceptance. The final serial log reached approximately 237 guest seconds.
 
 Guest observations:
 
@@ -51,11 +49,15 @@ Guest observations:
   SystemServer result is established.
 - The last recorded global emulator counter was 19,922,944 at 175.029s. This is
   neither a per-process count nor physical Jaguar performance evidence.
-- The active probe-003 serial log also shows repeated lookups for unavailable
+- The probe-003 serial log also shows repeated lookups for unavailable
   desktop and framework services, a crashing `vendor.camera.provider-usb`, and
   `timberslide` exiting. These failures remain separate from the observed
   graphics service startup. No claim of SystemServer stability or boot
   completion is made.
+- The completed probe-003 log contains no `sys.boot_completed` property and no
+  SystemServer startup message. It again shows the unresolved
+  `OPENSSL_sk_sort_and_dedup` lookup and repeated camera provider crashes. The
+  longer timeout therefore does not advance the boot-completion result.
 
 ## Completed crypto build and import audit
 
