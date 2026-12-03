@@ -1,0 +1,52 @@
+{
+  "scope": "Selected target closure in generated Ninja graph; no actions executed",
+  "checkout": "/home/majorxghost/BOOT28-work/aosp-graph-isolated/source",
+  "graph": "/home/majorxghost/BOOT28-work/aosp-graph-isolated/source/out/combined-aosp_cf_x86_64_pc.ninja",
+  "targets": [
+    "com.android.runtime"
+  ],
+  "action_count": 7976,
+  "missing_dependency_diagnostics": [
+    {
+      "module": "aapt2",
+      "dependencies": "libpng"
+    },
+    {
+      "module": "crash_dump",
+      "dependencies": "libnative_bridge_support_accessor_headers, libnative_bridge_guest_state_accessor"
+    },
+    {
+      "module": "libart_headers",
+      "dependencies": "dlmalloc"
+    },
+    {
+      "module": "libartd-runtime",
+      "dependencies": "libcpu_features"
+    },
+    {
+      "module": "libartpalette",
+      "dependencies": "libartpalette-system"
+    },
+    {
+      "module": "libc_malloc_debug",
+      "dependencies": "libmemunreachable"
+    },
+    {
+      "module": "libselinux",
+      "dependencies": "libpcre2"
+    },
+    {
+      "module": "libzipalign",
+      "dependencies": "libzopfli"
+    },
+    {
+      "module": "sefcontext_compile",
+      "dependencies": "libpcre2"
+    },
+    {
+      "module": "signapk",
+      "dependencies": "apksig, bouncycastle-unbundled, bouncycastle-bcpkix-unbundled"
+    }
+  ],
+  "unparsed_error_actions": []
+}
