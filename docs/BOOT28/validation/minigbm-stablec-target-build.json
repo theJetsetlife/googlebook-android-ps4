@@ -1,0 +1,53 @@
+{
+  "target_product": "aosp_cf_x86_64_pc-cp2a-userdebug",
+  "architecture_variant": "jaguar",
+  "build_id": "CP2A.260605.016",
+  "build_method": "existing generated Soong/Ninja graph; direct module targets",
+  "targets": {
+    "mapper.minigbm": {
+      "actions": "1459/1459",
+      "log": "/home/majorxghost/BOOT28-work/BOOT28/reports/minigbm-stablec-mapper-direct-build.log"
+    },
+    "android.hardware.graphics.allocator-service.minigbm": {
+      "actions": "34/34",
+      "log": "/home/majorxghost/BOOT28-work/BOOT28/reports/minigbm-allocator-service-direct-build.log"
+    }
+  },
+  "artifacts": [
+    {
+      "path": "vendor/bin/hw/android.hardware.graphics.allocator-service.minigbm",
+      "sha256": "453b25a775072ef8c93cbbededcd2063a6a55d144015aa2d24836fbf6588061f"
+    },
+    {
+      "path": "vendor/lib64/hw/mapper.minigbm.so",
+      "sha256": "b255adfaa753d265b95419f2fa12085977db0802107c75cf0c0617a1d94595d6"
+    },
+    {
+      "path": "vendor/lib64/libminigbm_gralloc.so",
+      "sha256": "a1de6e21186c2921b9b3f02b5c27edbbe8c122a3c8f1aceb51ee2b29e1747e35"
+    },
+    {
+      "path": "vendor/lib64/libminigbm_gralloc4_utils.so",
+      "sha256": "8ce23306e64e43dea38801cd4fd4951496e009697cb4470daa823ce30dd03b63"
+    },
+    {
+      "path": "vendor/lib64/hw/gralloc.minigbm.so",
+      "sha256": "ee3cf016f8b877801d6e5eab7b3d544509a577532e1279fd1c13c8e32b376354"
+    },
+    {
+      "path": "vendor/lib64/hw/android.hardware.graphics.mapper@4.0-impl.minigbm.so",
+      "sha256": "e94b6d7a376fb5cc9bec12e61c79435cb9e3b0f6ef4f23762b7bb94ee5a7a6f3"
+    }
+  ],
+  "integration_candidate": {
+    "path": "/home/majorxghost/BOOT28-work/BOOT28/vendor-directory-soong-hwc3",
+    "preserved": true,
+    "comparison": "mapper.minigbm.so, allocator service, and libminigbm_gralloc.so hashes differ; existing candidate includes init, VINTF, and SELinux integration metadata"
+  },
+  "normal_soong_bootstrap": {
+    "status": "blocked",
+    "error": "Fuzzer doesn't exist: aoad_fuzzer",
+    "complete_product_image_assembled": false
+  },
+  "runtime_verified_on_ps4": false
+}

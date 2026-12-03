@@ -40,6 +40,8 @@
   <project path="external/libdrm" name="platform/external/libdrm" revision="12b44e2c3b5186a7e84a5f21830b077cb8587861" />
   <project path="external/mesa3d" name="platform/external/mesa3d" revision="875160ed32cc5bc32777fa04870a0a57ed38c987" />
   <project path="external/minigbm" name="platform/external/minigbm" revision="ce79bbee67b3e2ea7abb110e1415e9ceceaa6471" />
+  <project path="external/apache-xml" name="platform/external/apache-xml" revision="81c0feea7cb0987ae36811db43392c703576fb8f" />
+  <project path="external/okhttp" name="platform/external/okhttp" revision="7fec69d8a7874ed20e11a9211d04b9fca71dcd72" />
   <project path="external/nanopb-c" name="platform/external/nanopb-c" revision="11c0a81eb894486d883f0543b23d0cdab9f9d5ec" />
   <project path="external/open-dice" name="platform/external/open-dice" revision="ffb1ac65de9b449e31fa8e13fa7f679982f020bd" />
   <project path="external/pogreb" name="platform/external/pogreb" revision="46b62444a3e31bf834331a78234deedee386ad88" />
@@ -68,6 +70,7 @@
   <project path="frameworks/libs/modules-utils" name="platform/frameworks/libs/modules-utils" revision="a11fa5c814cc3239217ce4d093bfc5c808f73785" />
   <project path="frameworks/native" name="platform/frameworks/native" revision="ae266dcb706d083868578cfedce381ef44488a07" />
   <project path="frameworks/opt/net/wifi" name="platform/frameworks/opt/net/wifi" revision="12e5aa5f7224b05b6046613967c6d1de75aeaf26" />
+  <project path="frameworks/opt/car/services" name="platform/frameworks/opt/car/services" revision="2bb3349c1a84b9b15c5ef05ef9c2e3dc6dde427a" />
   <project path="hardware/google/interfaces" name="platform/hardware/google/interfaces" revision="a36774a8665b72a64cb495501984e8fa0cbb0e53" />
   <project path="hardware/interfaces" name="platform/hardware/interfaces" revision="0162af698935100a590b7359581ac8b1b80693e5" />
   <project path="hardware/libhardware" name="platform/hardware/libhardware" revision="97ee3e33ec5ba48c0eca8341ed377ac4497a0678" />
@@ -78,9 +81,11 @@
   <project path="packages/modules/DnsResolver" name="platform/packages/modules/DnsResolver" revision="0aeaf9d222ec761b9e0443a01c7a06590b9d1b4f" />
   <project path="packages/modules/Media" name="platform/packages/modules/Media" revision="efe6c6621fe6a6faee106a1230b010c32cb30c35" />
   <project path="packages/modules/NetworkStack" name="platform/packages/modules/NetworkStack" revision="928a826ae4887ce0e5d3c7209870e238cacbf548" />
+  <project path="packages/modules/StatsD" name="platform/packages/modules/StatsD" revision="8129a553528b0ef83e87e00c9f2604ed8afb2949" />
   <project path="packages/modules/NeuralNetworks" name="platform/packages/modules/NeuralNetworks" revision="a44a9032ab9a8438c0e13aca765d6ee4edebba2c" />
   <project path="packages/modules/Virtualization" name="platform/packages/modules/Virtualization" revision="22f1c9ee92b146e10c8f5e71338618f77ab1631e" />
   <project path="packages/modules/adb" name="platform/packages/modules/adb" revision="9084198a2d4b0f6a0f174260fb42da33485b684d" />
+  <project path="packages/modules/Wifi" name="platform/packages/modules/Wifi" revision="67beff9acf0e91046d2a9a36a68cb06ef263d1f1" />
   <project path="packages/modules/common" name="platform/packages/modules/common" revision="2c5d816b30e439bdfaf3a52a94e4ee8fbf6d739c" />
   <project path="packages/services/Car" name="platform/packages/services/Car" revision="9f04df65daa8b9a65ee05fd4039fe95446874d76" />
   <project path="platform_testing" name="platform/platform_testing" revision="6abefd291d50dee240ed2b22572d273175f070da" />
