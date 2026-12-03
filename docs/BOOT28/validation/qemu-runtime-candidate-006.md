@@ -30,5 +30,13 @@ candidate system tree was initially assembled. The next candidate stages the
 Jaguar-built library while preserving the target file's ownership, mode, and
 SELinux label, then repeats the image and QEMU checks.
 
+QEMU's CPU-model expansion for the exact probe command reports `sha-ni=false`
+and `avx2=false`, confirming the instruction mask is active. In the pinned
+BoringSSL source, `CRYPTO_is_x86_SHA_capable()` returns true unconditionally
+when compiled with `__SHA__`; the carried Ruby library's original compiler
+flags are unavailable. This points to the carried library's build-time feature
+selection as the next compatibility check if the Jaguar-built replacement
+still faults.
+
 Probe artifacts and the writable QEMU overlay remain outside Git. The harness
 records the timeout without treating it as a successful boot.
