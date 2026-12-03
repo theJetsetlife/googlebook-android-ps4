@@ -32,7 +32,7 @@ except ImportError as exc:  # pragma: no cover - exercised by command-line use
     ) from exc
 
 
-SCHEMA = 9
+SCHEMA = 10
 CLOSURE_SCHEMA = 2
 ELF_MAGIC = b"\x7fELF"
 SHT_PROGBITS = 1
@@ -151,7 +151,33 @@ class Elf64:
                     symbol = cstr(strings, name)
                     if symbol:
                         self.functions.append((value, value + size if size else value, symbol))
-        self.functions.sort(key=lambda x: (x[0], -(x[1] - x[0])))
+        raw_functions = sorted(self.functions, key=lambda x: (x[0], -(x[1] - x[0])))
+        sized_functions = []
+        executable_sections = self.executable_sections()
+        next_starts: list[int | None] = [None] * len(raw_functions)
+        next_start = None
+        index = len(raw_functions) - 1
+        while index >= 0:
+            start = raw_functions[index][0]
+            group_start = index
+            while group_start >= 0 and raw_functions[group_start][0] == start:
+                group_start -= 1
+            for item in range(group_start + 1, index + 1):
+                next_starts[item] = next_start
+            next_start = start
+            index = group_start
+        for index, (start, end, name) in enumerate(raw_functions):
+            if end == start:
+                symbol_end = next_starts[index]
+                if symbol_end is not None:
+                    end = symbol_end
+                else:
+                    section_end = next((s["addr"] + s["size"] for s in executable_sections
+                                        if s["addr"] <= start < s["addr"] + s["size"]), start)
+                    end = section_end
+            if end > start:
+                sized_functions.append((start, end, name))
+        self.functions = sized_functions
 
     def _parse_dynamic(self) -> None:
         d = self.data
@@ -208,10 +234,18 @@ class Elf64:
                 result.append({"name": f"PT_LOAD[{i}]", "addr": p_vaddr, "offset": p_offset, "size": p_filesz})
         return result
 
+    def executable_signature(self) -> tuple[tuple[int, int, str], ...]:
+        """Fingerprint executable section bytes independently of ELF symbols."""
+        signature = []
+        for section in self.executable_sections():
+            start, end = section["offset"], section["offset"] + section["size"]
+            signature.append((section["addr"], section["size"], hashlib.sha256(self.data[start:end]).hexdigest()))
+        return tuple(sorted(signature))
+
     def function_at(self, addr: int) -> tuple[str | None, int | None]:
         best = None
         for start, end, name in self.functions:
-            if start <= addr and (end == start or addr < end):
+            if start <= addr < end:
                 if best is None or (end - start) < (best[1] - best[0]):
                     best = (start, end, name)
         if best:
@@ -557,16 +591,16 @@ class Audit:
                 symbol_elf = Elf64(Path(symbol_source).expanduser().read_bytes())
                 if symbol_elf.machine != record.get("machine"):
                     raise ValueError("symbol ELF machine does not match candidate")
+                candidate_elf = Elf64(data)
+                if symbol_elf.executable_signature() != candidate_elf.executable_signature():
+                    raise ValueError("symbol ELF executable sections do not match candidate")
                 for finding in record.get("findings", []):
-                    if finding.get("function"):
-                        continue
                     function, function_offset = symbol_elf.function_at(
                         int(finding["elf_virtual_address"], 16)
                     )
-                    if function:
-                        finding["function"] = function
-                        finding["function_offset"] = f"0x{function_offset:x}"
-                        finding["symbol_source"] = str(symbol_source)
+                    finding["function"] = function
+                    finding["function_offset"] = f"0x{function_offset:x}" if function_offset is not None else None
+                    finding["symbol_source"] = str(symbol_source)
             except (OSError, ValueError) as exc:
                 self.issues.append({"path": symbol_source, "issue": f"symbol_map_error:{exc}"})
         for finding in record.get("findings", []):
@@ -966,6 +1000,7 @@ def summary_text(report: dict) -> str:
     unknown = [x for x in findings if x[2]["profile_status"] == "feature_support_unverified"]
     by_phase: dict[str, int] = {}
     by_feature: dict[str, int] = {}
+    by_category: dict[str, int] = {}
     profile_counts: dict[str, dict[str, int]] = {}
     for rec in records:
         for feature, buckets in rec.get("feature_counts", {}).items():
@@ -976,6 +1011,9 @@ def summary_text(report: dict) -> str:
         for phase in rec.get("boot_phases", []):
             by_phase[phase] = by_phase.get(phase, 0) + 1
         by_feature[f["feature"]] = by_feature.get(f["feature"], 0) + 1
+    for _, _, finding in findings:
+        category = finding.get("category", "uncertain_reachability_requires_runtime_validation")
+        by_category[category] = by_category.get(category, 0) + 1
     lines = [
         f"# BOOT28 ISA audit: {report.get('candidate', 'candidate')}",
         "",
@@ -994,6 +1032,9 @@ def summary_text(report: dict) -> str:
         f"- `{feature}`: " + ", ".join(f"{bucket}={count}" for bucket, count in sorted(counts.items()))
         for feature, counts in sorted(profile_counts.items())
     ] or ["- No profiled extension instructions decoded."])
+    lines += ["", "## Finding categories", ""]
+    lines.extend([f"- `{category}`: {count}" for category, count in sorted(by_category.items())]
+                 or ["- No instruction findings."])
     lines += ["", "## Boot-priority distribution", ""]
     lines.extend([f"- `{k}`: {v}" for k, v in sorted(by_phase.items())] or ["- No unsupported instructions classified."])
     lines += ["", "## Highest-priority findings", ""]
