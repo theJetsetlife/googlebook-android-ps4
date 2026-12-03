@@ -47,26 +47,27 @@ Keep ACK 6.18.21, legacy HWC3 and current Mesa unchanged unless the test evidenc
 Final acceptance remains physical PS4 boot, Android boot completion, hardware HDMI scanout, genuine Radeon acceleration and measured frame pacing. No such pass is claimed here.
 
 
-## Deferred feature: BOOT29 Android recovery and dual-stage Fastboot
+## Required integrated Android boot, recovery and dual-stage Fastboot
 
-**Status:** proposed / try later, after BOOT28 desktop operation is established. This is not a BOOT28 completion gate. No implementation or hardware validation is claimed.
+**Status:** planned; integral to the finished PS4 Android platform, not an optional add-on or a separately installed operating system. Implementation may follow initial desktop bring-up, but final system acceptance requires the integrated boot and servicing chain. No implementation or hardware validation is claimed.
 
-### Startup behavior
+### Unified installation and startup behavior
 
-- Automatically boot Android 17 Ruby by default, without displaying a startup menu.
+- Ship Android, its boot manager, standard AOSP Recovery, bootloader Fastboot and AOSP fastbootd as components of one coordinated installation and release image. Integrate their build, packaging, partition layout, boot control, device configuration, signing and update lifecycle.
+- Automatically boot Android 17 Ruby without displaying a startup selector.
 - Allow a 500 ms recovery hotkey window after USB HID keyboard initialization; detect the held Alt+R (Option+R) combination, including keys already held when input becomes available.
-- Enter the standard AOSP Recovery environment if the hotkey is detected. Otherwise proceed with normal Android startup.
-- Recovery must be independently bootable even if the Android system or vendor partition is damaged. Use standard AOSP recovery UI, with PS4 HDMI and keyboard navigation; retain the existing independent USB/SSH emergency recovery path.
-- Recovery exposes the standard Enter fastboot option, launching AOSP userspace fastbootd. No separate startup selector is required.
+- Enter the integrated AOSP Recovery environment on the hotkey; otherwise boot Android normally.
+- Use the standard AOSP recovery UI with PS4 HDMI and keyboard navigation. Recovery is a built-in boot mode of the same installation, not an external recovery product or a second OS. It must remain usable if normal Android userspace cannot start; package the required recovery ramdisk and dependencies within the installed boot chain.
+- Recovery exposes the standard Enter fastboot option, launching integrated AOSP fastbootd. No separate startup selector is required.
 
-### Dual-stage servicing architecture
+### Integrated dual-stage servicing architecture
 
-Implement a real independent bootloader Fastboot stage and an Android 17 AOSP fastbootd stage. Reuse the PS4 payload and early boot environment where appropriate; do not assume stock phone USB gadget support.
+Implement both bootloader Fastboot and Android 17 userspace fastbootd as coordinated stages of the same PS4 Android boot chain. Reuse the PS4 payload and early boot environment where appropriate. Neither stage requires the main desktop to be running, but both are integral to the installed platform.
 
-- Bootloader Fastboot: manage authorized physical Android boot/recovery and verified-boot metadata, report supported slot capabilities, and transfer control to recovery/fastbootd. This may be a minimal Linux-based servicing stage rather than a firmware-resident implementation.
-- Fastbootd: use the standard AOSP userspace implementation and liblp for supported logical partitions inside super, including system, vendor, product and system_ext.
-- Standard Fastboot TCP transport over Ethernet (port 5554); investigate the device-side transport integration in both stages. Use the standard host fastboot tool, not a proprietary protocol.
-- Implement the AOSP Bootloader Control Block (BCB) contract on verified dedicated Android boot-control storage. Confirm the actual partition layout before allocating or modifying misc. Preserve recovery arguments, avoid stale boot requests, and implement slot control only if the image genuinely supports it.
+- Bootloader Fastboot: manage authorized physical Android boot/recovery components and verified-boot metadata, report supported slot capabilities, and transfer control to recovery/fastbootd. A minimal Linux-based pre-Android implementation is acceptable if it is fully integrated into the common boot manager and release.
+- Fastbootd: build the standard AOSP userspace implementation into the integrated recovery environment; use liblp for supported logical partitions inside super, including system, vendor, product and system_ext.
+- Use standard Fastboot TCP transport over Ethernet (port 5554), with device-side transport integration in both stages and the standard host fastboot tool. Do not assume USB gadget support.
+- Implement the AOSP Bootloader Control Block (BCB) contract using verified dedicated Android boot-control storage shared by the installed boot manager, Android, recovery and fastboot stages. Confirm the actual partition layout before allocating or modifying misc. Preserve recovery arguments, avoid stale boot requests, and implement slot control only if the image genuinely supports it.
 
 | Request | Intended destination |
 | --- | --- |
@@ -80,14 +81,16 @@ Implement a real independent bootloader Fastboot stage and an Android 17 AOSP fa
 | fastboot reboot-bootloader | Bootloader Fastboot |
 | fastboot reboot | Android 17 |
 
-Verify the standard getvar is-userspace distinction: no in bootloader Fastboot and yes in fastbootd. Verify boot-fastboot BCB handling and transitions in both directions, including reboot and recovery after interruption. A reliable PS4 payload re-entry or supported warm reboot path remains an unresolved prerequisite; do not assume an Android reboot will automatically re-enter the payload rather than OrbisOS.
+Verify getvar is-userspace: no in bootloader Fastboot and yes in fastbootd. Verify boot-fastboot BCB handling, transitions in both directions and recovery after interruption. A reliable PS4 payload re-entry or supported warm reboot path remains an unresolved prerequisite; do not assume an Android reboot automatically re-enters the payload rather than OrbisOS.
 
-### Safety and acceptance
+### Unified release and acceptance
 
+- Build and version all boot-chain components together, with a shared partition map, compatible kernel and ramdisks, device-specific configuration, signing policy and update metadata. Deliver them as part of the complete Android release, not separately installed recovery/fastboot packages.
 - Never expose native PS4 firmware or unrelated storage to flashing. Restrict writes to explicitly authorized Android partitions on verified target devices; enforce bounds and image compatibility.
 - TCP Fastboot is not intrinsically authenticated. Require physical/local authorization or an authenticated isolated servicing channel before enabling network writes.
 - Preserve legitimate AVB/APEX trust, signing and recovery safeguards. No unauthorized firmware writes or automatic partition changes.
-- Keep emergency USB recovery usable without Android, with authenticated SSH rather than passwordless root for general network use.
+- If SSH maintenance is retained, integrate it into recovery with authenticated access; the existing USB diagnostic tools may remain developer rescue tools, but are not dependencies of the installed servicing chain.
 - Start with read-only queries, test transitions and recovery in offline images, then validate signed image updates, rollback/recovery behavior and physical PS4 operation before enabling production flashing.
+- Final acceptance requires the integrated normal boot, recovery, bootloader Fastboot, fastbootd, reboot-mode transitions and authorized update paths working together from the same installation, including recovery when normal Android fails to start.
 
 References: [AOSP fastbootd architecture](https://source.android.com/docs/core/architecture/bootloader/fastbootd), [AOSP Fastboot protocol](https://android.googlesource.com/platform/system/core/+/main/fastboot/README.md), [existing PS4 SSH recovery scripts](../googlebook/recovery/).
