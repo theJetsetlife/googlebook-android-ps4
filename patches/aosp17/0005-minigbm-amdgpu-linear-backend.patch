@@ -1,0 +1,37 @@
+diff --git a/drv.c b/drv.c
+index b74ed99..ad4282f 100644
+--- a/drv.c
++++ b/drv.c
+@@ -30,6 +30,8 @@
+ 
+ #ifdef DRV_AMDGPU
+ extern const struct backend backend_amdgpu;
++#else
++extern const struct backend backend_amdgpu_linear;
+ #endif
+ #ifdef DRV_I915
+ extern const struct backend backend_i915;
+@@ -64,6 +66,8 @@ extern const struct backend backend_mock;
+ static const struct backend *drv_backend_list[] = {
+ #ifdef DRV_AMDGPU
+ 	&backend_amdgpu,
++#else
++	&backend_amdgpu_linear,
+ #endif
+ #ifdef DRV_I915
+ 	&backend_i915,
+diff --git a/dumb_driver.c b/dumb_driver.c
+index 98c9ba7..ea25cc1 100644
+--- a/dumb_driver.c
++++ b/dumb_driver.c
+@@ -65,6 +65,10 @@ static int dumb_bo_create_with_modifiers(struct bo *bo, uint32_t width, uint32_t
+ 	return -EINVAL;
+ }
+ 
++#ifndef DRV_AMDGPU
++INIT_DUMB_DRIVER_WITH_NAME(amdgpu_linear, "amdgpu")
++#endif
++
+ INIT_DUMB_DRIVER(evdi)
+ INIT_DUMB_DRIVER(komeda)
+ INIT_DUMB_DRIVER(marvell)
