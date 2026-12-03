@@ -24,7 +24,29 @@ Patch `0008-lzma-keep-vaes-out-of-aes-dispatch.patch` now uses explicit legacy A
 
 The existing kernel-emulator v3 host suites were compiled and run on a host exposing AVX2 and BMI2. They passed 114,688 base AVX2/BMI2 comparisons, 131,072 additional AVX2 comparisons, 253,952 new AVX2 comparisons, and 3,074 modeled dispatch/register/memory checks. The dispatch suite exercises the emulator headers with mocked register and user-memory operations; it does not validate Linux's real instruction decoder, FPU context handling, trap delivery, or PS4 hardware. v3 documentation still lists FMA3 and EVEX/AVX-512 as unsupported, plus uncommon AVX2 encodings and precise page-fault semantics as limitations.
 
+## Boot-critical dependency-closure findings
+
+The path-aware static dependency resolver selected the candidate's `/system/bin/bootstrap/linker64`, bootstrap `libc.so`, `libm.so`, `libdl.so`, `libdl_android.so`, and `ld-android.so` for the rebuilt `secilc`. The first closure audit found unguarded VAES in Abseil's `LowLevelHashLenGt64` and `CombineLargeContiguousImplOn64BitLengthGt32` functions. `external/abseil-cpp/absl/hash/internal/hash.cc` enables this implementation at compile time for SSE4.2+AES and has no runtime CPU dispatch at those call sites. As with LZMA, Android LLVM had emitted VAES from 128-bit AES intrinsics. Patch `0009-abseil-hash-legacy-aesni.patch` keeps the same hash algorithm and encodes the operations with legacy AESENC/AESDEC. The Jaguar bootstrap linker rebuilt successfully; output SHA-256 is `44840295394002f40c5701f007ab1cf1381fdea8b51ca98bb037c0c44446e722`. Its scan has no VAES findings. Legacy AES instructions remain dependent on AES CPUID support, which is still unverified on the physical PS4.
+
+The same rebuilt linker initially contained 20 VEX VPCLMULQDQ instructions in zlib's `crc32_sse42_simd_`. Source tracing found the routine is selected after CPUID checks for SSE2, SSE4.2, and PCLMULQDQ, but not VPCLMULQDQ. The 128-bit PCLMUL intrinsics had been strengthened by Android LLVM to VEX encodings. Patch `0010-zlib-legacy-pclmul-dispatch.patch` uses explicit legacy PCLMULQDQ instructions for the SSE4.2 path and leaves zlib's separate AVX-512 routine and threshold check unchanged. The rebuilt linker has zero VPCLMULQDQ findings; its 20 PCLMUL instructions now decode as legacy forms. The source dispatch checks the PCLMUL CPUID bit, but physical PS4 support for PCLMUL still needs confirmation.
+
+The remaining linker AVX2/BMI2 findings now have source-backed dispatch paths. Bionic's portable-SIMD x86-64-v3 object is deliberately compiled with AVX2, BMI2 and the rest of v3 enabled, but the Jaguar build compiles `ifuncs.cpp` with `-march=btver2`, so its `__AVX2__` shortcut is not defined. The resolver then checks runtime AVX2 before selecting any v3 implementation; the source comment records the upstream assumption that CPUs with AVX2 support the v3 feature set. This will be confirmed against Jaguar-shaped QEMU CPUID before boot acceptance. zstd's linker objects are also compiled with `-march=btver2`, without `-mbmi2`; its defaults therefore retain `DYNAMIC_BMI2` and `STATIC_BMI2=0`. The specialized zstd code is selected through CPUID BMI1/BMI2 checks and propagated flags. These sites are classified as correctly guarded, pending the runtime probe. The rebuilt closure report remains outside the repository at `isa-audit-secilc-linker-closure-001.json`; it has zero decoder issues and contains the rebuilt `secilc` with no unsupported instructions; after both fixes it reports 807 unsupported instruction sites (337 AVX2 and 470 BMI2) and 36 unverified AES/PCLMUL instructions across the seven ELFs. The new linker preserves the old `ld-android.so` SONAME, dynamic section, and dynamic symbol table. Do not stage that closure into an image until runtime dispatch checks and image metadata/signature validation are complete.
+
+The full candidate 007 system partition scan has completed: 2,096 x86-64 ELFs, 399,464 static unsupported-extension findings, 7,919 unverified-feature instructions, and 60 extraction/decode issues. These are instruction sites, not a count of confirmed boot failures; most have not yet been classified by reachability or CPU dispatch. The report and cache stay on healthy local storage, not Git, because the raw JSON is approximately 488 MB. The separate vendor/product/system_ext/kernel partition and ramdisk scan remains in progress.
+
 ## Running the utility
+
+## Rebuild the Jaguar bootstrap linker
+
+Apply the source patches from `patches/aosp17/README.md`, then rebuild this exact intermediate with the pinned Android 17 checkout. The resulting linker is for audit staging; candidate image assembly still requires the rest of the verified compatibility batch and metadata checks.
+
+```fish
+set -gx AOSP "$HOME/BOOT28-work/aosp-graph-isolated/source"
+cd "$AOSP"
+env TARGET_PRODUCT=aosp_cf_x86_64_pc TARGET_RELEASE=cp2a TARGET_BUILD_VARIANT=userdebug ALLOW_MISSING_DEPENDENCIES=true build/soong/soong_ui.bash --make-mode out/soong/.intermediates/bionic/linker/linker/android_x86_64_jaguar/linker64
+```
+
+The verified patched output SHA-256 is `44840295394002f40c5701f007ab1cf1381fdea8b51ca98bb037c0c44446e722`. `ALLOW_MISSING_DEPENDENCIES` is scoped to this command only.
 
 Install the pinned Python decoder dependency:
 
@@ -51,8 +73,9 @@ Pass a previous JSON report to `--baseline` to compare candidate findings. `--cp
 
 ## Open audit work
 
-- Finish the candidate 007 system scan, then scan vendor, product, system_ext, ODM and installed APEX/APK payloads, followed by boot and recovery ramdisks.
-- Resolve the precise `secilc` instruction and its complete system-library dependency closure; build an Android-target Jaguar binary from pinned source if needed.
+- Recompute the completed system report with the path-aware closure schema; investigate its 60 extraction/decode issues and classify boot-priority findings by source and dispatch.
+- Finish the vendor, product, system_ext, ODM and installed APEX/APK payload scan, followed by boot and recovery ramdisks.
+- Confirm Bionic IFUNC AVX2 and zstd BMI2 guards in the rebuilt linker, including the compile-time feature macros used for this variant.
 - Verify every unsupported instruction in priority boot binaries against CPU dispatch, manually written assembly, source and the active kernel emulator revision.
 - Check exact PS4 CPUID bits before treating AES/PCLMUL optimizations as available.
 - Do not assemble or sign a replacement image until the boot-critical batch has source-backed classifications and ABI, ownership, permission, SELinux, AVB and APEX checks.

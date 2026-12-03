@@ -11,6 +11,8 @@ These patches target the pinned, partial Android 17 checkout recorded in
 | `0004-runtime-apex-protobuf.patch` | `external/protobuf` | Permit the linker-specific protobuf library in `com.android.runtime` |
 | `0005-minigbm-amdgpu-linear-backend.patch` | `external/minigbm` | Register the existing linear dumb-buffer path for AMDGPU in Android's generic Minigbm build |
 | `0008-lzma-keep-vaes-out-of-aes-dispatch.patch` | `external/lzma` | Preserve legacy AES-NI encodings in AES-only dispatch paths; keep VAES in the separately guarded AVX2 path |
+| `0009-abseil-hash-legacy-aesni.patch` | `external/abseil-cpp` | Keep VAES out of compile-time AES hashing code in the bootstrap linker |
+| `0010-zlib-legacy-pclmul-dispatch.patch` | `external/zlib` | Keep VPCLMULQDQ out of the SSE4.2+PCLMUL CRC dispatch path |
 
 The HWC3 patch was applied only after the companion preparation tool verified
 the source and frozen AIDL hashes. Its host mock regression suite passes.
@@ -28,6 +30,8 @@ git -C "$AOSP/device/google/cuttlefish" apply "$PROJECT/patches/aosp17/0003-cutt
 git -C "$AOSP/external/protobuf" apply "$PROJECT/patches/aosp17/0004-runtime-apex-protobuf.patch"
 git -C "$AOSP/external/minigbm" apply "$PROJECT/patches/aosp17/0005-minigbm-amdgpu-linear-backend.patch"
 git -C "$AOSP/external/lzma" apply "$PROJECT/patches/aosp17/0008-lzma-keep-vaes-out-of-aes-dispatch.patch"
+git -C "$AOSP/external/abseil-cpp" apply "$PROJECT/patches/aosp17/0009-abseil-hash-legacy-aesni.patch"
+git -C "$AOSP/external/zlib" apply "$PROJECT/patches/aosp17/0010-zlib-legacy-pclmul-dispatch.patch"
 ```
 
 The Minigbm Android build and host AMDGPU buffer-sharing result are recorded
