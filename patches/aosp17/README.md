@@ -10,7 +10,7 @@ These patches target the pinned, partial Android 17 checkout recorded in
 | `0003-cuttlefish-jaguar-build-context.patch` | `device/google/cuttlefish` | Use Jaguar build flags with generic Android runtime CPU dispatch for the temporary x86_64 compile context |
 | `0004-runtime-apex-protobuf.patch` | `external/protobuf` | Permit the linker-specific protobuf library in `com.android.runtime` |
 | `0005-minigbm-amdgpu-linear-backend.patch` | `external/minigbm` | Register the existing linear dumb-buffer path for AMDGPU in Android's generic Minigbm build |
-| `0008-lzma-keep-vaes-out-of-aes-dispatch.patch` | `external/lzma` | Keep VAES out of AES-only runtime-dispatch entry points |
+| `0008-lzma-keep-vaes-out-of-aes-dispatch.patch` | `external/lzma` | Preserve legacy AES-NI encodings in AES-only dispatch paths; keep VAES in the separately guarded AVX2 path |
 
 The HWC3 patch was applied only after the companion preparation tool verified
 the source and frozen AIDL hashes. Its host mock regression suite passes.

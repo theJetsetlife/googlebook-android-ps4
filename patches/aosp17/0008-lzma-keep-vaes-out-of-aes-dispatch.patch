@@ -7,10 +7,15 @@ without VAES so compiler and LTO code generation cannot silently strengthen
 the CPU requirement. The separate 256-bit VAES routines keep their existing
 VAES+AVX2 target attribute and dispatch check.
 
+The AES-only routines use explicit legacy AES-NI encodings. This avoids Android LLVM lowering 128-bit AES intrinsics to VAES opcodes even when the function target excludes VAES.
+
+The AES-only routines use explicit legacy AES-NI encodings. This avoids Android LLVM lowering 128-bit AES intrinsics to VAES opcodes even when the function target excludes VAES.
+
+diff --git a/C/AesOpt.c b/C/AesOpt.c
+index b281807..85e14d0 100644
 --- a/C/AesOpt.c
 +++ b/C/AesOpt.c
-@@ -17,8 +17,10 @@
-      || defined(Z7_GCC_VERSION)   && (Z7_GCC_VERSION   >= 40400)
+@@ -20,5 +20,7 @@ Igor Pavlov : Public domain */
          #define USE_INTEL_AES
 -        #if !defined(__AES__)
 -          #define ATTRIB_AES __attribute__((__target__("aes")))
@@ -21,7 +26,78 @@ VAES+AVX2 target attribute and dispatch check.
 +        // silently raise the runtime requirement of the legacy dispatch path.
 +        #define ATTRIB_AES __attribute__((__target__("aes,no-vaes")))
        #if defined(__clang__) && (__clang_major__ >= 8) \
-           || defined(__GNUC__) && (__GNUC__ >= 8)
-         #define USE_INTEL_VAES
---
-2.45.2
+@@ -68,2 +70,17 @@ Igor Pavlov : Public domain */
+-
++
++#if defined(Z7_CLANG_VERSION) || defined(Z7_GCC_VERSION)
++#define Z7_AES_LEGACY(name, opcode) \
++  static __inline__ __m128i __attribute__((__always_inline__, __target__("aes,no-vaes"))) \
++      name(__m128i state, __m128i round_key) \
++  { \
++    __asm__(opcode " %1, %0" : "+x" (state) : "x" (round_key)); \
++    return state; \
++  }
++Z7_AES_LEGACY(z7_aesenc_legacy, "aesenc")
++Z7_AES_LEGACY(z7_aesenclast_legacy, "aesenclast")
++Z7_AES_LEGACY(z7_aesdec_legacy, "aesdec")
++Z7_AES_LEGACY(z7_aesdeclast_legacy, "aesdeclast")
++#undef Z7_AES_LEGACY
++#endif
++
+ #define AES_FUNC_START(name) \
+@@ -117,7 +134,7 @@ AES_FUNC_START2 (AesCbc_Encode_HW)
+     MM_XOR (m, temp)
+-    MM_OP_m (_mm_aesenc_si128, k1)
++    MM_OP_m (z7_aesenc_legacy, k1)
+     do
+     {
+-      MM_OP_m (_mm_aesenc_si128, w[0])
+-      MM_OP_m (_mm_aesenc_si128, w[1])
++      MM_OP_m (z7_aesenc_legacy, w[0])
++      MM_OP_m (z7_aesenc_legacy, w[1])
+       w += 2;
+@@ -125,3 +142,3 @@ AES_FUNC_START2 (AesCbc_Encode_HW)
+     while (--r);
+-    MM_OP_m (_mm_aesenclast_si128, w[0])
++    MM_OP_m (z7_aesenclast_legacy, w[0])
+     STORE_128(data, m);
+@@ -174,6 +191,6 @@ AES_FUNC_START2 (AesCbc_Encode_HW)
+-
++
+-#define AES_DEC(      reg, ii)   MM_OP_key (_mm_aesdec_si128,     reg)
+-#define AES_DEC_LAST( reg, ii)   MM_OP_key (_mm_aesdeclast_si128, reg)
+-#define AES_ENC(      reg, ii)   MM_OP_key (_mm_aesenc_si128,     reg)
+-#define AES_ENC_LAST( reg, ii)   MM_OP_key (_mm_aesenclast_si128, reg)
++#define AES_DEC(      reg, ii)   MM_OP_key (z7_aesdec_legacy,     reg)
++#define AES_DEC_LAST( reg, ii)   MM_OP_key (z7_aesdeclast_legacy, reg)
++#define AES_ENC(      reg, ii)   MM_OP_key (z7_aesenc_legacy,     reg)
++#define AES_ENC_LAST( reg, ii)   MM_OP_key (z7_aesenclast_legacy, reg)
+ #define AES_XOR(      reg, ii)   MM_OP_key (_mm_xor_si128,        reg)
+@@ -320,4 +337,4 @@ AES_FUNC_START2 (AesCbc_Decode_HW)
+     {
+-      MM_OP_m (_mm_aesdec_si128, w[1])
+-      MM_OP_m (_mm_aesdec_si128, w[0])
++      MM_OP_m (z7_aesdec_legacy, w[1])
++      MM_OP_m (z7_aesdec_legacy, w[0])
+       w -= 2;
+@@ -325,4 +342,4 @@ AES_FUNC_START2 (AesCbc_Decode_HW)
+     while (w != p);
+-    MM_OP_m (_mm_aesdec_si128,     w[1])
+-    MM_OP_m (_mm_aesdeclast_si128, w[0])
++    MM_OP_m (z7_aesdec_legacy,     w[1])
++    MM_OP_m (z7_aesdeclast_legacy, w[0])
+     MM_XOR (m, iv)
+@@ -376,4 +393,4 @@ AES_FUNC_START2 (AesCtr_Code_HW)
+     {
+-      MM_OP_m (_mm_aesenc_si128, w[0])
+-      MM_OP_m (_mm_aesenc_si128, w[1])
++      MM_OP_m (z7_aesenc_legacy, w[0])
++      MM_OP_m (z7_aesenc_legacy, w[1])
+       w += 2;
+@@ -381,4 +398,4 @@ AES_FUNC_START2 (AesCtr_Code_HW)
+     while (--numRounds2);
+-    MM_OP_m (_mm_aesenc_si128,     w[0])
+-    MM_OP_m (_mm_aesenclast_si128, w[1])
++    MM_OP_m (z7_aesenc_legacy,     w[0])
++    MM_OP_m (z7_aesenclast_legacy, w[1])
+     CTR_END (m, 0)
