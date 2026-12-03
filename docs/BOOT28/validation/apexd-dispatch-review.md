@@ -12,6 +12,14 @@ The Jaguar apexd build completed. Its 33-object closure resolves DT_NEEDED and s
 
 ## Integration decision
 
+### Candidate 010 bootstrap libc machine-code check
+
+The candidate bootstrap libc and current Jaguar build output have identical SHA-256 `e2fcbab5550b6edddd5a0dfc38596aca7efaaf57fbc26783d396a78fa27b0b24`. LLVM disassembly of all eleven selectors (memchr, memcpy, memmove, memrchr, memset, strlen, strnlen, wcslen, wmemchr and the checked memcpy/memset variants) confirms runtime selection: each initializes the CPU model, reads feature bit 10 and conditionally chooses the optimized implementation. The compile-time unconditional AVX2 branch is absent in these selectors.
+
+For example, memchr's resolver at ELF virtual address `0x67480` calls `__cpu_indicator_init` at `0x674b9`, reads the feature word at `0x674be`, shifts by ten and masks one bit, then selects SSE or AVX2 with a conditional move. The initializer contains CPUID and XGETBV checks. Local disassembly evidence is retained in `android17-generated/candidate010-libc-ifunc-disassembly.txt` and `candidate010-libc-cpu-init-disassembly.txt`.
+
+This resolves the specific compile-time-bypass concern for this bootstrap libc. It does not certify every libc implementation, prove physical PS4 CPUID/XSTATE behavior, or cover distinct libc copies inside APEX payloads. No bootstrap libc rebuild is justified solely by this concern.
+
 Do not stage apexd alone on the basis of its own ISA scan. Candidate dependencies include unsupported instructions in ordinary library functions. Jaguar builds eliminate findings in several such dependencies, including libbase, libbinder, libvintf, libtinyxml2, libfs_mgr and libfec, but replacing shared system libraries requires reverse-dependency ABI review.
 
 Next gates are emitted selector validation, complete bootstrap APEX dependency and signature review, and preservation of the proprietary desktop configuration service through validated ISA support. Candidate 010 and independent recovery artifacts remain the reference until those checks justify the next batch.
