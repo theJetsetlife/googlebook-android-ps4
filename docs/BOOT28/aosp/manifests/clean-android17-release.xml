@@ -192,4 +192,7 @@
   <project path="system/memory/lmkd" name="platform/system/memory/lmkd" revision="c3601e823bd07c9c190f67e2f9bc7486e4978328" />
   <project path="system/tools/mkbootimg" name="platform/system/tools/mkbootimg" revision="4a27dd13adf9846e12d585d6fe99a375ebb58396" />
   <project path="tools/apksig" name="platform/tools/apksig" revision="179f60df00d242f6bb22acf828b0884eac2d5f72" />
+  <project path="system/tools/sysprop" name="platform/system/tools/sysprop" revision="deead2d06508faeca98c236feea7e59bb4c43c8c" />
+  <project path="frameworks/proto_logging" name="platform/frameworks/proto_logging" revision="a07b791ea1e2a4dae1c535c8423235fdc22aaf02" />
+  <project path="external/fsverity-utils" name="platform/external/fsverity-utils" revision="d229a02345e07b8105c805c7563b902a7d2f9206" />
 </manifest>

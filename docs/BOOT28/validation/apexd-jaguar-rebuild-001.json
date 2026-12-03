@@ -1,0 +1,324 @@
+{
+  "binaries": {
+    "/tmp/boot28-apexd-jaguar-audit/system/bin/apexd": {
+      "boot_phases": [
+        "apex_and_linkerconfig"
+      ],
+      "component": "apexd-jaguar",
+      "decode_errors": [],
+      "elf_class": 64,
+      "elf_type": 3,
+      "emulator_supported_count": 0,
+      "executable_file_mode": true,
+      "feature_counts": {
+        "AVX": {
+          "supported": 11960
+        },
+        "BMI1": {
+          "supported": 94
+        }
+      },
+      "findings": [],
+      "interpreter": "/system/bin/bootstrap/linker64",
+      "machine": 62,
+      "needed": [
+        "apex_aidl_interface-cpp.so",
+        "libbase.so",
+        "libbinder.so",
+        "libc++.so",
+        "libc.so",
+        "libcrypto.so",
+        "libcutils.so",
+        "libdl.so",
+        "libfs_mgr.so",
+        "liblog.so",
+        "liblogwrap.so",
+        "libm.so",
+        "libprotobuf-cpp-full-6.33.5.so",
+        "libselinux.so",
+        "libutils.so",
+        "libvintf.so",
+        "libziparchive.so"
+      ],
+      "path": "/tmp/boot28-apexd-jaguar-audit/system/bin/apexd",
+      "priority": 5,
+      "rpath": [],
+      "runpath": [],
+      "sha256": "8bc444466957828316eea4060c78edbff0da78a400beab4374c4a5bf20e48bf0",
+      "soname": null,
+      "source_project": "unknown",
+      "unsupported_count": 0,
+      "unverified_count": 0
+    }
+  },
+  "binary_count": 1,
+  "cache_hits": 0,
+  "candidate": "apexd-jaguar-rebuild-001",
+  "comparison": null,
+  "cpu_profile": {
+    "name": "amd-family16h-models30h-3fh-conservative",
+    "notes": [
+      "Use actual PS4 CPUID evidence to resolve product-specific AES/PCLMUL support.",
+      "This family profile is not proof of every PS4 firmware/SoC CPUID override."
+    ],
+    "source": "AMD BKDG 52740 Rev 3.06, CPUID feature tables",
+    "supported": [
+      "X86_64",
+      "SSE",
+      "SSE2",
+      "SSE3",
+      "SSSE3",
+      "SSE4_1",
+      "SSE4_2",
+      "AVX",
+      "SSE4A",
+      "AVX",
+      "F16C",
+      "BMI1",
+      "MOVBE",
+      "POPCNT",
+      "ABM",
+      "RDRAND",
+      "XSAVE",
+      "OSXSAVE",
+      "CMPXCHG16B"
+    ],
+    "unknown": [
+      "AES",
+      "PCLMUL"
+    ],
+    "unsupported": [
+      "AVX2",
+      "AVX512",
+      "BMI2",
+      "FMA3",
+      "FMA4",
+      "XOP",
+      "TBM",
+      "ADX",
+      "SHA_NI",
+      "GFNI",
+      "VAES",
+      "VPCLMULQDQ",
+      "AVX_VNNI",
+      "FSGSBASE",
+      "RDSEED",
+      "INVPCID"
+    ]
+  },
+  "decoder": {
+    "capstone": "5.0.7",
+    "llvm_objdump": "/usr/bin/llvm-objdump"
+  },
+  "dependency_closure": {
+    "schema": 3,
+    "seeds": {
+      "/tmp/boot28-apexd-jaguar-audit/system/bin/apexd": {
+        "binaries": [
+          "/tmp/boot28-apexd-jaguar-audit/system/bin/apexd"
+        ],
+        "binary_count": 1,
+        "edges": [
+          {
+            "ambiguous": false,
+            "from": "/tmp/boot28-apexd-jaguar-audit/system/bin/apexd",
+            "kind": "elf_interpreter",
+            "matches": [],
+            "needed": "/system/bin/bootstrap/linker64",
+            "resolution": "basename_fallback",
+            "resolved": false
+          },
+          {
+            "ambiguous": false,
+            "candidates": [],
+            "from": "/tmp/boot28-apexd-jaguar-audit/system/bin/apexd",
+            "kind": "dt_needed",
+            "matches": [],
+            "needed": "apex_aidl_interface-cpp.so",
+            "resolution": "basename_fallback",
+            "resolved": false
+          },
+          {
+            "ambiguous": false,
+            "candidates": [],
+            "from": "/tmp/boot28-apexd-jaguar-audit/system/bin/apexd",
+            "kind": "dt_needed",
+            "matches": [],
+            "needed": "libbase.so",
+            "resolution": "basename_fallback",
+            "resolved": false
+          },
+          {
+            "ambiguous": false,
+            "candidates": [],
+            "from": "/tmp/boot28-apexd-jaguar-audit/system/bin/apexd",
+            "kind": "dt_needed",
+            "matches": [],
+            "needed": "libbinder.so",
+            "resolution": "basename_fallback",
+            "resolved": false
+          },
+          {
+            "ambiguous": false,
+            "candidates": [],
+            "from": "/tmp/boot28-apexd-jaguar-audit/system/bin/apexd",
+            "kind": "dt_needed",
+            "matches": [],
+            "needed": "libc++.so",
+            "resolution": "basename_fallback",
+            "resolved": false
+          },
+          {
+            "ambiguous": false,
+            "candidates": [],
+            "from": "/tmp/boot28-apexd-jaguar-audit/system/bin/apexd",
+            "kind": "dt_needed",
+            "matches": [],
+            "needed": "libc.so",
+            "resolution": "basename_fallback",
+            "resolved": false
+          },
+          {
+            "ambiguous": false,
+            "candidates": [],
+            "from": "/tmp/boot28-apexd-jaguar-audit/system/bin/apexd",
+            "kind": "dt_needed",
+            "matches": [],
+            "needed": "libcrypto.so",
+            "resolution": "basename_fallback",
+            "resolved": false
+          },
+          {
+            "ambiguous": false,
+            "candidates": [],
+            "from": "/tmp/boot28-apexd-jaguar-audit/system/bin/apexd",
+            "kind": "dt_needed",
+            "matches": [],
+            "needed": "libcutils.so",
+            "resolution": "basename_fallback",
+            "resolved": false
+          },
+          {
+            "ambiguous": false,
+            "candidates": [],
+            "from": "/tmp/boot28-apexd-jaguar-audit/system/bin/apexd",
+            "kind": "dt_needed",
+            "matches": [],
+            "needed": "libdl.so",
+            "resolution": "basename_fallback",
+            "resolved": false
+          },
+          {
+            "ambiguous": false,
+            "candidates": [],
+            "from": "/tmp/boot28-apexd-jaguar-audit/system/bin/apexd",
+            "kind": "dt_needed",
+            "matches": [],
+            "needed": "libfs_mgr.so",
+            "resolution": "basename_fallback",
+            "resolved": false
+          },
+          {
+            "ambiguous": false,
+            "candidates": [],
+            "from": "/tmp/boot28-apexd-jaguar-audit/system/bin/apexd",
+            "kind": "dt_needed",
+            "matches": [],
+            "needed": "liblog.so",
+            "resolution": "basename_fallback",
+            "resolved": false
+          },
+          {
+            "ambiguous": false,
+            "candidates": [],
+            "from": "/tmp/boot28-apexd-jaguar-audit/system/bin/apexd",
+            "kind": "dt_needed",
+            "matches": [],
+            "needed": "liblogwrap.so",
+            "resolution": "basename_fallback",
+            "resolved": false
+          },
+          {
+            "ambiguous": false,
+            "candidates": [],
+            "from": "/tmp/boot28-apexd-jaguar-audit/system/bin/apexd",
+            "kind": "dt_needed",
+            "matches": [],
+            "needed": "libm.so",
+            "resolution": "basename_fallback",
+            "resolved": false
+          },
+          {
+            "ambiguous": false,
+            "candidates": [],
+            "from": "/tmp/boot28-apexd-jaguar-audit/system/bin/apexd",
+            "kind": "dt_needed",
+            "matches": [],
+            "needed": "libprotobuf-cpp-full-6.33.5.so",
+            "resolution": "basename_fallback",
+            "resolved": false
+          },
+          {
+            "ambiguous": false,
+            "candidates": [],
+            "from": "/tmp/boot28-apexd-jaguar-audit/system/bin/apexd",
+            "kind": "dt_needed",
+            "matches": [],
+            "needed": "libselinux.so",
+            "resolution": "basename_fallback",
+            "resolved": false
+          },
+          {
+            "ambiguous": false,
+            "candidates": [],
+            "from": "/tmp/boot28-apexd-jaguar-audit/system/bin/apexd",
+            "kind": "dt_needed",
+            "matches": [],
+            "needed": "libutils.so",
+            "resolution": "basename_fallback",
+            "resolved": false
+          },
+          {
+            "ambiguous": false,
+            "candidates": [],
+            "from": "/tmp/boot28-apexd-jaguar-audit/system/bin/apexd",
+            "kind": "dt_needed",
+            "matches": [],
+            "needed": "libvintf.so",
+            "resolution": "basename_fallback",
+            "resolved": false
+          },
+          {
+            "ambiguous": false,
+            "candidates": [],
+            "from": "/tmp/boot28-apexd-jaguar-audit/system/bin/apexd",
+            "kind": "dt_needed",
+            "matches": [],
+            "needed": "libziparchive.so",
+            "resolution": "basename_fallback",
+            "resolved": false
+          }
+        ],
+        "phase_rank": 5,
+        "priority": 5,
+        "reason": "boot_chain_name"
+      }
+    },
+    "soname_index": {
+      "apexd": [
+        "/tmp/boot28-apexd-jaguar-audit/system/bin/apexd"
+      ]
+    }
+  },
+  "init_rc_seeds": [],
+  "issues": [],
+  "roots": [
+    {
+      "component": "apexd-jaguar",
+      "display": "/tmp/boot28-apexd-jaguar-audit",
+      "path": "/tmp/boot28-apexd-jaguar-audit"
+    }
+  ],
+  "runtime_faults": [],
+  "schema": 10
+}

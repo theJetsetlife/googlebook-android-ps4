@@ -13,6 +13,7 @@ These patches target the pinned, partial Android 17 checkout recorded in
 | `0008-lzma-keep-vaes-out-of-aes-dispatch.patch` | `external/lzma` | Preserve legacy AES-NI encodings in AES-only dispatch paths; keep VAES in the separately guarded AVX2 path |
 | `0009-abseil-hash-legacy-aesni.patch` | `external/abseil-cpp` | Keep VAES out of AES hashing code and select the portable hash implementation until PS4 AES-NI support is verified |
 | `0010-zlib-legacy-pclmul-dispatch.patch` | `external/zlib` | Keep VPCLMULQDQ out of the SSE4.2+PCLMUL CRC dispatch path |
+| `0011-ruby-absl-protobuf-abi.patch` | `external/abseil-cpp`, `external/protobuf` | Match the Ruby image's protobuf 6.33.5 SONAME and Abseil 20260526 namespace |
 
 The HWC3 patch was applied only after the companion preparation tool verified
 the source and frozen AIDL hashes. Its host mock regression suite passes.

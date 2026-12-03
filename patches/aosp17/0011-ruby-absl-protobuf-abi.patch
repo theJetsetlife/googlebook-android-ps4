@@ -1,0 +1,32 @@
+Subject: [PATCH] BOOT28: match Ruby protobuf Abseil ABI namespace
+
+The Ruby Android 17 system image uses protobuf 6.33.5 with Abseil's
+20260526 inline namespace. Keep the r1 source baseline and align these two
+ABI identifiers with the image. The runtime apexd dependency audit verifies
+the actual imported symbols before staging this binary.
+
+diff --git a/external/abseil-cpp/absl/base/options.h b/external/abseil-cpp/absl/base/options.h
+index 4067d6a..b179628 100644
+--- a/external/abseil-cpp/absl/base/options.h
++++ b/external/abseil-cpp/absl/base/options.h
+@@ -125,8 +125,8 @@
+ #define ABSL_OPTION_USE_INLINE_NAMESPACE 1
+ #ifdef ANDROID_DISABLE_TLS_FOR_LINKER
+-#define ABSL_OPTION_INLINE_NAMESPACE_NAME lts_20260107_notls
++#define ABSL_OPTION_INLINE_NAMESPACE_NAME lts_20260526_notls
+ #else
+-#define ABSL_OPTION_INLINE_NAMESPACE_NAME lts_20260107
++#define ABSL_OPTION_INLINE_NAMESPACE_NAME lts_20260526
+ #endif
+
+ // ABSL_OPTION_HARDENED
+diff --git a/external/protobuf/Android.bp b/external/protobuf/Android.bp
+index 27f5b2c..e918990 100644
+--- a/external/protobuf/Android.bp
++++ b/external/protobuf/Android.bp
+@@ -228,4 +228,4 @@
+     // This suffix must be updated when a new version is imported.
+     // It should match the "cpp" entry in version.json.
+-    suffix: "-6.33.5",
++    suffix: "-6.33.5-absl20260526",
+ }
