@@ -46,7 +46,9 @@
   },
   "normal_soong_bootstrap": {
     "status": "blocked",
-    "error": "Fuzzer doesn't exist: aoad_fuzzer",
+    "resolved_prior_error": "Fuzzer doesn't exist: aoad_fuzzer; fixed by retrieving system/usb",
+    "current_error": "Fuzzer doesn't exist: nfc_service_fuzzer",
+    "source_search": "No nfc_service_fuzzer module found in synced packages/modules/Nfc or hardware/interfaces/nfc",
     "complete_product_image_assembled": false
   },
   "runtime_verified_on_ps4": false

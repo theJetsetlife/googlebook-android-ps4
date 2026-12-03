@@ -81,6 +81,7 @@
   <project path="packages/modules/DnsResolver" name="platform/packages/modules/DnsResolver" revision="0aeaf9d222ec761b9e0443a01c7a06590b9d1b4f" />
   <project path="packages/modules/Media" name="platform/packages/modules/Media" revision="efe6c6621fe6a6faee106a1230b010c32cb30c35" />
   <project path="packages/modules/NetworkStack" name="platform/packages/modules/NetworkStack" revision="928a826ae4887ce0e5d3c7209870e238cacbf548" />
+  <project path="packages/modules/Nfc" name="platform/packages/modules/Nfc" revision="940212c440f57032a19cf0f90c7faa8eca48d546" />
   <project path="packages/modules/StatsD" name="platform/packages/modules/StatsD" revision="8129a553528b0ef83e87e00c9f2604ed8afb2949" />
   <project path="packages/modules/NeuralNetworks" name="platform/packages/modules/NeuralNetworks" revision="a44a9032ab9a8438c0e13aca765d6ee4edebba2c" />
   <project path="packages/modules/Virtualization" name="platform/packages/modules/Virtualization" revision="22f1c9ee92b146e10c8f5e71338618f77ab1631e" />
@@ -129,6 +130,8 @@
   <project path="system/tools/aidl" name="platform/system/tools/aidl" revision="9a94664f74536bf28010207fd1804b04c6435e2c" />
   <project path="system/tools/hidl" name="platform/system/tools/hidl" revision="5d0e05e6535fea94a674a359102bdd42944714f4" />
   <project path="system/tools/xsdc" name="platform/system/tools/xsdc" revision="f1f0c793dc404e716ac73beb1a8bef9cef97a40d" />
+  <project path="system/connectivity/wificond" name="platform/system/connectivity/wificond" revision="fefad78738af9d9753bb0acbafcf458691f8627c" />
+  <project path="system/usb" name="platform/system/usb" revision="4a587a2ffcf50a483ae93eab2221c0ba692c0b15" />
   <project path="test/app_compat/csuite" name="platform/test/app_compat/csuite" revision="ae20a186e7635ca3eb6b134f9a25e65e874d9b4b" />
   <project path="test/vts-testcase/hal" name="platform/test/vts-testcase/hal" revision="61df1bdbc6b596dafeee213c04f5d2c8d7131b98" />
   <project path="toolchain/pgo-profiles" name="toolchain/pgo-profiles" revision="44bae3346df2d8657cde54a5ee069067d607e689" />
