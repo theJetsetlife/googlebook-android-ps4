@@ -40,6 +40,9 @@ def main():
                         help="Android 17 runtime APEX lib64/bionic directory to stage into system/lib64/bootstrap")
     parser.add_argument("--init-binary", type=Path,
                         help="Jaguar-compiled Android init binary to stage at system/bin/init")
+    parser.add_argument("--replace-file", action="append", default=[],
+                        metavar="SYSTEM_PATH=SOURCE",
+                        help="replace one existing system file while preserving its metadata")
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--avbtool", type=Path, required=True)
     parser.add_argument("--fec", type=Path, required=True,
@@ -86,6 +89,21 @@ def main():
                 raise SystemExit(f"Missing Android runtime bootstrap library: {source}")
     if args.init_binary is not None:
         replacements.append((args.init_binary, tree / "system/bin/init", 0, 2000, 0o755))
+    file_overrides = []
+    for item in args.replace_file:
+        if "=" not in item:
+            raise SystemExit(f"Expected SYSTEM_PATH=SOURCE: {item}")
+        target_name, source_name = item.split("=", 1)
+        target_relative = Path(target_name)
+        source = Path(source_name).resolve(strict=True)
+        if (target_relative.is_absolute() or ".." in target_relative.parts
+                or not target_relative.parts or target_relative.parts[0] != "system"
+                or not source.is_file()):
+            raise SystemExit(f"Invalid system file replacement: {item}")
+        destination = tree / target_relative
+        if any(destination == existing for _, existing, _, _, _ in replacements):
+            raise SystemExit(f"Duplicate system replacement target: {target_name}")
+        file_overrides.append((source, destination))
     replacement_records = []
     if not args.resume:
         run([args.fsck_erofs, "--extract=" + str(tree), "--preserve", "--xattrs",
@@ -100,6 +118,20 @@ def main():
             os.setxattr(destination, "security.selinux", label, follow_symlinks=False)
             if os.getxattr(destination, "security.selinux", follow_symlinks=False) != label:
                 raise SystemExit(f"SELinux label did not survive replacement: {destination}")
+    for source, destination in file_overrides:
+        if not destination.is_file() or destination.is_symlink():
+            raise SystemExit(f"Expected existing regular file in Ruby system tree: {destination}")
+        original = destination.lstat()
+        mode = original.st_mode & 0o7777
+        label = os.getxattr(destination, "security.selinux", follow_symlinks=False)
+        if not args.resume:
+            shutil.copyfile(source, destination, follow_symlinks=False)
+            os.chown(destination, original.st_uid, original.st_gid, follow_symlinks=False)
+            os.chmod(destination, mode, follow_symlinks=False)
+            os.setxattr(destination, "security.selinux", label, follow_symlinks=False)
+            if os.getxattr(destination, "security.selinux", follow_symlinks=False) != label:
+                raise SystemExit(f"SELinux label did not survive replacement: {destination}")
+        replacements.append((source, destination, original.st_uid, original.st_gid, mode))
     for source, destination, uid, gid, mode in replacements:
         if not destination.is_file() or destination.is_symlink():
             raise SystemExit(f"Expected regular staged file: {destination}")
