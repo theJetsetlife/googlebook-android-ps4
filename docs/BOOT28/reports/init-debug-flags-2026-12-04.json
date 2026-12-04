@@ -1,0 +1,154 @@
+{
+  "product": "gb01_ps4-cp2a-userdebug",
+  "evidence": "generated Ninja compiler settings; compilation and guest enforcement mode remain unverified",
+  "init_permissive_settings": [
+    {
+      "shard": "build.gb01_ps4.0.ninja",
+      "line": 3117449,
+      "assignment": "m.CtsInitTestCases_android_x86_64_jaguar.cFlags1",
+      "flags": [
+        "-DALLOW_PERMISSIVE_SELINUX=0",
+        "-UALLOW_PERMISSIVE_SELINUX",
+        "-DALLOW_PERMISSIVE_SELINUX=1"
+      ],
+      "jaguar_flags_reference": true
+    },
+    {
+      "shard": "build.gb01_ps4.5.ninja",
+      "line": 20886,
+      "assignment": "cFlags",
+      "preceding_build": "build $",
+      "flags": [
+        "-DALLOW_PERMISSIVE_SELINUX=0",
+        "-UALLOW_PERMISSIVE_SELINUX",
+        "-DALLOW_PERMISSIVE_SELINUX=1"
+      ],
+      "jaguar_flags_reference": true
+    },
+    {
+      "shard": "build.gb01_ps4.5.ninja",
+      "line": 21111,
+      "assignment": "m.init_first_stage_android_ramdisk_x86_64_jaguar.cFlags1",
+      "flags": [
+        "-DALLOW_PERMISSIVE_SELINUX=0",
+        "-UALLOW_PERMISSIVE_SELINUX",
+        "-DALLOW_PERMISSIVE_SELINUX=1"
+      ],
+      "jaguar_flags_reference": true
+    },
+    {
+      "shard": "build.gb01_ps4.5.ninja",
+      "line": 21508,
+      "assignment": "m.init_first_stage.microdroid_android_ramdisk_x86_64_jaguar.cFlags1",
+      "flags": [
+        "-DALLOW_PERMISSIVE_SELINUX=0",
+        "-UALLOW_PERMISSIVE_SELINUX",
+        "-DALLOW_PERMISSIVE_SELINUX=1"
+      ],
+      "jaguar_flags_reference": true
+    },
+    {
+      "shard": "build.gb01_ps4.5.ninja",
+      "line": 24065,
+      "assignment": "cFlags",
+      "preceding_build": "build $",
+      "flags": [
+        "-DALLOW_PERMISSIVE_SELINUX=0",
+        "-UALLOW_PERMISSIVE_SELINUX",
+        "-DALLOW_PERMISSIVE_SELINUX=1"
+      ],
+      "jaguar_flags_reference": true
+    },
+    {
+      "shard": "build.gb01_ps4.5.ninja",
+      "line": 24470,
+      "assignment": "cFlags",
+      "preceding_build": "build $",
+      "flags": [
+        "-DALLOW_PERMISSIVE_SELINUX=0",
+        "-UALLOW_PERMISSIVE_SELINUX",
+        "-DALLOW_PERMISSIVE_SELINUX=1"
+      ],
+      "jaguar_flags_reference": true
+    },
+    {
+      "shard": "build.gb01_ps4.5.ninja",
+      "line": 24677,
+      "assignment": "m.init_second_stage.recovery_android_recovery_x86_64_jaguar.cFlags1",
+      "flags": [
+        "-DALLOW_PERMISSIVE_SELINUX=0",
+        "-UALLOW_PERMISSIVE_SELINUX",
+        "-DALLOW_PERMISSIVE_SELINUX=1"
+      ],
+      "jaguar_flags_reference": true
+    },
+    {
+      "shard": "build.gb01_ps4.6.ninja",
+      "line": 2529923,
+      "assignment": "m.libinit_android_recovery_x86_64_jaguar_static.cFlags1",
+      "flags": [
+        "-DALLOW_PERMISSIVE_SELINUX=0",
+        "-UALLOW_PERMISSIVE_SELINUX",
+        "-DALLOW_PERMISSIVE_SELINUX=1"
+      ],
+      "jaguar_flags_reference": true
+    },
+    {
+      "shard": "build.gb01_ps4.6.ninja",
+      "line": 2530656,
+      "assignment": "m.libinit_android_x86_64_jaguar_static.cFlags1",
+      "flags": [
+        "-DALLOW_PERMISSIVE_SELINUX=0",
+        "-UALLOW_PERMISSIVE_SELINUX",
+        "-DALLOW_PERMISSIVE_SELINUX=1"
+      ],
+      "jaguar_flags_reference": true
+    },
+    {
+      "shard": "build.gb01_ps4.6.ninja",
+      "line": 2531416,
+      "assignment": "m.libinit_android_x86_64_jaguar_static_fuzzer.cFlags1",
+      "flags": [
+        "-DALLOW_PERMISSIVE_SELINUX=0",
+        "-UALLOW_PERMISSIVE_SELINUX",
+        "-DALLOW_PERMISSIVE_SELINUX=1"
+      ],
+      "jaguar_flags_reference": true
+    },
+    {
+      "shard": "build.gb01_ps4.6.ninja",
+      "line": 2532175,
+      "assignment": "m.libinit_android_x86_64_jaguar_static_fuzzer_libfuzzer.cFlags1",
+      "flags": [
+        "-DALLOW_PERMISSIVE_SELINUX=0",
+        "-UALLOW_PERMISSIVE_SELINUX",
+        "-DALLOW_PERMISSIVE_SELINUX=1"
+      ],
+      "jaguar_flags_reference": true
+    },
+    {
+      "shard": "build.gb01_ps4.6.ninja",
+      "line": 2532934,
+      "assignment": "m.libinit_android_x86_64_jaguar_static_lto-none.cFlags1",
+      "flags": [
+        "-DALLOW_PERMISSIVE_SELINUX=0",
+        "-UALLOW_PERMISSIVE_SELINUX",
+        "-DALLOW_PERMISSIVE_SELINUX=1"
+      ],
+      "jaguar_flags_reference": true
+    },
+    {
+      "shard": "build.gb01_ps4.6.ninja",
+      "line": 2533694,
+      "assignment": "m.libinit.microdroid_android_x86_64_jaguar_static.cFlags1",
+      "flags": [
+        "-DALLOW_PERMISSIVE_SELINUX=0",
+        "-UALLOW_PERMISSIVE_SELINUX",
+        "-DALLOW_PERMISSIVE_SELINUX=1"
+      ],
+      "jaguar_flags_reference": true
+    }
+  ],
+  "recorded_on": "2026-12-04",
+  "interpretation": "The ordered flags define 0, undefine it, then define 1. This enables permissive-mode support; it does not itself select permissive mode at boot."
+}
