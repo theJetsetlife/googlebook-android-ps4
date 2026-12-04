@@ -30,13 +30,23 @@ The source patches and their application notes are in
 
 ## Build the HWC3 module
 
-From Fish, with the clean Android 17 workspace already synchronized:
+From Fish, with the clean Android 17 workspace already synchronized at `~/BOOT28/aosp-source/android17-full`:
 
 ```fish
-cd "$HOME/GB01/aosp17-clean"
+cd "$HOME/BOOT28/aosp-source/android17-full"
 set -gx OUT_DIR out
 set -gx SOONG_NINJA ninja
 set -gx ALLOW_MISSING_DEPENDENCIES true
+bash -c 'source build/envsetup.sh && lunch aosp_cf_x86_64_pc-cp2a-userdebug && m -j6 android.hardware.composer.hwc3-service.drm'
+```
+
+The same targeted build can be launched directly from Bash:
+
+```bash
+cd "$HOME/BOOT28/aosp-source/android17-full"
+export OUT_DIR=out
+export SOONG_NINJA=ninja
+export ALLOW_MISSING_DEPENDENCIES=true
 bash -c 'source build/envsetup.sh && lunch aosp_cf_x86_64_pc-cp2a-userdebug && m -j6 android.hardware.composer.hwc3-service.drm'
 ```
 

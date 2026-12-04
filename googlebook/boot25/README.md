@@ -43,7 +43,7 @@ GBRUNCH assembly must retain its normal partition layout and UUIDs.
 Google recovery data, vendor binaries, firmware and user data are not
 distributed in this repository. Obtain them locally from authorized sources.
 
-From a Fish shell in the repository checkout:
+From the repository checkout, set up the variables in Fish or Bash using the matching example below.
 
 ```fish
 set gb (pwd)/googlebook/boot25
@@ -57,6 +57,18 @@ python3 "$gb/build-graphics.py" --work "$work/build" --vendor "$work/vendor-buil
 sudo python3 "$gb/vendor-image.py" image --work "$work" --candidate "$work/build/candidate"
 ```
 
+The same build and image-staging steps in Bash are:
+
+```bash
+gb="$(pwd)/googlebook/boot25"
+work="$HOME/GB01/pkg-boot25-build"
+raw="$HOME/GB01/GB01-android.raw"
+
+sudo python3 "$gb/prepare-pkg-inputs.py" snapshot --raw "$raw" --work "$work"
+python3 "$gb/build-graphics.py" --work "$work/build" --vendor "$work/vendor-build" --jobs 2 2>&1 | tee "$work/build.log"
+sudo python3 "$gb/vendor-image.py" image --work "$work" --candidate "$work/build/candidate"
+```
+
 Snapshot creates separate stock metadata-preserving and readable build trees.
 The graphics builder acquires its sources without requiring another local
 repository checkout. It preserves the PS4 GPU/vertex-fetch patches, builds
@@ -66,7 +78,7 @@ deduplication/fragments and checks the partition capacity; no truncation.
 
 To reuse the completed legacy compilation without rebuilding:
 
-```fish
+```sh
 python3 "$gb/stage_graphics.py" --minigbm /path/to/minigbm-build/out --mesa /path/to/mesa-install/vendor --vendor "$work/vendor-build" --out "$work/build/candidate"
 ```
 
@@ -78,7 +90,7 @@ The tested boot set must come from BOOT24. Supply the **embedded configuration
 from that exact bzImage**, not a generic ACK config or an unrelated current
 .config. For example, using the matching kernel source checkout:
 
-```fish
+```sh
 bash ~/android-kernel-ps4/scripts/extract-ikconfig ~/GB01/boot-jaguar-boot24/bzImage > ~/GB01/boot24.config
 
 sudo python3 "$gb/prepare-pkg-inputs.py" assemble --raw "$raw" --work "$work" --boot24 ~/GB01/boot-jaguar-boot24 --kernel-config ~/GB01/boot24.config --out ~/GB01/pkg-boot25-inputs
@@ -109,7 +121,7 @@ pkg-boot25-inputs/
 
 ## Validation
 
-```fish
+```sh
 python3 "$gb/build-graphics.py" --self-test
 python3 "$gb/stage_graphics.py" --self-test
 python3 "$gb/prepare-pkg-inputs.py" self-test

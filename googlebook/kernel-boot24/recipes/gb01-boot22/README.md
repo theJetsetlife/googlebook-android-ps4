@@ -8,18 +8,49 @@ Preserve BOOT21. No payload loader edits. No partition or USB writes by these sc
 
 FMA implements exact single rounding for finite normal and signed-zero inputs/results, all four rounding modes, masked inexact flags, DAZ inputs; no emulation of NaN/infinity, non-DAZ subnormals, subnormal/overflow output or unmasked inexact. Such cases decline with no destination changes. A missing opcode is logged and still delivers SIGILL. No CPU feature spoofing. Actual libm opcode not yet known; FMA is candidate coverage, not confirmed crash fix. The tests do not prove Linux's decoder, real FPU state or trap handling.
 
-Fish commands:
-```
+Fish build commands:
+```fish
 cd ~/Downloads
 unzip gb01-boot22.zip
 python3 gb01-boot22/build.py --kernel ~/android-kernel-ps4 --boot ~/GB01/boot-jaguar-boot21 --out ~/GB01/boot-jaguar-boot22
 ```
-If successful, create the existing deploy function variant (inspect its definition first):
+
+Equivalent Bash build commands:
+
+```bash
+cd "$HOME/Downloads"
+unzip gb01-boot22.zip
+python3 gb01-boot22/build.py --kernel "$HOME/android-kernel-ps4" --boot "$HOME/GB01/boot-jaguar-boot21" --out "$HOME/GB01/boot-jaguar-boot22"
 ```
+
+If successful, create the existing deploy function variant (inspect its definition first):
+```fish
 functions deploy_gb01_boot21 | string replace -a boot21 boot22 | string replace -a BOOT21 BOOT22 | source
 funcsave deploy_gb01_boot22
 deploy_gb01_boot22
 ```
+
+For Bash on native Linux, or WSL with this exact USB volume attached and mounted, copy and verify the bundle with:
+
+```bash
+set -euo pipefail
+src="$HOME/GB01/boot-jaguar-boot22"
+dev="$(readlink -f /dev/disk/by-uuid/781E-BE0E)"
+[[ -b "$dev" ]] || { echo "SanDisk boot USB not detected" >&2; exit 1; }
+[[ -f "$src/SHA256SUMS" ]] || { echo "BOOT22 bundle is incomplete" >&2; exit 1; }
+usb="$(findmnt -rn -S "$dev" -o TARGET || true)"
+if [[ -z "$usb" ]]; then
+    usb=/mnt/gb01-usb
+    sudo mkdir -p "$usb"
+    sudo mount "$dev" "$usb"
+fi
+sudo cp -v "$src"/* "$usb/"
+(cd "$usb" && sha256sum -c SHA256SUMS)
+sync
+sudo umount "$usb"
+```
+
+Use native Linux for this USB deployment when WSL has not been explicitly given the device through USB pass-through.
 Collect next netconsole log, `python3 ~/Downloads/gb01-boot22/check-log.py ~/GB01-netconsole-boot22.log`. `inspect-libm.py /path/to/exact/libm.so` disassembles the reported ELF file offset without rebooting; use the Ruby runtime APEX's libm from the same recovery build, not host glibc. If the actual opcode isn't FMA, provide this output and the unhandled bytes.
 
 ## Graphics (separate, source preparation only)

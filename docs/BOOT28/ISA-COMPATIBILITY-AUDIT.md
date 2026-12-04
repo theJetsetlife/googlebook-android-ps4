@@ -48,26 +48,34 @@ The five verified binaries are staged as an isolated overlay for candidate 007: 
 
 The overlay dependency merger, `scripts/boot28-isa-overlay-report.py`, replaces matching ELFs in the saved candidate scan and recomputes affected dependency closures without rescanning unchanged system binaries. The resolver now carries the bootstrap-linker namespace through transitive dependencies. With the overlay, first-stage init resolves as a static single-file closure; second-stage init resolves 34 ELFs with no unresolved edges; and `secilc` resolves six ELFs with no unresolved edges. The merge also reports 105 other closures affected by the changed shared `liblzma.so`; broader APEX/linker-namespace resolution for those unrelated services remains under audit.
 
-## Running the utility
-
 ## Rebuild the Jaguar bootstrap linker
 
 Apply the source patches from `patches/aosp17/README.md`, then rebuild this exact intermediate with the pinned Android 17 checkout. The resulting linker is for audit staging; candidate image assembly still requires the rest of the verified compatibility batch and metadata checks.
 
 ```fish
-set -gx AOSP "$HOME/BOOT28-work/aosp-graph-isolated/source"
+set -gx AOSP "$HOME/BOOT28/aosp-source/android17-full"
+cd "$AOSP"
+env TARGET_PRODUCT=aosp_cf_x86_64_pc TARGET_RELEASE=cp2a TARGET_BUILD_VARIANT=userdebug ALLOW_MISSING_DEPENDENCIES=true build/soong/soong_ui.bash --make-mode out/soong/.intermediates/bionic/linker/linker/android_x86_64_jaguar/linker64
+```
+
+Equivalent Bash invocation:
+
+```bash
+export AOSP="$HOME/BOOT28/aosp-source/android17-full"
 cd "$AOSP"
 env TARGET_PRODUCT=aosp_cf_x86_64_pc TARGET_RELEASE=cp2a TARGET_BUILD_VARIANT=userdebug ALLOW_MISSING_DEPENDENCIES=true build/soong/soong_ui.bash --make-mode out/soong/.intermediates/bionic/linker/linker/android_x86_64_jaguar/linker64
 ```
 
 The current verified patched output SHA-256 is `5c1c6978910d85af52ef9d01a0881f99207841bfa6c49a204e59e2707b8c9293`. `ALLOW_MISSING_DEPENDENCIES` is scoped to this command only. The earlier output remains preserved as a separate artifact, but it predates Abseil's portable-hash fallback and must not be used for image assembly.
 
-Install the pinned Python decoder dependency:
+## Install audit dependencies
 
 ```sh
 python3 -m venv /path/to/isa-audit-venv
 /path/to/isa-audit-venv/bin/pip install -r scripts/requirements-isa-audit.txt
 ```
+
+## Run the audit
 
 Scan an extracted tree, filesystem images, APK/APEX archives, and boot artifacts by supplying repeated labeled options. Use a writable cache directory on healthy storage:
 

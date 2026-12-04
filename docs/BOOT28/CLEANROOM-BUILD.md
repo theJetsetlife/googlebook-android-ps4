@@ -22,22 +22,35 @@ The older [`clean-android17-release.xml`](aosp/manifests/clean-android17-release
 
 ### Arch Linux and CachyOS
 
-Enable the `multilib` repository in `/etc/pacman.conf` before installing the 32-bit host libraries. Then update and install the packages from Fish:
+Enable the `multilib` repository in `/etc/pacman.conf` before installing the 32-bit host libraries. Fish and Bash use the same `pacman` command:
 
 ```fish
-sudo pacman -Syu --needed base-devel git gnupg flex bison zip unzip curl zlib xorgproto libx11 lib32-glibc lib32-zlib lib32-readline lib32-ncurses mesa libxml2 libxslt fontconfig python fish rsync openssl ncurses lz4 lzo libelf squashfs-tools jdk17-openjdk repo gperf bc pkgconf
+sudo pacman -Syu --needed base-devel git gnupg flex bison zip unzip curl zlib xorgproto libx11 lib32-glibc lib32-zlib lib32-readline lib32-ncurses mesa libxml2 libxslt fontconfig python rsync openssl ncurses lz4 lzo libelf squashfs-tools jdk17-openjdk repo gperf bc pkgconf
 ```
+
+```bash
+sudo pacman -Syu --needed base-devel git gnupg flex bison zip unzip curl zlib xorgproto libx11 lib32-glibc lib32-zlib lib32-readline lib32-ncurses mesa libxml2 libxslt fontconfig python rsync openssl ncurses lz4 lzo libelf squashfs-tools jdk17-openjdk repo gperf bc pkgconf
+```
+
+Fish is optional when Bash is your primary shell. Install it only if needed with `sudo pacman -S --needed fish`.
 
 Arch package names for multilib libraries use the `lib32-` prefix. The official Arch package database provides [`repo`](https://archlinux.org/packages/extra/any/repo/), [`lib32-glibc`](https://archlinux.org/packages/core/x86_64/lib32-glibc/), [`lib32-zlib`](https://archlinux.org/packages/multilib/x86_64/lib32-zlib/), [`lib32-readline`](https://archlinux.org/packages/multilib/x86_64/lib32-readline/), and [`lib32-ncurses`](https://archlinux.org/packages/multilib/x86_64/lib32-ncurses/). Arch and CachyOS are rolling distributions, so record host package versions with each build; AOSP source and patch revisions remain pinned independently.
 
 ### Debian 12 (Bookworm)
 
-Install the Debian host packages from a Fish shell:
+Install the Debian host packages from Fish or Bash:
 
 ```fish
 sudo apt-get update
-sudo apt-get install git gnupg flex bison build-essential zip curl zlib1g-dev libc6-dev-i386 x11proto-dev libx11-dev lib32z1-dev lib32readline-dev lib32ncurses-dev libgl1-mesa-dev libxml2-utils xsltproc unzip fontconfig python3 fish rsync libssl-dev libncurses-dev liblz4-tool lzop libelf-dev openjdk-17-jdk repo
+sudo apt-get install git gnupg flex bison build-essential zip curl zlib1g-dev libc6-dev-i386 x11proto-dev libx11-dev lib32z1-dev lib32readline-dev lib32ncurses-dev libgl1-mesa-dev libxml2-utils xsltproc unzip fontconfig python3 rsync libssl-dev libncurses-dev liblz4-tool lzop libelf-dev openjdk-17-jdk repo
 ```
+
+```bash
+sudo apt-get update
+sudo apt-get install git gnupg flex bison build-essential zip curl zlib1g-dev libc6-dev-i386 x11proto-dev libx11-dev lib32z1-dev lib32readline-dev lib32ncurses-dev libgl1-mesa-dev libxml2-utils xsltproc unzip fontconfig python3 rsync libssl-dev libncurses-dev liblz4-tool lzop libelf-dev openjdk-17-jdk repo
+```
+
+Fish is optional when Bash is your primary shell. Install it only if needed with `sudo apt-get install fish`.
 
 - Debian's `repo` launcher package is in `contrib`; enable that APT component if the package is unavailable. The project bootstrap pins the Repo client version used for synchronization. Android Clang, Rust, Java build tools, and other prebuilts are fetched from the pinned AOSP source.
 - On other native Linux distributions, install the equivalent development packages and ensure `git`, Python 3, Bash, `repo`, and QEMU are available on `PATH`.
@@ -58,7 +71,7 @@ The host VirGL path uses the developer machine's GPU to validate Android graphic
 
 ## Create the workspace
 
-Clone this project branch, then choose a source volume with the free space above. Keep the repository checkout separate from the AOSP source and build output.
+Clone this project branch, then choose a source volume with the free space above. Keep the repository checkout separate from the AOSP source and build output. These commands work in Fish and Bash:
 
 ```fish
 git clone --branch cleanroom https://github.com/theJetsetlife/googlebook-android-ps4.git ~/googlebook-android-ps4
@@ -66,6 +79,16 @@ cd ~/googlebook-android-ps4
 python3 scripts/bootstrap-boot28-cleanroom.py \
     --workspace ~/BOOT28/aosp-source \
     --out-dir ~/BOOT28/aosp-out \
+    --jobs 6 \
+    --profile core
+```
+
+```bash
+git clone --branch cleanroom https://github.com/theJetsetlife/googlebook-android-ps4.git "$HOME/googlebook-android-ps4"
+cd "$HOME/googlebook-android-ps4"
+python3 scripts/bootstrap-boot28-cleanroom.py \
+    --workspace "$HOME/BOOT28/aosp-source" \
+    --out-dir "$HOME/BOOT28/aosp-out" \
     --jobs 6 \
     --profile core
 ```
@@ -91,9 +114,20 @@ bash -c 'source build/envsetup.sh && lunch aosp_cf_x86_64_pc-cp2a-userdebug && m
 bash -c 'source build/envsetup.sh && lunch aosp_cf_x86_64_pc-cp2a-userdebug && m -j6 android.hardware.composer.hwc3-service.drm gralloc.minigbm libgbm com.android.runtime init adbd apexd android.hardware.security.keymint-service.nonsecure'
 ```
 
+## Build with Bash
+
+Run these commands in a Bash shell on native Linux or inside the Debian WSL distribution. AOSP's `envsetup.sh` must be sourced by Bash, so the Bash commands call it directly:
+
+```bash
+cd "$HOME/BOOT28/aosp-source/android17-full"
+export OUT_DIR=out
+bash -c 'source build/envsetup.sh && lunch aosp_cf_x86_64_pc-cp2a-userdebug && m -j6 nothing'
+bash -c 'source build/envsetup.sh && lunch aosp_cf_x86_64_pc-cp2a-userdebug && m -j6 android.hardware.composer.hwc3-service.drm gralloc.minigbm libgbm com.android.runtime init adbd apexd android.hardware.security.keymint-service.nonsecure'
+```
+
 `OUT_DIR=out` is intentional: `source/out` is a symlink to the chosen output volume, and Soong requires the output path to remain within its source-tree view. `userdebug` is intentional for development, including debuggability and permissive SELinux boot support. Development still needs an explicit permissive boot argument; keep SELinux enforcing for a release build.
 
-The module batch is a targeted integration build, not a full Android image build. `com.android.runtime` brings its runtime library dependencies into the selected graph. The product currently used to compile Android components is Cuttlefish x86_64; it is not the final PS4 device product and is not evidence of PS4 boot or hardware acceleration. The current live batch and its exact job count are recorded in `HANDOFF.md`.
+The module batch is a targeted integration build, not a full Android image build. `com.android.runtime` brings its runtime library dependencies into the selected graph. The product currently used to compile Android components is Cuttlefish x86_64; it is not the final PS4 device product and is not evidence of PS4 boot or hardware acceleration. The latest targeted build and its exact job count are recorded in `HANDOFF.md`.
 
 ## Local-only assets and current limits
 

@@ -20,6 +20,16 @@ python3 gb01-boot24/test_tools.py
 python3 gb01-boot24/build.py --kernel ~/android-kernel-ps4 --boot ~/GB01/boot-jaguar-boot23 --out ~/GB01/boot-jaguar-boot24 --jobs 2
 ```
 
+Equivalent Bash build commands:
+
+```bash
+cd "$HOME/Downloads"
+unzip gb01-boot24.zip
+python3 gb01-boot24/run-tests.py
+python3 gb01-boot24/test_tools.py
+python3 gb01-boot24/build.py --kernel "$HOME/android-kernel-ps4" --boot "$HOME/GB01/boot-jaguar-boot23" --out "$HOME/GB01/boot-jaguar-boot24" --jobs 2
+```
+
 The build uses exact BOOT23 header hashes, verifies the local config against the embedded BOOT23 config, and checks the new embedded config for equality. Backups in `.gb01-boot24-backup-*` contain source, config and prior kernel. On failure the builder restores those files; build intermediates may remain. A second application is rejected. Use `--check-only` with the same arguments for preflight. Two build jobs selected for the recently overheating laptop; increase only if temperatures are stable.
 
 ```fish
@@ -27,6 +37,28 @@ functions deploy_gb01_boot23 | string replace -a boot23 boot24 | string replace 
 funcsave deploy_gb01_boot24
 deploy_gb01_boot24
 ```
+
+For Bash on native Linux, or WSL with the exact USB volume attached and mounted, copy and verify BOOT24 with:
+
+```bash
+set -euo pipefail
+src="$HOME/GB01/boot-jaguar-boot24"
+dev="$(readlink -f /dev/disk/by-uuid/781E-BE0E)"
+[[ -b "$dev" ]] || { echo "SanDisk boot USB not detected" >&2; exit 1; }
+[[ -f "$src/SHA256SUMS" ]] || { echo "BOOT24 bundle is incomplete" >&2; exit 1; }
+usb="$(findmnt -rn -S "$dev" -o TARGET || true)"
+if [[ -z "$usb" ]]; then
+    usb=/mnt/gb01-usb
+    sudo mkdir -p "$usb"
+    sudo mount "$dev" "$usb"
+fi
+sudo cp -v "$src"/* "$usb/"
+(cd "$usb" && sha256sum -c SHA256SUMS)
+sync
+sudo umount "$usb"
+```
+
+Use native Linux for this USB deployment when WSL has not been explicitly given the device through USB pass-through.
 
 ## Separate optional GBRUNCH repair
 
@@ -40,7 +72,18 @@ sudo mount -o ro "$dev" /mnt/gb01-oem
 sudo python3 ~/Downloads/gb01-boot24/repair-oem.py --kernel ~/android-kernel-ps4 --rc /mnt/gb01-oem/init.gbrunch.rc
 ```
 
-This is a dry run; inspect the diff. Only if it passes and the drive is confirmed external USB, apply:
+The same read-only preflight in Bash is:
+
+```bash
+set -euo pipefail
+dev="$(readlink -f /dev/disk/by-uuid/86352ffa-1644-458f-a61a-ee80580bf2a4)"
+lsblk -o NAME,TRAN,MODEL,PARTLABEL,UUID,MOUNTPOINTS "$dev"
+sudo mkdir -p /mnt/gb01-oem
+sudo mount -o ro "$dev" /mnt/gb01-oem
+sudo python3 "$HOME/Downloads/gb01-boot24/repair-oem.py" --kernel "$HOME/android-kernel-ps4" --rc /mnt/gb01-oem/init.gbrunch.rc
+```
+
+This is a dry run; inspect the diff. The following apply step writes the custom GBRUNCH partition. Run it only with explicit operator authorization, after confirming the external USB identity and preserving a backup:
 
 ```fish
 sudo mount -o remount,rw /mnt/gb01-oem
@@ -49,13 +92,23 @@ sync
 sudo umount /mnt/gb01-oem
 ```
 
+The optional write step in Bash is:
+
+```bash
+set -euo pipefail
+sudo mount -o remount,rw /mnt/gb01-oem
+sudo python3 "$HOME/Downloads/gb01-boot24/repair-oem.py" --kernel "$HOME/android-kernel-ps4" --rc /mnt/gb01-oem/init.gbrunch.rc --apply
+sync
+sudo umount /mnt/gb01-oem
+```
+
 The apply path checks the mount root, actual filesystem UUID, GPT partition label and parent transport `usb`, refuses unexpected config/RC or preexisting backup, preserves file mode/ownership and uses an atomic replacement. Rollback: restore `init.gbrunch.rc.boot23-backup` on the same verified mounted custom partition. Alternatively use `--out` to create a separate candidate file without any device edits. No automatic disk modification by the kernel builder. If the source differs, stop and supply the original RC; do not force.
 
 ## Capture
 
-Start netconsole before booting. Keep the existing network configuration; save as `~/GB01-netconsole-boot24.log`. After the test:
+Start netconsole before booting. Keep the existing network configuration; save as `~/GB01-netconsole-boot24.log`. After the test, run this shell-neutral command from Bash or Fish:
 
-```fish
+```sh
 python3 ~/Downloads/gb01-boot24/inspect-boot24.py ~/GB01-netconsole-boot24.log
 ```
 

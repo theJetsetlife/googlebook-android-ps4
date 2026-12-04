@@ -6,6 +6,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import re
+import shlex
 import shutil
 import subprocess
 import sys
@@ -218,8 +219,13 @@ def main() -> int:
     print(f"Android source: {source}")
     print(f"Build output: {output} (source/out symlink)")
     print("\nFish build commands:")
-    print(f"cd {source}")
+    print(f"cd {shlex.quote(str(source))}")
     print("set -gx OUT_DIR out")
+    print(f"bash -c 'source build/envsetup.sh && lunch aosp_cf_x86_64_pc-cp2a-userdebug && m -j{args.jobs} nothing'")
+    print(f"bash -c 'source build/envsetup.sh && lunch aosp_cf_x86_64_pc-cp2a-userdebug && m -j{args.jobs} android.hardware.composer.hwc3-service.drm gralloc.minigbm libgbm com.android.runtime init adbd apexd android.hardware.security.keymint-service.nonsecure'")
+    print("\nBash build commands:")
+    print(f"cd {shlex.quote(str(source))}")
+    print("export OUT_DIR=out")
     print(f"bash -c 'source build/envsetup.sh && lunch aosp_cf_x86_64_pc-cp2a-userdebug && m -j{args.jobs} nothing'")
     print(f"bash -c 'source build/envsetup.sh && lunch aosp_cf_x86_64_pc-cp2a-userdebug && m -j{args.jobs} android.hardware.composer.hwc3-service.drm gralloc.minigbm libgbm com.android.runtime init adbd apexd android.hardware.security.keymint-service.nonsecure'")
     return 0

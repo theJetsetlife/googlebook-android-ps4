@@ -1,29 +1,59 @@
-# Googlebook Android 17 for PlayStation 4
+# Googlebook Android for PlayStation 4
 
-This repository’s GitHub slug is retained from an earlier project name. The active target is **Googlebook Android 17 (API 37) on PS4**, using the Ruby desktop environment.
+This repository develops an Android 17 port for the PlayStation 4 while preserving the Googlebook Ruby desktop environment. Work combines Android platform integration with the existing PS4 kernel, graphics, input, audio, and boot support.
 
-## Target architecture
+**Development status — 4 December 2026:** The targeted Android component build completed successfully for the x86_64 Jaguar compile target. These new outputs have not yet been assembled into a PS4 candidate image or booted. An earlier raw HWC3 candidate passed host preflight only. Ruby desktop startup, physical HDMI scanout, and Liverpool GPU acceleration remain unverified.
 
-- AMD Jaguar x86_64 with Jaguar-compatible userspace binaries
-- PS4 ACK 6.18.21 kernel and existing PS4 hardware support
-- AMDGPU with Mesa 26.3.1 RadeonSI (OpenGL) and RADV (Vulkan)
-- Minigbm and Android AIDL HWC3 using the PS4 legacy KMS backend
-- Native Android desktop and gaming target at 1920×1080, with 60 FPS as the performance target
+## Start here
 
-## Current status
+| If you need to… | Read |
+|---|---|
+| Understand current progress and blockers | [BOOT28 engineering handoff](docs/BOOT28/HANDOFF.md) |
+| Set up a reproducible source and build environment | [Clean-room build guide](docs/BOOT28/CLEANROOM-BUILD.md) |
+| Check pinned source revisions and local-only inputs | [Source lock](docs/BOOT28/SOURCE-LOCK.md) |
+| Find project documentation by topic | [Documentation index](docs/README.md) |
+| Prepare a code change | [Contributor guide](CONTRIBUTING.md) |
 
-BOOT28 integration is in progress. The clean Android 17 source passed Soong graph validation for the `aosp_cf_x86_64_pc-cp2a-userdebug` compile context with Jaguar target flags and generic runtime CPU dispatch. A targeted Android component build is in progress. No complete BOOT28 Android image, Android desktop boot, or successful PS4 hardware test is claimed.
+## Project target
 
-The repository now carries a full manifest pinning 1,087 Android projects and a clean-room bootstrap workflow. See [clean-room build instructions](docs/BOOT28/CLEANROOM-BUILD.md) and [source lock](docs/BOOT28/SOURCE-LOCK.md).
+| Area | Intended implementation |
+|---|---|
+| Operating system | Android 17, API 37, `userdebug` during development |
+| Desktop | Existing Googlebook Ruby environment |
+| Processor | AMD Jaguar x86_64, with compatible compiler output and runtime dispatch |
+| Kernel | Existing PS4 Android Common Kernel 6.18.21 hardware stack |
+| Graphics | Liverpool/Gladius AMDGPU, Mesa RadeonSI and Minigbm |
+| Display composition | Android AIDL HWC3 with a legacy KMS path for the PS4 driver |
+| Performance target | Native 1920×1080 with frame pacing near 60 FPS |
 
-## Development notes
+These are engineering targets, not a statement that each component is working in the current candidate. See the handoff for evidence and limits.
 
-- [Googlebook integration and boot plan](googlebook/README.md)
-- [ACK 6.18.21 hardware baseline](googlebook/ACK-BUILD17.md)
-- [BOOT25 graphics integration](googlebook/boot25/README.md)
-- [BOOT27 KMS audit](googlebook/boot27/KMS-AUDIT.md)
-- [BOOT28 Minigbm/Jaguar rebuild notes](docs/BOOT28-MINIGBM-JAGUAR-REBUILD.md)
-- [BOOT28 security HAL notes](docs/BOOT28-SECURITY-HALS.md)
-- [Archived earlier project README](docs/LEGACY-PS4-CHROMEOS.md)
+## Verified build result
 
-The archived README records the former release workflow; it is not the active Android build or boot path.
+The 4 December targeted Android build completed 8,384 Ninja actions with a successful Soong exit. It built the HWC3 service, Minigbm targets, Android runtime components, init, adbd, apexd, and nonsecure KeyMint for `aosp_cf_x86_64_pc-cp2a-userdebug`. The compile configuration uses `TARGET_ARCH_VARIANT=jaguar` and generic runtime CPU dispatch.
+
+The output is a Cuttlefish compile-context build. It is not a PS4 image and has not been installed or booted. Artifact hashes and the source-manifest discrepancy are recorded in the [build report](docs/BOOT28/build-reports/targeted-components-2026-12-04.json).
+
+## Engineering records
+
+- [BOOT28 task ledger](docs/BOOT28-TASK-LEDGER.md) — implementation state and outstanding work.
+- [HWC3 legacy KMS integration](patches/aosp17/README.md) — patch scope and application instructions.
+- [QEMU probe harness](scripts/run-boot28-qemu-probe.py) — reproducible VM launch and diagnostics entry point.
+- [Jaguar instruction compatibility audit](docs/BOOT28/ISA-COMPATIBILITY-AUDIT.md) — CPU compatibility evidence and open work.
+- [Minigbm and Jaguar build notes](docs/BOOT28-MINIGBM-JAGUAR-REBUILD.md) — allocator build and compatibility findings.
+- [Security HAL integration](docs/BOOT28-SECURITY-HALS.md) — Android service configuration and security limits.
+- [PS4 kernel probe](docs/BOOT28-KERNEL-PROBE.md) — kernel-only test scope and captured results.
+
+## Build environments
+
+The clean-room guide supports Fish and Bash on native Linux, including Arch/CachyOS and Debian, plus Debian under Windows Subsystem for Linux 2. Keep AOSP source and build output on a Linux filesystem with sufficient free space. Physical PS4 USB deployment is a separate, hardware-dependent step.
+
+QEMU `Virtio` and host-GPU runs validate Android userspace paths. They do not validate Liverpool graphics or PS4 display hardware; strict TCG and KVM results are recorded separately.
+
+## Local inputs and security
+
+Do not commit AVB private keys, signing credentials, proprietary Googlebook/Ruby images, user data, PS4 firmware, or generated disk images. These assets must be supplied locally. The project documents hashes and interfaces where possible without publishing restricted inputs.
+
+## Repository history
+
+The repository has one default branch, `cleanroom`. Earlier ChromeOS and OpenFyde materials remain under `docs/legacy`; they describe historical work and are not the active Android build path.

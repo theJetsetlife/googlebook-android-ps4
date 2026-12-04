@@ -97,5 +97,14 @@ ninja -f /tmp/BOOT28-minigbm-target.ninja -j8 libminigbm_gralloc
 ninja -f /tmp/BOOT28-minigbm-target.ninja -j8 mapper.minigbm android.hardware.graphics.allocator-service.minigbm
 ```
 
+Equivalent Bash commands for a new checkout are:
+
+```bash
+cd /home/majorxghost/BOOT28-work/aosp-graph-isolated/source
+bash -lc 'source build/envsetup.sh && lunch aosp_cf_x86_64_pc-cp2a-userdebug && ALLOW_MISSING_DEPENDENCIES=true TARGET_ARCH_VARIANT=jaguar m nothing'
+ninja -f /tmp/BOOT28-minigbm-target.ninja -j8 libminigbm_gralloc
+ninja -f /tmp/BOOT28-minigbm-target.ninja -j8 mapper.minigbm android.hardware.graphics.allocator-service.minigbm
+```
+
 The wrapper contains `dist = nodist` followed by
 `subninja out/soong/build.aosp_cf_x86_64_pc.ninja`.

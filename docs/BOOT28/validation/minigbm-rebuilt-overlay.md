@@ -47,9 +47,10 @@ Detailed paths, hashes, and verification scope are in the adjacent JSON file.
 
 ## Reproduction
 
-Run from Fish with the same inputs used to create the staged candidate:
+These commands are POSIX-shell compatible and can be run from Bash, Fish, or
+another POSIX shell with the same inputs used to create the staged candidate:
 
-```sh
+```bash
 python3 /home/majorxghost/BOOT28-work/boot28-publish-current/scripts/stage-minigbm-vendor-candidate.py --source-overlay /home/majorxghost/BOOT28-work/android17-generated/candidate-vendor-overlay --build-vendor /home/majorxghost/BOOT28-work/aosp-graph-isolated/out/target/product/vsoc_x86_64_only/vendor --base-vendor-data /home/majorxghost/BOOT28-work/BOOT28/vendor-base-data --output /home/majorxghost/BOOT28-work/android17-generated/candidate-vendor-overlay-minigbm-rebuilt
 python3 /home/majorxghost/BOOT28-work/BOOT28/source/pack-vendor.py /home/majorxghost/BOOT28-work/BOOT28/vendor-base-data /home/majorxghost/BOOT28-work/BOOT28/verify-base /home/majorxghost/BOOT28-work/android17-generated/candidate-vendor-overlay-minigbm-rebuilt /home/majorxghost/BOOT28-work/BOOT28/reports/vendor-minigbm-rebuilt.tar
 ```

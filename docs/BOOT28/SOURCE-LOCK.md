@@ -21,15 +21,28 @@ This file distinguishes pinned open-source inputs from local assets. Git commits
 - Patch SHA-256: `22df8a41a15ff778a5163a59c7fd851b94c9245cabd4ea70591a721c8ee0a4c2`
 - Configuration: [`ack-build28.config`](../../googlebook/ack-build28.config), SHA-256 `69bd8dec5a5b67065f542b8c3a577089dd7a2ed75380a4af255f62ea822827e2`. Its firmware directory is the portable source-relative path `firmware`.
 
-Recreate the kernel source in Fish:
+Run these commands from the repository root to recreate the kernel source in Fish:
 
 ```fish
-set -gx KERNEL_SOURCE /mnt/aosp-build/BOOT28-clean/android-kernel-ps4
+set -gx KERNEL_SOURCE "$HOME/BOOT28/android-kernel-ps4"
+set -gx PROJECT_ROOT (git rev-parse --show-toplevel)
 git clone --branch android17-6.18-2026-06_r52 \
     https://android.googlesource.com/kernel/common $KERNEL_SOURCE
 git -C $KERNEL_SOURCE rev-parse HEAD
-git -C $KERNEL_SOURCE apply ~/chromeos-ps4-boot28/patches/kernel/boot28-ps4-ack-6.18.21.patch
-cp ~/chromeos-ps4-boot28/googlebook/ack-build28.config $KERNEL_SOURCE/.config
+git -C $KERNEL_SOURCE apply $PROJECT_ROOT/patches/kernel/boot28-ps4-ack-6.18.21.patch
+cp $PROJECT_ROOT/googlebook/ack-build28.config $KERNEL_SOURCE/.config
+```
+
+The same source setup works in Bash:
+
+```bash
+export KERNEL_SOURCE="$HOME/BOOT28/android-kernel-ps4"
+export PROJECT_ROOT="$(git rev-parse --show-toplevel)"
+git clone --branch android17-6.18-2026-06_r52 \
+    https://android.googlesource.com/kernel/common "$KERNEL_SOURCE"
+git -C "$KERNEL_SOURCE" rev-parse HEAD
+git -C "$KERNEL_SOURCE" apply "$PROJECT_ROOT/patches/kernel/boot28-ps4-ack-6.18.21.patch"
+cp "$PROJECT_ROOT/googlebook/ack-build28.config" "$KERNEL_SOURCE/.config"
 ```
 
 The resolved base must be `3938c8d97142d5cf31543aa96f864a2cf832dda0`. Supply the firmware payloads from authorized local sources under `$KERNEL_SOURCE/firmware`; the config names the required files. Do not commit those firmware blobs. Set `ACK_PS4_SOURCE` and `JOBS`, then run the existing guarded builder:
@@ -37,7 +50,13 @@ The resolved base must be `3938c8d97142d5cf31543aa96f864a2cf832dda0`. Supply the
 ```fish
 set -gx ACK_PS4_SOURCE $KERNEL_SOURCE
 set -gx JOBS 6
-bash -c 'cd ~/chromeos-ps4-boot28 && bash scripts/build-googlebook-kernel.sh --compile'
+bash -c 'cd "$PROJECT_ROOT" && bash scripts/build-googlebook-kernel.sh --compile'
+```
+
+```bash
+export ACK_PS4_SOURCE="$KERNEL_SOURCE"
+export JOBS=6
+bash "$PROJECT_ROOT/scripts/build-googlebook-kernel.sh" --compile
 ```
 
 The kernel script checks the ACK version, baseline ancestry, configuration, embedded firmware list, and PS4 IRQ source state before compiling. This source snapshot is not a claim that the current kernel patch has passed a new PS4 boot test.

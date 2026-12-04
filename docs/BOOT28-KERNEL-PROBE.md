@@ -20,6 +20,20 @@ while True:
 ' | tee ~/GB01-netconsole-boot28.log
 ```
 
+The same listener can be run from Bash:
+
+```bash
+python3 -u -c '
+import socket
+s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+s.bind(("0.0.0.0", 6666))
+print("Listening for BOOT28 on UDP 6666...")
+while True:
+    data, addr = s.recvfrom(65535)
+    print(data.decode(errors="replace"), end="", flush=True)
+' | tee "$HOME/GB01-netconsole-boot28.log"
+```
+
 The current boot arguments target host `10.0.0.71` and UDP port `6666`. The host currently has that address on `wlan0`; the PS4 must have network reachability to it. If the host address or PS4 network interface differs, update the `netconsole=` boot argument for the test before booting.
 
 ## Probe and report

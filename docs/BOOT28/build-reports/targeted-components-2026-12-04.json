@@ -1,0 +1,78 @@
+{
+  "schema_version": 1,
+  "recorded_on": "2026-12-04",
+  "result": "success",
+  "build": {
+    "android_release": "17",
+    "api_level": 37,
+    "product": "aosp_cf_x86_64_pc-cp2a-userdebug",
+    "target_arch": "x86_64",
+    "target_arch_variant": "jaguar",
+    "target_cpu_variant": "generic",
+    "jobs": 4,
+    "ninja_actions": 8384,
+    "elapsed": "54:01",
+    "module_targets": [
+      "android.hardware.composer.hwc3-service.drm",
+      "gralloc.minigbm",
+      "libgbm",
+      "com.android.runtime",
+      "init",
+      "adbd",
+      "apexd",
+      "android.hardware.security.keymint-service.nonsecure"
+    ],
+    "output_subdirectory": "target/product/vsoc_x86_64_only",
+    "host_output_path": "recorded locally in docs/BOOT28/HANDOFF.md"
+  },
+  "source": {
+    "project_count": 1087,
+    "tracked_pinned_manifest_sha256": "9c198bb3d1f42bad6ec813cd5660c75eafcfcbf6a4255fafceedfdd7d0afbadb",
+    "active_default_manifest_sha256": "a556d5b3ffd194ce9f9d2d1c17bf57ef6232d9f3bc34a84b61d4bdad8f1f6c28",
+    "revision_audit": "outstanding: active manifest differs from tracked export"
+  },
+  "artifacts": [
+    {
+      "path": "vendor/bin/hw/android.hardware.composer.hwc3-service.drm",
+      "sha256": "204d9b040134ecacd789a10563c9c6066ad8ff454f95a2f06b27bcb447153a8e"
+    },
+    {
+      "path": "vendor/bin/hw/android.hardware.security.keymint-service.nonsecure",
+      "sha256": "4af06e9b548edd5030eea8553981a4dd6c9c90368bed282393335efd1f0acb79"
+    },
+    {
+      "path": "system/apex/com.android.runtime.apex",
+      "sha256": "b123cbcaf0ffe15494a4bd23cc8ea09afdf3857c9a9197de7db8152f3df3b8ab"
+    },
+    {
+      "path": "apex/com.android.runtime/bin/linker64",
+      "sha256": "00ed4216aaa0f4337b02edcce6ff8cd3879b3201da52f2edca585f8449d8c590"
+    },
+    {
+      "path": "apex/com.android.runtime/lib64/bionic/libc.so",
+      "sha256": "10d439d6e1d857be67273d746854a2697407608682d6959c17896efedd3018c5"
+    },
+    {
+      "path": "apex/com.android.runtime/lib64/bionic/libm.so",
+      "sha256": "b894e404271d1e4c25d822c11e756dde42d5da82219f5c1322edf1833436e209"
+    },
+    {
+      "path": "system/lib64/libcrypto.so",
+      "sha256": "c66a826b4f2e81baaa8daa79cb5f30a2bb5e04f7ed354e929ca260375b52ee86"
+    },
+    {
+      "path": "system/lib64/libz.so",
+      "sha256": "a7a4fbe73ef95b1040f0be1192dd116e882a74f4862cb1817e6889dcf887e0b7"
+    },
+    {
+      "path": "vendor/lib64/libssl.so",
+      "sha256": "3ac2558a0562933ce6a16ed9d808a3ff1e87bd08fe1c48188cccc2be15429baa"
+    }
+  ],
+  "scope": [
+    "The build completed in a Cuttlefish compile context; it is not a PS4 product image.",
+    "ELF architecture and Android API level were inspected for HWC3, nonsecure KeyMint, and the runtime linker.",
+    "No Android boot, APEX activation, SELinux policy validation on device, Ruby desktop startup, PS4 HDMI scanout, or Liverpool GPU validation is established by this report.",
+    "The runtime APEX and vendor binaries require compatibility, namespace, signing, VINTF, and SELinux review before use with Ruby."
+  ]
+}

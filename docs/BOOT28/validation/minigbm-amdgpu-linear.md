@@ -54,8 +54,36 @@ clear:
 renderer=AMD Radeon Graphics (radeonsi, renoir, ACO, DRM 3.64, 7.3.6-3-cachyos) format=XRGB8888 size=1920x1080 stride=7680 pixel=0000ff00 result=pass
 ```
 
-Reproduce this second interop check with the client in
-`tests/minigbm/amdgpu-egl-dmabuf-smoke.c` and the same host library:
+The smoke-test client is in `tests/minigbm/amdgpu-linear-prime-smoke.c`. On a
+Linux host with Clang, `pkg-config`, libdrm development files, and permission
+to open an AMDGPU DRM primary node, repeat the source build and test from Fish:
+
+```fish
+set -gx AOSP "$HOME/BOOT28/aosp-source/android17-full"
+set -gx PROJECT (git rev-parse --show-toplevel)
+set -gx OUT "$HOME/BOOT28/host-build/minigbm-amdgpu"
+mkdir -p "$OUT"
+make -C "$AOSP/external/minigbm" OUT="$OUT" MODE=dbg PKG_CONFIG=pkg-config -j6 all
+ln -sf libminigbm.so.1.0.0 "$OUT/libgbm.so.1"
+clang -march=btver2 -Wall -Wextra -Werror -I "$AOSP/external/minigbm" "$PROJECT/tests/minigbm/amdgpu-linear-prime-smoke.c" -L "$OUT" -Wl,-rpath,"$OUT" -lgbm -o "$OUT/amdgpu-linear-prime-smoke"
+"$OUT/amdgpu-linear-prime-smoke" /dev/dri/card1
+```
+
+Equivalent Bash setup and commands:
+
+```bash
+export AOSP="$HOME/BOOT28/aosp-source/android17-full"
+export PROJECT="$(git rev-parse --show-toplevel)"
+export OUT="$HOME/BOOT28/host-build/minigbm-amdgpu"
+mkdir -p "$OUT"
+make -C "$AOSP/external/minigbm" OUT="$OUT" MODE=dbg PKG_CONFIG=pkg-config -j6 all
+ln -sf libminigbm.so.1.0.0 "$OUT/libgbm.so.1"
+clang -march=btver2 -Wall -Wextra -Werror -I "$AOSP/external/minigbm" "$PROJECT/tests/minigbm/amdgpu-linear-prime-smoke.c" -L "$OUT" -Wl,-rpath,"$OUT" -lgbm -o "$OUT/amdgpu-linear-prime-smoke"
+"$OUT/amdgpu-linear-prime-smoke" /dev/dri/card1
+```
+
+After building `libgbm.so.1` above, reproduce the EGL interop check with the
+client in `tests/minigbm/amdgpu-egl-dmabuf-smoke.c`. In Fish:
 
 ```fish
 clang -Wall -Wextra -Werror -I /usr/include/libdrm -I "$AOSP/external/minigbm" "$PROJECT/tests/minigbm/amdgpu-egl-dmabuf-smoke.c" -L "$OUT" -Wl,-rpath,"$OUT" -lgbm -lEGL -lGLESv2 -ldrm -o "$OUT/amdgpu-egl-dmabuf-smoke"
@@ -63,19 +91,11 @@ set -lx EGL_PLATFORM surfaceless
 "$OUT/amdgpu-egl-dmabuf-smoke" /dev/dri/card1
 ```
 
-The smoke-test client is in `tests/minigbm/amdgpu-linear-prime-smoke.c`. On a
-Linux host with Clang, `pkg-config`, libdrm development files, and permission
-to open an AMDGPU DRM primary node, the source build and test can be repeated
-with Fish commands:
+In Bash, pass the environment value to the test process:
 
-```fish
-set -gx AOSP "$HOME/BOOT28-work/aosp-graph-isolated/source"
-set -gx PROJECT "$HOME/BOOT28-experimental-publish"
-set -gx OUT "$HOME/BOOT28-work/BOOT28/reports/minigbm-host-build"
-make -C "$AOSP/external/minigbm" OUT="$OUT" MODE=dbg PKG_CONFIG=pkg-config -j6 all
-ln -sf libminigbm.so.1.0.0 "$OUT/libgbm.so.1"
-clang -march=btver2 -Wall -Wextra -Werror -I "$AOSP/external/minigbm" "$PROJECT/tests/minigbm/amdgpu-linear-prime-smoke.c" -L "$OUT" -Wl,-rpath,"$OUT" -lgbm -o "$OUT/amdgpu-linear-prime-smoke"
-"$OUT/amdgpu-linear-prime-smoke" /dev/dri/card1
+```bash
+clang -Wall -Wextra -Werror -I /usr/include/libdrm -I "$AOSP/external/minigbm" "$PROJECT/tests/minigbm/amdgpu-egl-dmabuf-smoke.c" -L "$OUT" -Wl,-rpath,"$OUT" -lgbm -lEGL -lGLESv2 -ldrm -o "$OUT/amdgpu-egl-dmabuf-smoke"
+EGL_PLATFORM=surfaceless "$OUT/amdgpu-egl-dmabuf-smoke" /dev/dri/card1
 ```
 
 The generated client's dynamic linker resolves `libgbm.so.1` from `OUT`; it

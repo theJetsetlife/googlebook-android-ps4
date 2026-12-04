@@ -2,7 +2,7 @@
 
 Baseline: hardware-tested BOOT22 (ACK 6.18.21 #22). No payload-loader edits, no raw disk writes, no changes to verified partitions or SELinux. BOOT22 remains a recovery boot set.
 
-## Kernel build (Fish shell)
+## Kernel build with Fish
 
 ```fish
 cd ~/Downloads
@@ -12,6 +12,36 @@ functions deploy_gb01_boot22 | string replace -a boot22 boot23 | string replace 
 funcsave deploy_gb01_boot23
 deploy_gb01_boot23
 ```
+
+Equivalent Bash build commands:
+
+```bash
+cd "$HOME/Downloads"
+unzip gb01-boot23.zip
+python3 gb01-boot23/build.py --kernel "$HOME/android-kernel-ps4" --boot "$HOME/GB01/boot-jaguar-boot22" --out "$HOME/GB01/boot-jaguar-boot23"
+```
+
+For Bash on native Linux, or WSL with the exact USB volume attached and mounted, copy and verify BOOT23 with:
+
+```bash
+set -euo pipefail
+src="$HOME/GB01/boot-jaguar-boot23"
+dev="$(readlink -f /dev/disk/by-uuid/781E-BE0E)"
+[[ -b "$dev" ]] || { echo "SanDisk boot USB not detected" >&2; exit 1; }
+[[ -f "$src/SHA256SUMS" ]] || { echo "BOOT23 bundle is incomplete" >&2; exit 1; }
+usb="$(findmnt -rn -S "$dev" -o TARGET || true)"
+if [[ -z "$usb" ]]; then
+    usb=/mnt/gb01-usb
+    sudo mkdir -p "$usb"
+    sudo mount "$dev" "$usb"
+fi
+sudo cp -v "$src"/* "$usb/"
+(cd "$usb" && sha256sum -c SHA256SUMS)
+sync
+sudo umount "$usb"
+```
+
+Use native Linux for this USB deployment when WSL has not been explicitly given the device through USB pass-through.
 
 `build.py` verifies the previous boot manifest, five existing ISA headers, source anchors, and equality of the local config and the BOOT22 embedded config. It saves the previous kernel/source/config, adds `jaguar_boot23.h`, inserts two small hooks, builds #23, verifies the embedded config remains identical, and packages a fresh directory. Rollback on failure restores the source/config/bzImage, not every intermediate. The original BOOT22 boot directory is unchanged. `--check-only` performs preflight without editing source. Do not rebuild on a different baseline without reviewing it. Full ACK source and BOOT22 bzImage are not present here, so actual kernel compilation and PS4 execution have not been tested in this environment.
 
@@ -36,7 +66,7 @@ BOOT22 still emitted 11 module ABI mismatch errors, including the three blacklis
 
 ## Regressions
 
-```fish
+```sh
 python3 ~/Downloads/gb01-boot23/run-tests.py
 python3 ~/Downloads/gb01-boot23/check-log.py ~/GB01-netconsole-boot23.log
 ```
