@@ -98,6 +98,7 @@ def main() -> int:
             _needed, soname, _runpath = needed(path, args.llvm_readelf)
         except subprocess.CalledProcessError as exc:
             obj_rows.append({"path": key, "error": exc.stderr.strip()})
+            unresolved_needed.append({"object": key, "error": "ELF symbol inspection failed: " + exc.stderr.strip()})
             continue
         by_version: set[tuple[str, str]] = set()
         for symbol in defs:
