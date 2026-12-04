@@ -1,6 +1,6 @@
 # BOOT28 task ledger
 
-Updated 2026-12-02. This ledger tracks the Android 17 Googlebook/PS4 target. It does not treat the repository slug as the product identity.
+Updated 2026-12-04. This ledger tracks the Android 17 Googlebook/PS4 target. It does not treat the repository slug as the product identity.
 
 ## Complete
 
@@ -46,3 +46,11 @@ Updated 2026-12-02. This ledger tracks the Android 17 Googlebook/PS4 target. It 
 - Preserve development AVCs using Android's existing `logcatd` all-buffer persistence under `/data/misc/logd`, plus kernel/serial log capture until tests prove AVCs are included in logcatd output. The current OEM shell logger and GBLOG mount failed, so persistent AVC capture is not yet verified.
 - Details and exact Candidate 011 hashes are in [`candidate011-opencv-and-debug-logging.md`](BOOT28/validation/candidate011-opencv-and-debug-logging.md). Candidate 011's raw image remains unchanged; physical PS4 graphics and boot-completion acceptance remain open.
 - The operator has directed a full `userdebug` image rebuild for development. Keep the Googlebook/Ruby desktop and PS4 hardware stack. The local AOSP product discovered so far is generic Cuttlefish, so recover or define the BOOT28 product integration before building; a stock Cuttlefish image is not an acceptable substitute. Candidate 011 remains the recovery baseline.
+
+## 2026-12-04 clean-room and build update
+
+- `m -j6 nothing` succeeded on the complete Android 17 checkout with `aosp_cf_x86_64_pc-cp2a-userdebug`, `TARGET_ARCH=x86_64`, `TARGET_ARCH_VARIANT=jaguar`, and generic runtime CPU dispatch. The product is still a Cuttlefish compile context, not the final PS4 product.
+- A consolidated targeted component build is running from `/home/majorxghost/GB01/BOOT28-build-storage/aosp-source/android17-full`, with output under `/home/majorxghost/GB01/aosp-out` through the relative `source/out` symlink. It was at 55% of its initial 17,539 actions at the last poll. No full image or Android boot is claimed.
+- Added `docs/BOOT28/aosp/manifests/android17-full-pinned.xml`, exported from the full checkout with 1,087 pinned project revisions, plus `scripts/bootstrap-boot28-cleanroom.py` and the setup guide. The older 193-project graph manifest is retained and labeled partial.
+- Captured the current ACK 6.18.21 PS4 kernel source snapshot as `patches/kernel/boot28-ps4-ack-6.18.21.patch` against upstream tag `android17-6.18-2026-06_r52`; the generated `bzImage-build13` is excluded. Added the portable BOOT28 kernel config. Proprietary firmware remains local-only.
+- Still missing for full cross-machine BOOT28 image reproduction: exact Mesa 26.3.1 source provenance, a committed PS4 device-product definition, and operator-supplied Ruby assets and signing material. The clean-room source/build workflow does not claim to produce a complete bootable image yet.

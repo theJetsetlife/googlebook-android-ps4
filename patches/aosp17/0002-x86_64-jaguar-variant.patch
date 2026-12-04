@@ -1,5 +1,5 @@
 diff --git a/android/arch_list.go b/android/arch_list.go
-index 088af4a..95a03f5 100644
+index 088af4aa09..95a03f5a1b 100644
 --- a/android/arch_list.go
 +++ b/android/arch_list.go
 @@ -62,6 +62,7 @@ var archVariants = map[ArchType][]string{
@@ -11,28 +11,39 @@ index 088af4a..95a03f5 100644
  		"goldmont-plus",
  		"goldmont-without-sha-xsaves",
 diff --git a/cc/config/x86_64_device.go b/cc/config/x86_64_device.go
-index 0eefa96..c759a63 100644
+index 0eefa967ed..5233bf002f 100644
 --- a/cc/config/x86_64_device.go
 +++ b/cc/config/x86_64_device.go
-@@ -67,6 +67,9 @@ var (
+@@ -67,6 +67,20 @@ var (
  		"ivybridge": []string{
  			"-march=core-avx-i",
  		},
 +		"jaguar": []string{
 +			"-march=btver2",
++			// Family 16h CPUID documents AES and PCLMUL as product-specific.
++			// Keep them out of globally compiled code until PS4 CPUID dumps
++			// establish these features for each supported console revision.
++			"-mno-aes",
++			"-mno-pclmul",
++			"-mno-avx2",
++			"-mno-bmi2",
++			"-mno-fma",
++			"-mno-fma4",
++			"-mno-xop",
++			"-mno-tbm",
 +		},
  		"pantherlake": []string{
  			"-march=pantherlake",
  		},
 diff --git a/rust/config/x86_64_device.go b/rust/config/x86_64_device.go
-index 1469593..eaeb5f4 100644
+index 1469593b43..1bcb260723 100644
 --- a/rust/config/x86_64_device.go
 +++ b/rust/config/x86_64_device.go
 @@ -33,6 +33,7 @@ var (
  		"":                            []string{},
  		"alderlake":                   []string{"-C target-cpu=alderlake"},
  		"broadwell":                   []string{"-C target-cpu=broadwell"},
-+		"jaguar":                      []string{"-C target-cpu=btver2"},
++		"jaguar":                      []string{"-C target-cpu=btver2", "-C target-feature=-aes,-pclmulqdq,-avx2,-bmi2,-fma,-tbm"},
  		"goldmont":                    []string{"-C target-cpu=goldmont"},
  		"goldmont-plus":               []string{"-C target-cpu=goldmont-plus"},
  		"goldmont-without-sha-xsaves": []string{"-C target-cpu=goldmont", "-C target-feature=-sha,-xsaves"},

@@ -32,7 +32,7 @@ except ImportError as exc:  # pragma: no cover - exercised by command-line use
     ) from exc
 
 
-SCHEMA = 10
+SCHEMA = 11
 CLOSURE_SCHEMA = 3
 ELF_MAGIC = b"\x7fELF"
 SHT_PROGBITS = 1
@@ -334,14 +334,20 @@ def feature_for(insn) -> list[str]:
     for label, names in SPECIAL_MNEMONICS.items():
         if name in names:
             found.append(SPECIAL_FEATURES[label])
-    if "VAES" in found:
-        found = [feature for feature in found if feature != "AES"]
-    if "VPCLMULQDQ" in found:
-        found = [feature for feature in found if feature != "PCLMUL"]
+    if "VAES" in found or "VPCLMULQDQ" in found:
+        # Intel SDM Vol. 2: VEX.128 crypto uses AVX and the original AES or
+        # PCLMULQDQ bit. VEX.256 and EVEX forms require the newer extension.
+        # Capstone's opcode starts after any legacy segment/address prefix.
+        wide, base = ("VAES", "AES") if "VAES" in found else ("VPCLMULQDQ", "PCLMUL")
+        if insn.opcode[0] in (0xC4, 0xC5) and insn.operands[0].size == 16:
+            found.remove(wide)
+            found.extend(("AVX", base))
+        else:
+            found = [feature for feature in found if feature != base]
     # Capstone 5 does not assign distinct groups for every late vector ISA.
     # Its decoded instruction ID/name plus complete VEX/EVEX decode is used for
     # these extension-specific cases, not a byte-pattern scan.
-    if insn.bytes and insn.bytes[0] == 0x62 and "AVX512" not in found:
+    if insn.opcode[0] == 0x62 and "AVX512" not in found:
         found.append("AVX512")
     return sorted(set(found))
 
@@ -405,31 +411,51 @@ def parse_runtime_faults(paths: list[Path]) -> set[tuple[str, int]]:
     return result
 
 
-def get_llvm_lines(path: Path, addresses: set[int], llvm_objdump: str) -> dict[int, str]:
-    if not addresses:
+def get_llvm_lines(path: Path, findings: list[dict], llvm_objdump: str) -> dict[int, str]:
+    if not findings:
         return {}
     wanted: dict[int, str] = {}
     pattern = re.compile(r"^\s*([0-9a-fA-F]+):\s*(.*)$")
-    # LLVM objdump reads/parses the ELF on every invocation, even for an
-    # address range. Run it once per binary to keep the audit bounded.
-    proc = subprocess.Popen(
-        [llvm_objdump, "-d", "--x86-asm-syntax=intel", str(path)],
-        stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True,
-        errors="replace",
+    # Full-file objdump output can be many gigabytes for large Android ELFs.
+    # Start each bounded range at a Capstone-decoded instruction boundary and
+    # ask LLVM to decode only the containing executable section bytes.
+    max_range = 0x100000
+    targets = sorted(
+        (str(finding.get("section") or ""),
+         int(finding["elf_virtual_address"], 16),
+         int(finding.get("encoding", {}).get("size", 1)))
+        for finding in findings
     )
-    try:
-        assert proc.stdout is not None
-        for line in proc.stdout:
+    groups: list[tuple[str, int, int, set[int]]] = []
+    for section, address, size in targets:
+        if groups and groups[-1][0] == section and address < groups[-1][1] + max_range:
+            old_section, start, end, addresses = groups[-1]
+            addresses.add(address)
+            groups[-1] = (old_section, start, max(end, address + size), addresses)
+        else:
+            groups.append((section, address, address + size, {address}))
+
+    for section, start, end, addresses in groups:
+        command = [llvm_objdump, "-d", "--x86-asm-syntax=intel"]
+        if section:
+            command.append(f"--section={section}")
+        command.extend((f"--start-address=0x{start:x}", f"--stop-address=0x{end:x}", str(path)))
+        try:
+            proc = subprocess.run(
+                command, check=False, capture_output=True, text=True,
+                errors="replace", timeout=30,
+            )
+        except (OSError, subprocess.TimeoutExpired):
+            continue
+        if proc.returncode:
+            continue
+        for line in proc.stdout.splitlines():
             match = pattern.match(line)
             if not match:
                 continue
-            addr = int(match.group(1), 16)
-            if addr in addresses:
-                wanted[addr] = match.group(2).strip()
-        proc.wait(timeout=120)
-    except (OSError, subprocess.TimeoutExpired):
-        proc.kill()
-        proc.wait()
+            address = int(match.group(1), 16)
+            if address in addresses:
+                wanted[address] = match.group(2).strip()
     return wanted
 
 
@@ -463,7 +489,9 @@ def decode_elf(data: bytes, display_path: str, profile: dict, llvm_objdump: str,
         if len(blob) != size:
             result["decode_errors"].append(f"truncated_exec_section:{section['name']}")
             continue
+        decoded_end = section["addr"]
         for insn in md.disasm(blob, section["addr"]):
+            decoded_end = insn.address + insn.size
             features = feature_for(insn)
             for feature in features:
                 status, profile_status = classify_feature(feature, profile)
@@ -515,6 +543,12 @@ def decode_elf(data: bytes, display_path: str, profile: dict, llvm_objdump: str,
                     "emulator_status": emulator_ops.get("status", "not_listed") if emulator_ops else "not_listed",
                 })
 
+        remaining = section["addr"] + size - decoded_end
+        if remaining:
+            result["decode_errors"].append(
+                f"incomplete_exec_section:{section['name']}:vma=0x{decoded_end:x}:remaining={remaining}"
+            )
+
     findings.sort(key=lambda f: (int(f["elf_file_offset"], 16) if f["elf_file_offset"] else 0, f["feature"]))
     result["findings"] = findings
     result["feature_counts"] = feature_counts
@@ -530,11 +564,15 @@ def decode_elf(data: bytes, display_path: str, profile: dict, llvm_objdump: str,
         created.write_bytes(data)
         llvm_path = created
     if findings and llvm_path:
-        addr_to_index = {int(f["elf_virtual_address"], 16): i for i, f in enumerate(findings)}
-        decoded = get_llvm_lines(llvm_path, set(addr_to_index), llvm_objdump)
-        for addr, index in addr_to_index.items():
-            findings[index]["llvm_objdump"] = decoded.get(addr)
-            findings[index]["llvm_crosscheck"] = "matched_address" if addr in decoded else "address_not_emitted"
+        addr_to_indices: dict[int, list[int]] = {}
+        for index, finding in enumerate(findings):
+            addr = int(finding["elf_virtual_address"], 16)
+            addr_to_indices.setdefault(addr, []).append(index)
+        decoded = get_llvm_lines(llvm_path, findings, llvm_objdump)
+        for addr, indices in addr_to_indices.items():
+            for index in indices:
+                findings[index]["llvm_objdump"] = decoded.get(addr)
+                findings[index]["llvm_crosscheck"] = "matched_address" if addr in decoded else "address_not_emitted"
     if created:
         created.unlink(missing_ok=True)
     return result
@@ -1039,7 +1077,8 @@ def summary_text(report: dict) -> str:
         f"- SHA-256 cache hits: {report.get('cache_hits', 0)}",
         f"- Unsupported-ISA instructions: {len(unsupported)}",
         f"- Product-specific/unverified feature instructions: {len(unknown)}",
-        f"- ELF/image extraction or decode issues: {len(report.get('issues', []))}",
+        f"- File/image scan issues: {len(report.get('issues', []))}",
+        f"- ELF records with decode errors: {sum(bool(r.get('decode_errors')) for r in records)}",
         "",
         "## Unsupported instructions by feature",
         "",

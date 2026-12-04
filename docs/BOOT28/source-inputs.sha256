@@ -1,0 +1,3 @@
+9c198bb3d1f42bad6ec813cd5660c75eafcfcbf6a4255fafceedfdd7d0afbadb  docs/BOOT28/aosp/manifests/android17-full-pinned.xml
+22df8a41a15ff778a5163a59c7fd851b94c9245cabd4ea70591a721c8ee0a4c2  patches/kernel/boot28-ps4-ack-6.18.21.patch
+69bd8dec5a5b67065f542b8c3a577089dd7a2ed75380a4af255f62ea822827e2  googlebook/ack-build28.config

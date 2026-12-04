@@ -1,39 +1,23 @@
 # BOOT28 Android 17 source patches
 
-These patches target the pinned, partial Android 17 checkout recorded in
-`docs/BOOT28/aosp/manifests/clean-android17-release.xml`.
+Use the full source manifest and clean-room setup in [`docs/BOOT28/CLEANROOM-BUILD.md`](../../docs/BOOT28/CLEANROOM-BUILD.md). The pinned manifest covers 1,087 Android projects; [`clean-android17-release.xml`](../../docs/BOOT28/aosp/manifests/clean-android17-release.xml) is a smaller 193-project graph experiment and is not the complete source input.
 
-| Patch | Source project | Purpose |
-|---|---|---|
-| `0001-ps4-legacy-kms-hwc3.patch` | `external/drm_hwcomposer` | PS4 AMD legacy KMS sink for the Composer3 V5 service |
-| `0002-x86_64-jaguar-variant.patch` | `build/soong` | Register Jaguar as an x86_64 arch variant and emit `-march=btver2` / Rust `target-cpu=btver2` |
-| `0003-cuttlefish-jaguar-build-context.patch` | `device/google/cuttlefish` | Use Jaguar build flags with generic Android runtime CPU dispatch for the temporary x86_64 compile context |
-| `0004-runtime-apex-protobuf.patch` | `external/protobuf` | Permit the linker-specific protobuf library in `com.android.runtime` |
-| `0005-minigbm-amdgpu-linear-backend.patch` | `external/minigbm` | Register the existing linear dumb-buffer path for AMDGPU in Android's generic Minigbm build |
-| `0008-lzma-keep-vaes-out-of-aes-dispatch.patch` | `external/lzma` | Preserve legacy AES-NI encodings in AES-only dispatch paths; keep VAES in the separately guarded AVX2 path |
-| `0009-abseil-hash-legacy-aesni.patch` | `external/abseil-cpp` | Keep VAES out of AES hashing code and select the portable hash implementation until PS4 AES-NI support is verified |
-| `0010-zlib-legacy-pclmul-dispatch.patch` | `external/zlib` | Keep VPCLMULQDQ out of the SSE4.2+PCLMUL CRC dispatch path |
-| `0011-ruby-absl-protobuf-abi.patch` | `external/abseil-cpp`, `external/protobuf` | Match the Ruby image's protobuf 6.33.5 SONAME and Abseil 20260526 namespace |
+The bootstrap script applies patches against the exact revisions in [`android17-full-pinned.xml`](../../docs/BOOT28/aosp/manifests/android17-full-pinned.xml). It supports three explicit profiles:
 
-The HWC3 patch was applied only after the companion preparation tool verified
-the source and frozen AIDL hashes. Its host mock regression suite passes.
-Selected Android targets, including HWC3, Minigbm and the runtime APEX, have
-compiled. These build results do not establish a successful PS4 hardware test.
+| Patch | Source project | Purpose | Profile |
+|---|---|---|---|
+| `0001-ps4-legacy-kms-hwc3.patch` | `external/drm_hwcomposer` | PS4 AMD legacy KMS sink for the Composer3 V5 service | core |
+| `0002-x86_64-jaguar-variant.patch` | `build/soong` | Register Jaguar as an x86_64 arch variant; compile for `btver2` while excluding product-specific AES/PCLMUL and unsupported post-Jaguar extensions from global code | core |
+| `0003-cuttlefish-jaguar-build-context.patch` | `device/google/cuttlefish` | Use Jaguar build flags with generic Android runtime CPU dispatch for the temporary x86_64 compile context | core |
+| `0004-runtime-apex-protobuf.patch` | `external/protobuf` | Permit the linker-specific protobuf library in `com.android.runtime` | core |
+| `0005-minigbm-amdgpu-linear-backend.patch` | `external/minigbm` | Register Android's existing linear DRM dumb-buffer path for AMDGPU | core |
+| `0006-minigbm-amdgpu-mesa-gbm-allocator.patch` | `external/minigbm` | Experimental Mesa GBM allocation path; requires separate GFX7 validation | `mesa-gbm`, `all` |
+| `0007-aconfig-java-sdk-check-type.patch` | `build/soong` | Compatibility fix for the Aconfig Java SDK provider check encountered by an earlier graph | `all` |
+| `0008-lzma-keep-vaes-out-of-aes-dispatch.patch` | `external/lzma` | Keep VAES out of AES-only dispatch paths | core |
+| `0009-abseil-hash-legacy-aesni.patch` | `external/abseil-cpp` | Use portable hashing until PS4 AES-NI support is confirmed; retain legacy AES-NI encodings | core |
+| `0010-zlib-legacy-pclmul-dispatch.patch` | `external/zlib` | Keep VPCLMULQDQ out of the SSE4.2+PCLMUL CRC dispatch path | core |
+| `0011-ruby-absl-protobuf-abi.patch` | AOSP root | Match Ruby's protobuf 6.33.5 SONAME and Abseil 20260526 namespace | core |
 
-Operator commands below use Fish syntax:
+`core` is the current linear-buffer baseline. `mesa-gbm` adds patch 0006 as an explicit alternative. `all` also includes patch 0007; it is retained for graph configurations that reproduce the earlier Aconfig issue. Do not treat either optional profile as PS4 hardware validation.
 
-```fish
-set -gx AOSP "$HOME/BOOT28-work/aosp-graph-isolated/source"
-set -gx PROJECT "$HOME/BOOT28-experimental-publish"
-git -C "$AOSP/external/drm_hwcomposer" apply "$PROJECT/patches/aosp17/0001-ps4-legacy-kms-hwc3.patch"
-git -C "$AOSP/build/soong" apply "$PROJECT/patches/aosp17/0002-x86_64-jaguar-variant.patch"
-git -C "$AOSP/device/google/cuttlefish" apply "$PROJECT/patches/aosp17/0003-cuttlefish-jaguar-build-context.patch"
-git -C "$AOSP/external/protobuf" apply "$PROJECT/patches/aosp17/0004-runtime-apex-protobuf.patch"
-git -C "$AOSP/external/minigbm" apply "$PROJECT/patches/aosp17/0005-minigbm-amdgpu-linear-backend.patch"
-git -C "$AOSP/external/lzma" apply "$PROJECT/patches/aosp17/0008-lzma-keep-vaes-out-of-aes-dispatch.patch"
-git -C "$AOSP/external/abseil-cpp" apply "$PROJECT/patches/aosp17/0009-abseil-hash-legacy-aesni.patch"
-git -C "$AOSP/external/zlib" apply "$PROJECT/patches/aosp17/0010-zlib-legacy-pclmul-dispatch.patch"
-```
-
-The Minigbm Android build and host AMDGPU buffer-sharing result are recorded
-in `docs/BOOT28/validation/minigbm-amdgpu-linear.md`.
+The HWC3 host mock regression suite has covered modesetting, fences, page flips, framebuffer ownership, timeout quarantine, and disable recovery. Those results do not establish Android service execution or physical PS4 HDMI presentation.

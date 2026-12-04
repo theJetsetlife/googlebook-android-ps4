@@ -34,8 +34,10 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--system-partition", type=Path, required=True,
                         help="unpacked Ruby system_a image, including its AVB hashtree footer")
-    parser.add_argument("--runtime-apex", type=Path, required=True)
-    parser.add_argument("--bootstrap-linker", type=Path, required=True)
+    parser.add_argument("--runtime-apex", type=Path,
+                        help="replace the runtime APEX; omit to retain the source image's APEX")
+    parser.add_argument("--bootstrap-linker", type=Path,
+                        help="replace the bootstrap linker; omit to retain the source image's linker")
     parser.add_argument("--bootstrap-lib-dir", type=Path,
                         help="Android 17 runtime APEX lib64/bionic directory to stage into system/lib64/bootstrap")
     parser.add_argument("--init-binary", type=Path,
@@ -53,9 +55,15 @@ def main():
                         help="reuse a completed tree and EROFS image after an AVB-tool failure")
     args = parser.parse_args()
 
+    if not any((args.runtime_apex, args.bootstrap_linker, args.bootstrap_lib_dir,
+                args.init_binary, args.replace_file)):
+        parser.error("Specify at least one replacement")
+
     if os.geteuid() != 0:
         raise SystemExit("Run this script through sudo to preserve Android ownership and SELinux xattrs")
     for name in ("system_partition", "runtime_apex", "bootstrap_linker", "avbtool"):
+        if getattr(args, name) is None:
+            continue
         path = getattr(args, name).resolve(strict=True)
         if not path.is_file():
             raise SystemExit(f"Expected a regular input file: {path}")
@@ -76,10 +84,11 @@ def main():
         raise SystemExit(f"Cannot resume; candidate directory does not exist: {output}")
     output.mkdir(parents=True, exist_ok=True)
     tree = output / "tree"
-    replacements = [
-        (args.runtime_apex, tree / "system/apex/com.android.runtime.apex", 0, 0, 0o644),
-        (args.bootstrap_linker, tree / "system/bin/bootstrap/linker64", 0, 2000, 0o755),
-    ]
+    replacements = []
+    if args.runtime_apex is not None:
+        replacements.append((args.runtime_apex, tree / "system/apex/com.android.runtime.apex", 0, 0, 0o644))
+    if args.bootstrap_linker is not None:
+        replacements.append((args.bootstrap_linker, tree / "system/bin/bootstrap/linker64", 0, 2000, 0o755))
     if args.bootstrap_lib_dir is not None:
         for name in ("libc.so", "libdl.so", "libdl_android.so", "libm.so"):
             replacements.append((args.bootstrap_lib_dir / name,

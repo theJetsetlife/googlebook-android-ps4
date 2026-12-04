@@ -12,7 +12,9 @@ This repository’s GitHub slug is retained from an earlier project name. The ac
 
 ## Current status
 
-BOOT28 integration is in progress. The HWC3 integration is applied to the Android 17 source checkout. Soong graph validation has not completed: module discovery encounters an input/output error in the mounted Android source tree. No BOOT28 Android userspace image or successful BOOT28 hardware test is claimed.
+BOOT28 integration is in progress. The clean Android 17 source passed Soong graph validation for the `aosp_cf_x86_64_pc-cp2a-userdebug` compile context with Jaguar target flags and generic runtime CPU dispatch. A targeted Android component build is in progress. No complete BOOT28 Android image, Android desktop boot, or successful PS4 hardware test is claimed.
+
+The repository now carries a full manifest pinning 1,087 Android projects and a clean-room bootstrap workflow. See [clean-room build instructions](docs/BOOT28/CLEANROOM-BUILD.md) and [source lock](docs/BOOT28/SOURCE-LOCK.md).
 
 ## Development notes
 
