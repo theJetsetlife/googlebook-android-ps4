@@ -32,7 +32,9 @@ except ImportError as exc:  # pragma: no cover - exercised by command-line use
     ) from exc
 
 
-SCHEMA = 10
+# 11: VEX.128 AES/CLMUL classified as AES/PCLMUL+AVX; FMA3, XOP, RDRAND,
+#     CLFLUSHOPT, CLWB and RDPID detected (Capstone 5 gives them no group).
+SCHEMA = 11
 CLOSURE_SCHEMA = 3
 ELF_MAGIC = b"\x7fELF"
 SHT_PROGBITS = 1
@@ -281,30 +283,52 @@ SPECIAL_MNEMONICS = {
     "AVX_VNNI": {"vpdpbusd", "vpdpbusds", "vpdpwssd", "vpdpwssds"},
     "FSGSBASE": {"rdfsbase", "rdgsbase", "wrfsbase", "wrgsbase"},
     "RDSEED": {"rdseed"},
+    # Capstone 5 assigns these no feature group; detect them by mnemonic.
+    "RDRAND": {"rdrand"},
+    "CLFLUSHOPT": {"clflushopt"},
+    "CLWB": {"clwb"},
+    "RDPID": {"rdpid"},
     "INVPCID": {"invpcid"},
 }
 SPECIAL_FEATURES = {
     "GFNI": "GFNI", "VAES": "VAES", "VPCLMULQDQ": "VPCLMULQDQ",
     "AVX_VNNI": "AVX_VNNI", "FSGSBASE": "FSGSBASE", "RDSEED": "RDSEED",
-    "INVPCID": "INVPCID",
+    "RDRAND": "RDRAND", "CLFLUSHOPT": "CLFLUSHOPT", "CLWB": "CLWB",
+    "RDPID": "RDPID", "INVPCID": "INVPCID",
+}
+# Capstone 5 gives three-operand FMA3 (VFMADD132PS etc.) and AMD XOP
+# instructions no feature group, so without these checks every FMA3 and XOP
+# site was reported as compatible. FMA4 keeps its own Capstone group.
+FMA3_MNEMONIC = re.compile(r"^vf(n?)m(add|sub|addsub|subadd)(132|213|231)(ps|pd|ss|sd|ph|sh)$")
+XOP_MNEMONICS = {
+    "vpcmov", "vpperm", "vprotb", "vprotw", "vprotd", "vprotq", "vpshab", "vpshaw",
+    "vpshad", "vpshaq", "vpshlb", "vpshlw", "vpshld", "vpshlq", "vfrczps", "vfrczpd",
+    "vfrczss", "vfrczsd", "vpermil2ps", "vpermil2pd", "vphaddbw", "vphaddbd",
+    "vphaddbq", "vphaddwd", "vphaddwq", "vphadddq", "vphaddubw", "vphaddubd",
+    "vphaddubq", "vphadduwd", "vphadduwq", "vphaddudq", "vphsubbw", "vphsubwd",
+    "vphsubdq", "vpmacssww", "vpmacsswd", "vpmacssdql", "vpmacssdd", "vpmacssdqh",
+    "vpmacsww", "vpmacswd", "vpmacsdql", "vpmacsdd", "vpmacsdqh", "vpmadcsswd",
+    "vpmadcswd",
 }
 
 
 def default_profile() -> dict:
     # Based on AMD BKDG 52740 Rev 3.06, family 16h models 30h-3Fh.
     # AES and PCLMUL are product-specific in that guide and remain unknown
-    # until the exact PS4 CPUID values are recorded.
+    # until the exact PS4 CPUID values are recorded. RDRAND is also unknown:
+    # LLVM's btver2 feature set omits it, so it must not be assumed supported
+    # until PS4 CPUID leaf 1 ECX bit 30 is recorded.
     supported = [
         "X86_64", "SSE", "SSE2", "SSE3", "SSSE3", "SSE4_1", "SSE4_2", "AVX",
         "SSE4A", "AVX", "F16C", "BMI1", "MOVBE", "POPCNT", "ABM",
-        "RDRAND", "XSAVE", "OSXSAVE", "CMPXCHG16B",
+        "XSAVE", "OSXSAVE", "CMPXCHG16B",
     ]
     unsupported = [
         "AVX2", "AVX512", "BMI2", "FMA3", "FMA4", "XOP", "TBM", "ADX",
         "SHA_NI", "GFNI", "VAES", "VPCLMULQDQ", "AVX_VNNI", "FSGSBASE",
-        "RDSEED", "INVPCID",
+        "RDSEED", "INVPCID", "CLFLUSHOPT", "CLWB", "RDPID",
     ]
-    unknown = ["AES", "PCLMUL"]
+    unknown = ["AES", "PCLMUL", "RDRAND"]
     return {
         "name": "amd-family16h-models30h-3fh-conservative",
         "source": "AMD BKDG 52740 Rev 3.06, CPUID feature tables",
@@ -331,9 +355,29 @@ def feature_for(insn) -> list[str]:
         if gid is not None and gid in insn.groups:
             found.append(feature)
     name = insn.mnemonic.lower()
+    evex = bool(insn.bytes) and insn.bytes[0] == 0x62
+    vector_width = max((op.size * 8 for op in insn.operands), default=0)
     for label, names in SPECIAL_MNEMONICS.items():
-        if name in names:
-            found.append(SPECIAL_FEATURES[label])
+        if name not in names:
+            continue
+        # VEX.128 VAESENC/VAESDEC/VAESIMC/VAESKEYGENASSIST and VPCLMULQDQ are
+        # the AVX encodings of AES-NI and PCLMULQDQ: they require AES (or
+        # PCLMULQDQ) plus AVX, not the VAES or VPCLMULQDQ CPUID features. Those
+        # features cover only the VEX.256 and EVEX forms. Clang/LLVM emits the
+        # VEX.128 form for _mm_aesenc_si128/_mm_clmulepi64_si128 whenever AVX
+        # is enabled, including -march=btver2. Capstone tags the VEX.128 form
+        # with its avx+aes/avx+pclmul groups and gives wider forms no group.
+        if label == "VAES" and not evex and vector_width <= 128:
+            found.extend(["AES", "AVX"])
+            continue
+        if label == "VPCLMULQDQ" and not evex and vector_width <= 128:
+            found.extend(["PCLMUL", "AVX"])
+            continue
+        found.append(SPECIAL_FEATURES[label])
+    if FMA3_MNEMONIC.match(name):
+        found.append("FMA3")
+    elif name in XOP_MNEMONICS or (name.startswith("vpcom") and insn.bytes[:1] == b"\x8f"):
+        found.append("XOP")
     if "VAES" in found:
         found = [feature for feature in found if feature != "AES"]
     if "VPCLMULQDQ" in found:
