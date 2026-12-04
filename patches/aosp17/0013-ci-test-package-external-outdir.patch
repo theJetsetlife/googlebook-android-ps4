@@ -1,0 +1,41 @@
+diff --git a/ci_tests/ci_test_package_zip.go b/ci_tests/ci_test_package_zip.go
+index bccfe6569b..dcb7193235 100644
+--- a/ci_tests/ci_test_package_zip.go
++++ b/ci_tests/ci_test_package_zip.go
+@@ -277,6 +277,12 @@ func extendBuilderCommand(ctx android.ModuleContext, m android.ModuleProxy, buil
+ 			continue
+ 		}
+ 		installedFile := spec.FullInstallPath()
++		f, inProductOut := relativeProductInstallPath(productOut, installedFile.String())
++		if !inProductOut {
++			// test_package is a device-side artifact. Host install paths are
++			// outside PRODUCT_OUT and must not be copied into the device test zip.
++			continue
++		}
+ 
+ 		ext := installedFile.Ext()
+ 		// there are additional installed files for some app-class modules, we only need the .apk, .odex and .vdex files in the test package
+@@ -298,7 +304,6 @@ func extendBuilderCommand(ctx android.ModuleContext, m android.ModuleProxy, buil
+ 			continue
+ 		}
+ 
+-		f := strings.TrimPrefix(installedFile.String(), productOut+"/")
+ 		if strings.HasPrefix(f, "out") {
+ 			continue
+ 		}
+@@ -326,6 +331,15 @@ func extendBuilderCommand(ctx android.ModuleContext, m android.ModuleProxy, buil
+ 	}
+ }
+ 
++func relativeProductInstallPath(productOut, installedFile string) (string, bool) {
++	relative, err := filepath.Rel(productOut, installedFile)
++	if err != nil || filepath.IsAbs(relative) || relative == ".." ||
++		strings.HasPrefix(relative, ".."+string(filepath.Separator)) {
++		return "", false
++	}
++	return relative, true
++}
++
+ func removeFileExtension(filename string) string {
+ 	return strings.TrimSuffix(filename, filepath.Ext(filename))
+ }

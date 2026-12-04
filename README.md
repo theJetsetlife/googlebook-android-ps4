@@ -2,7 +2,7 @@
 
 This repository develops an Android 17 port for the PlayStation 4 while preserving the Googlebook Ruby desktop environment. Work combines Android platform integration with the existing PS4 kernel, graphics, input, audio, and boot support.
 
-**Development status — 4 December 2026:** The targeted Android component build completed successfully for the x86_64 Jaguar compile target. These new outputs have not yet been assembled into a PS4 candidate image or booted. An earlier raw HWC3 candidate passed host preflight only. Ruby desktop startup, physical HDMI scanout, and Liverpool GPU acceleration remain unverified.
+**Development status — 4 December 2026:** The dedicated `gb01_ps4-cp2a-userdebug` product passed Soong graph generation and `m -j6 nothing`. This validates the Android 17 product configuration and generated build graph; it has not yet compiled the dedicated product's Android components or produced an image. The earlier 8,384-action component build was in the separate Cuttlefish compile context. No BOOT28 candidate has been assembled from it or booted. Ruby startup, physical HDMI scanout, and Liverpool acceleration remain unverified.
 
 ## Start here
 
@@ -29,6 +29,12 @@ This repository develops an Android 17 port for the PlayStation 4 while preservi
 These are engineering targets, not a statement that each component is working in the current candidate. See the handoff for evidence and limits.
 
 ## Verified build result
+
+### Dedicated PS4 product graph
+
+On 4 December, `gb01_ps4-cp2a-userdebug` completed `m -j6 nothing` with exit status 0 in 21:10. Soong generated the 398,776,609-byte product Ninja graph, Kati generated the combined product graph, and Siso completed the `nothing` target. The build used Android 17/API 37, `TARGET_ARCH=x86_64`, `TARGET_ARCH_VARIANT=jaguar`, and `TARGET_CPU_VARIANT=generic`. The graph report records the external-kernel OTA metadata warning. No product binaries were compiled by this validation.
+
+See the [product graph report](docs/BOOT28/reports/product-graph-2026-12-04.json) and [PS4 product scaffold](device/sony/ps4/README.md).
 
 The 4 December targeted Android build completed 8,384 Ninja actions with a successful Soong exit. It built the HWC3 service, Minigbm targets, Android runtime components, init, adbd, apexd, and nonsecure KeyMint for `aosp_cf_x86_64_pc-cp2a-userdebug`. The compile configuration uses `TARGET_ARCH_VARIANT=jaguar` and generic runtime CPU dispatch.
 

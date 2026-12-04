@@ -1,0 +1,377 @@
+{
+  "schema_version": 1,
+  "status": {
+    "source_provenance": "verified against official Mesa 26.3.1 release archive checksum",
+    "source_patch_parity": "all source differences accounted for by two build-applied patches",
+    "compile": "historical API 35 host compile and install recorded; API 37 host compile and normalized candidate completed with exit code 0 on 2026-12-04",
+    "staging": "historical API 35 integrated graphics stage stopped at Android RADV HAL validation; API 37 standalone candidate path normalization completed",
+    "qemu_tested": false,
+    "ps4_tested": false,
+    "api37_validated": false,
+    "api37_build_status": "compiled_and_normalized_host_candidate",
+    "api37_build_completed": true,
+    "api37_candidate_normalized": true,
+    "api37_host_artifacts_validated": true,
+    "api37_runtime_validated": false
+  },
+  "upstream": {
+    "repository": "https://gitlab.freedesktop.org/mesa/mesa.git",
+    "archive_url": "https://archive.mesa3d.org/mesa-26.3.1.tar.xz",
+    "version": "26.3.1",
+    "tag": "mesa-26.3.1",
+    "annotated_tag_object": "ba2f95e9c2f0973096cbe5c241e234e101b97922",
+    "peeled_commit": "fec8830e9c94b1d67f3d8469467d5529fb2978cd",
+    "archive_bytes": 91661844,
+    "archive_sha256": "4e4e438eac7b840a9383988cbb7c08dad8041da544b9319fc26d319fa7348961",
+    "archive_sha512": "9d56fe98a0b3199f671363c1e3c195eaf5a7465cff6b4fddf6663ca2272537f950b666c466468f5e94318d660f6ef503c4e523feda42c0d1ef89b31392a26272",
+    "checksum_reference": "https://docs.mesa3d.org/relnotes/26.3.1.html"
+  },
+  "source_tree_audit": {
+    "regular_files_in_release_archive": 12911,
+    "missing_local_regular_files": 0,
+    "unexplained_regular_content_differences": 0,
+    "patch_changed_regular_files": 12,
+    "release_symlinks": 13,
+    "missing_or_mismatched_local_symlinks": 0,
+    "additional_generated_python_bytecode_files": 23,
+    "changed_files": [
+      "src/amd/addrlib/src/amdgpu_asic_addr.h",
+      "src/amd/common/ac_gpu_info.c",
+      "src/amd/common/ac_gpu_info.h",
+      "src/amd/common/ac_shader_util.c",
+      "src/amd/common/ac_shader_util.h",
+      "src/amd/common/amd_family.c",
+      "src/amd/common/amd_family.h",
+      "src/amd/compiler/aco_ir.cpp",
+      "src/amd/compiler/aco_ir.h",
+      "src/amd/compiler/instruction_selection/aco_select_nir_intrinsics.cpp",
+      "src/amd/llvm/ac_llvm_build.c",
+      "src/gallium/winsys/radeon/drm/radeon_surface.c"
+    ]
+  },
+  "patches": [
+    {
+      "path": "mesa/26.3.1/ps4-mesa-gpu.patch",
+      "sha256": "cf8acb3d9fd32a845e0fc48a488ebd0f152cef882ee4b06223c2c68baf88d671",
+      "recorded_build_path": "GB01/desktop25/build/ps4-mesa.patch.gpu-only",
+      "changed_file_count": 5
+    },
+    {
+      "path": "mesa/26.3.1/ps4-vertex-fetch.patch",
+      "sha256": "6a74f04c55a2b325a6f2f6f125d4cf85d8702f164fc7d3a03e08360c19991df2",
+      "recorded_build_path": "GB01/desktop25/build/ps4-vertex-fetch.patch.26.3.1",
+      "changed_file_count": 8
+    }
+  ],
+  "toolchain": {
+    "ndk": "r28c",
+    "ndk_revision": "28.2.13676358",
+    "ndk_archive_sha256": "dfb20d396df28ca02a8c708314b814a4d961dc9074f9a161932746f815aa552f",
+    "clang": "19.0.1",
+    "lld": "19.0.1",
+    "llvm_source_revision": "97a699bf4812a18fb657c2779f5296a4ab2694d2",
+    "meson": "1.12.1",
+    "python": "3.14.10",
+    "python_packages": {
+      "Mako": "1.4.3",
+      "MarkupSafe": "3.0.4",
+      "PyYAML": "6.0.4",
+      "ply": "3.11",
+      "packaging": "26.4"
+    },
+    "ninja_jobs": 2,
+    "target": "x86_64-linux-android35",
+    "cpu": "btver2",
+    "cpu_flags": [
+      "-march=btver2",
+      "-mno-avx2",
+      "-mno-fma",
+      "-mno-bmi",
+      "-mno-bmi2",
+      "-mno-adx",
+      "-mno-sha"
+    ],
+    "api_level": 35,
+    "llvm_driver_backend": "disabled; Mesa uses ACO for AMD drivers",
+    "libdrm": {
+      "version": "2.4.133",
+      "archive_sha256": "fc68f9d0ba2ea63c9432a299e14fea09fad7a8a66e8039fcd7802ca59f77b4f5"
+    }
+  },
+  "meson_options": {
+    "buildtype": "release",
+    "b_ndebug": true,
+    "platforms": [
+      "android"
+    ],
+    "platform-sdk-version": 35,
+    "android-stub": true,
+    "android-libbacktrace": "disabled",
+    "android-strict": true,
+    "gallium-drivers": [
+      "radeonsi",
+      "softpipe"
+    ],
+    "vulkan-drivers": [
+      "amd"
+    ],
+    "llvm": "disabled",
+    "amd-use-llvm": false,
+    "egl": "enabled",
+    "gles1": "enabled",
+    "gles2": "enabled",
+    "egl-lib-suffix": "_mesa",
+    "gles-lib-suffix": "_mesa",
+    "gbm": "enabled",
+    "glx": "disabled",
+    "gallium-va": "disabled",
+    "video-codecs": [],
+    "xmlconfig": "disabled",
+    "expat": "disabled",
+    "zstd": "disabled",
+    "valgrind": "disabled",
+    "libunwind": "disabled",
+    "lmsensors": "disabled",
+    "build-tests": false,
+    "tools": []
+  },
+  "historical_build": {
+    "evidence": "host-local GB01/desktop25/build-graphics.log (not committed)",
+    "ninja_actions": "1589/1589",
+    "meson_install_completed": true,
+    "top_level_stop_message": "BUILD STOPPED: Missing or ambiguous Android RADV HAL",
+    "compiled_dri_gbm_source": "src/gbm/backends/dri/gbm_dri.c",
+    "outputs": [
+      {
+        "path": "vendor/lib64/libvulkan_radeon.so",
+        "bytes": 21658432,
+        "sha256": "9276b96d1d7758ff23ebb3634f16cba55b9bd2aaf334bc3a0992a26281175330",
+        "android_hal_hmi_export": true
+      },
+      {
+        "path": "vendor/etc/vulkan/icd.d/radeon_icd.btver2.json",
+        "bytes": 182,
+        "sha256": "a19ab984c81d936eeaab8aa47bf3de5c3df2e2d3f301c197c09b13494923f75a"
+      },
+      {
+        "path": "vendor/lib64/libgallium_dri.so",
+        "bytes": 29379560,
+        "sha256": "b84710adb25fb3afcd07361ed0075a4bc1792c30e394bcfcd66aaefa9931c1d7"
+      },
+      {
+        "path": "vendor/lib64/libEGL_mesa.so",
+        "bytes": 494296,
+        "sha256": "fcab94ef0a3b5b47892482fa7b63e9f19ba2b9dd59ea41a04fd9ad1bd65fd791"
+      },
+      {
+        "path": "vendor/lib64/libGLESv1_CM_mesa.so",
+        "bytes": 33424,
+        "sha256": "76e8a8d3a44abc422a2921fb0ee6cf16182482829f5b5a8a3c53b5c2c823d5e4"
+      },
+      {
+        "path": "vendor/lib64/libGLESv2_mesa.so",
+        "bytes": 81696,
+        "sha256": "a51842ed6e07f3d75dd21cc6cd63a38ccc55077447506095e46ee077fedecf51"
+      },
+      {
+        "path": "vendor/lib64/libgbm_mesa.so",
+        "bytes": 88224,
+        "sha256": "c15d047e9ac75aba7eecab9a671731b29994097210714de265e3d821a25c7235"
+      },
+      {
+        "path": "vendor/lib64/gbm/dri_gbm.so",
+        "bytes": 213736,
+        "sha256": "1dc392d552fc84df3b7aeb5f06dba7f64a7209abb929fad44ed50ca382cad9f4"
+      }
+    ]
+  },
+  "android_staging": {
+    "normalizer": "googlebook/boot25/stage_graphics.py:mesa_layout/normalize",
+    "raw_radv_path": "vendor/lib64/libvulkan_radeon.so",
+    "normalized_radv_path": "lib64/hw/vulkan.radeon.so",
+    "normalized_soname": "vulkan.radeon.so",
+    "normalizer_checks": [
+      "HMI export",
+      "Android ELF dependency closure",
+      "expected EGL/GLES paths"
+    ],
+    "observed_staged_sha256": "900244f2047665cb3807e2aa729449be03092fbb2a19206d5e97ff8f08a4cb2d",
+    "runtime_registration_verified": false
+  },
+  "firmware": {
+    "mesa_build_firmware_inputs": [],
+    "mesa_install_contains_firmware": false,
+    "scanned_stage_had_amdgpu_liverpool_gladius_firmware": false,
+    "ps4_kernel_firmware": "separate local runtime input; exact files and hashes not established here"
+  },
+  "local_only_inputs": [
+    "Original Ruby 16452207 vendor tree consumed by the graphics staging builder",
+    "PS4 AMDGPU firmware used by the kernel at runtime",
+    "Development and production AVB signing keys (not needed for Mesa build)"
+  ],
+  "reproduction": {
+    "entrypoint": "scripts/build-boot28-mesa.sh",
+    "builder": "googlebook/boot25/build-graphics.py",
+    "stager": "googlebook/boot25/stage_graphics.py",
+    "backend": "native",
+    "api_level": 35,
+    "boot28_target_api_level": 37,
+    "api37_entrypoint": "scripts/build-boot28-mesa-api37.sh",
+    "api37_builder_argument": "--api-level 37 --ndk <verified-r30-path>",
+    "api37_build_subtree": "portable-v1-api37/native",
+    "api35_default_preserved": true,
+    "compile_performed_for_this_report": true,
+    "runtime_retest_performed_for_this_report": false
+  },
+  "api37_feasibility": {
+    "status": "api37_build_completed_host_only",
+    "historical_ndk_revision": "28.2.13676358",
+    "historical_ndk_release": "r28c",
+    "historical_api_level": 35,
+    "verified_api37_ndk_revision": "30.0.16248370",
+    "verified_api37_ndk_release": "r30",
+    "verified_api37_archive_bytes": 738633529,
+    "verified_api37_archive_sha1": "5107f898313790e449e87eee2183d9a20602dee9",
+    "verified_api37_archive_sha256": "753611f410d002cfcd3f3dc2ef49aad532089d3180b436c060a90bf0fcb64df2",
+    "verified_api37_max_sysroot_api": 37,
+    "verified_api37_x86_64_wrapper": "x86_64-linux-android37-clang",
+    "verified_api37_sysroot_directory_present": true,
+    "verified_api37_clang": "21.0.0",
+    "verified_api37_llvm_revision": "9f872551d3c681d06fd303b36f16ed5c274735eb",
+    "official_release_reference": "https://github.com/android/ndk/releases/tag/r30",
+    "separate_api37_config_added": true,
+    "build_started": true,
+    "project_hdd_had_available_gib": 476,
+    "project_hdd_workspace_prepared": true,
+    "project_hdd_compiled_output_written": true,
+    "api37_build": {
+      "status": "compiled_and_normalized_host_candidate",
+      "date": "2026-12-04",
+      "exit_code": 0,
+      "ninja_actions_completed": 1589,
+      "jobs": 2,
+      "work": "/home/majorxghost/GB01/BOOT28-build-storage/builds/mesa-api37",
+      "build_tree": "/home/majorxghost/GB01/BOOT28-build-storage/builds/mesa-api37/portable-v1-api37/native/mesa-build",
+      "candidate": "/home/majorxghost/GB01/BOOT28-build-storage/candidates/mesa-api37",
+      "build_log": "/home/majorxghost/GB01/BOOT28-build-storage/reports/mesa-api37-build.log",
+      "build_log_sha256": "e5ff2b2fc09cb5ba9fc43106397558a5cafcdea5a906dedd2e3e5a97c6343455",
+      "output_manifest_sha256": "57fc1190cfe2af3237519c9d6246c0085c435f6dac4c0ca6f19f4ae3421eff37",
+      "output_files": 11,
+      "output_bytes": 49129013,
+      "filesystem": {
+        "device": "/dev/sdc1",
+        "filesystem": "ext4",
+        "mount": "/home/majorxghost/GB01/BOOT28-build-storage",
+        "available_gib_before_build": 476
+      },
+      "target": {
+        "elf_machine": "x86_64",
+        "android_api": 37,
+        "compiler_target": "x86_64-unknown-linux-android37",
+        "meson_platform_sdk_version": 37,
+        "c_args": [
+          "-march=btver2",
+          "-mno-avx2",
+          "-mno-fma",
+          "-mno-bmi",
+          "-mno-bmi2",
+          "-mno-adx",
+          "-mno-sha"
+        ],
+        "cpp_args": [
+          "-march=btver2",
+          "-mno-avx2",
+          "-mno-fma",
+          "-mno-bmi",
+          "-mno-bmi2",
+          "-mno-adx",
+          "-mno-sha"
+        ],
+        "gallium_drivers": [
+          "radeonsi",
+          "softpipe"
+        ],
+        "vulkan_driver": "amd (RADV)",
+        "mesa_llvm": "disabled"
+      },
+      "normalized_outputs": {
+        "radv": {
+          "path": "lib64/hw/vulkan.radeon.so",
+          "soname": "vulkan.radeon.so",
+          "hmi_export_present": true,
+          "sha256": "495a94a6c46de1eaf188ffe7f2a46b6e2df86370a5d3ce925790e7a5629b0e45"
+        },
+        "dri_gbm": {
+          "path": "lib64/gbm/dri_gbm.so",
+          "compiled_from": "src/gbm/backends/dri/gbm_dri.c",
+          "sha256": "acd256d219db9bd6a240f5c0610fd2d8fa88631b959e3978360431cfca736fe3"
+        }
+      },
+      "artifacts": [
+        {
+          "path": "build.prop",
+          "bytes": 7094,
+          "sha256": "2cb03e59575270be7db26193073212c9e6871f10999464b095c9917a060d6008",
+          "origin": "host-local Ruby input"
+        },
+        {
+          "path": "lib64/egl/libEGL_mesa.so",
+          "bytes": 431072,
+          "sha256": "1dc4746095bc407a7b20eda0e3d563f4c943e4f0e80c261b8f2974d397b40af6"
+        },
+        {
+          "path": "lib64/egl/libGLESv1_CM_mesa.so",
+          "bytes": 33376,
+          "sha256": "c4027e9e15619516872f15418c2a8e6c8de4b0d57ba8362589c6014d46de46d7"
+        },
+        {
+          "path": "lib64/egl/libGLESv2_mesa.so",
+          "bytes": 81648,
+          "sha256": "5e91b3a8b4b2254b24f09c1ed932660273c31e4993922732acf05cacfb6a7a57"
+        },
+        {
+          "path": "lib64/gbm/dri_gbm.so",
+          "bytes": 180248,
+          "sha256": "acd256d219db9bd6a240f5c0610fd2d8fa88631b959e3978360431cfca736fe3"
+        },
+        {
+          "path": "lib64/hw/vulkan.radeon.so",
+          "bytes": 20256089,
+          "sha256": "495a94a6c46de1eaf188ffe7f2a46b6e2df86370a5d3ce925790e7a5629b0e45"
+        },
+        {
+          "path": "lib64/libgallium_dri.so",
+          "bytes": 27682936,
+          "sha256": "e8c50c319b0e962bfcada528f324fbf1b6e84c6cd7519f2c8e78e059e33dd12f"
+        },
+        {
+          "path": "lib64/libgbm.so",
+          "bytes": 162120,
+          "sha256": "56b4b512c0c0818c0f2c7b42af71ffe93a08683a4ad0c3be95ae52bf564c3bcd"
+        },
+        {
+          "path": "lib64/libgbm_mesa.so",
+          "bytes": 86344,
+          "sha256": "af1fcb2a33b49f701f697a8660ae6f338a422e202474be4a12ade31ef5c54e09"
+        },
+        {
+          "path": "lib64/libminigbm_gralloc.so",
+          "bytes": 198968,
+          "sha256": "d40b316f95a98cbccadce8dc9525ff50ec7172425c25e057900f2c1f1763e374"
+        },
+        {
+          "path": "manifest.json",
+          "bytes": 9118,
+          "sha256": "57fc1190cfe2af3237519c9d6246c0085c435f6dac4c0ca6f19f4ae3421eff37"
+        }
+      ],
+      "runtime_validation": {
+        "qemu_tested": false,
+        "ps4_tested": false,
+        "android_linker_namespace_validated": false,
+        "vulkan_service_registration_validated": false,
+        "gpu_rendering_validated": false
+      }
+    }
+  }
+}

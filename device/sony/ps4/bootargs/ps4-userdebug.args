@@ -1,0 +1,5 @@
+# Add these arguments only to the disposable BOOT28 userdebug boot bundle.
+# The existing PS4 loader's bootargs.txt assembly path has not yet been wired
+# to this fragment; do not treat this file as applied to any current image.
+androidboot.selinux=permissive
+androidboot.init_log_level=debug

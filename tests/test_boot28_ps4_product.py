@@ -1,0 +1,252 @@
+import importlib.util
+import json
+from pathlib import Path
+import tempfile
+import unittest
+
+
+ROOT = Path(__file__).resolve().parents[1]
+SCRIPT = ROOT / "scripts/stage-boot28-ps4-product.py"
+SPEC = importlib.util.spec_from_file_location("stage_boot28_ps4_product", SCRIPT)
+PRODUCT = importlib.util.module_from_spec(SPEC)
+assert SPEC.loader is not None
+SPEC.loader.exec_module(PRODUCT)
+
+
+def make_local_inputs(root: Path) -> dict:
+    template = PRODUCT._read_json(PRODUCT.TEMPLATE_PATH)
+    records = []
+    for item in template["required_files"]:
+        source = root / item["path"]
+        source.parent.mkdir(parents=True, exist_ok=True)
+        source.write_text(f"fixture for {item['path']}\n", encoding="utf-8")
+        records.append({
+            "path": item["path"],
+            "sha256": PRODUCT.sha256_file(source),
+            "purpose": item["purpose"],
+        })
+    manifest = {
+        "schema_version": 1,
+        "local_only": True,
+        "source_root_env": template["source_root_env"],
+        "required_files": records,
+        "imports": [],
+    }
+    return manifest
+
+
+def make_aosp_workspace(root: Path) -> Path:
+    (root / ".repo").mkdir(parents=True)
+    (root / ".repo/manifests").mkdir()
+    (root / ".repo/manifest.xml").write_text(
+        '<manifest><remote name="aosp" fetch="https://android.googlesource.com/" />'
+        '<project name="platform/build" path="build/make" /></manifest>\n',
+        encoding="utf-8",
+    )
+    for relative in (
+        "build/make/core/main.mk",
+        "build/envsetup.sh",
+        "device/google/cuttlefish/AndroidProducts.mk",
+        "device/google/cuttlefish/vsoc_x86_64_only/pc/aosp_cf.mk",
+    ):
+        path = root / relative
+        path.parent.mkdir(parents=True, exist_ok=True)
+        text = "PRODUCT_NAME := aosp_cf_x86_64_pc\n" if relative.endswith("aosp_cf.mk") else "# fixture\n"
+        path.write_text(text, encoding="utf-8")
+    return root
+
+
+class LocalManifestTests(unittest.TestCase):
+    def test_generated_manifest_hashes_required_inputs(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary) / "ruby"
+            manifest_path = Path(temporary) / "local-imports.json"
+            expected = make_local_inputs(root)
+            manifest_path.write_text(json.dumps(expected), encoding="utf-8")
+            actual = PRODUCT.validate_local_manifest(manifest_path, root)
+            self.assertEqual(len(actual["required_files"]), 3)
+            self.assertEqual(actual["imports"], [])
+
+    def test_missing_required_file_is_rejected(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary) / "ruby"
+            manifest = make_local_inputs(root)
+            (root / manifest["required_files"][-1]["path"]).unlink()
+            manifest_path = Path(temporary) / "local-imports.json"
+            manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+            with self.assertRaisesRegex(PRODUCT.ProductStageError, "missing"):
+                PRODUCT.validate_local_manifest(manifest_path, root)
+
+    def test_hash_mismatch_is_rejected(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary) / "ruby"
+            manifest = make_local_inputs(root)
+            manifest["required_files"][0]["sha256"] = "0" * 64
+            manifest_path = Path(temporary) / "local-imports.json"
+            manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+            with self.assertRaisesRegex(PRODUCT.ProductStageError, "SHA-256 mismatch"):
+                PRODUCT.validate_local_manifest(manifest_path, root)
+
+    def test_manifest_generator_refuses_overwrite(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary) / "ruby"
+            make_local_inputs(root)
+            destination = Path(temporary) / "local-imports.json"
+            PRODUCT.write_local_manifest(root, destination=destination)
+            first = destination.read_bytes()
+            with self.assertRaisesRegex(PRODUCT.ProductStageError, "overwrite"):
+                PRODUCT.write_local_manifest(root, destination=destination)
+            self.assertEqual(destination.read_bytes(), first)
+
+    def test_nonempty_import_list_is_rejected(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary) / "ruby"
+            manifest = make_local_inputs(root)
+            manifest["imports"] = [{"path": "bin/hw/unreviewed-service"}]
+            manifest_path = Path(temporary) / "local-imports.json"
+            manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+            with self.assertRaisesRegex(PRODUCT.ProductStageError, "imports must remain an empty array"):
+                PRODUCT.validate_local_manifest(manifest_path, root)
+
+
+class ProductScaffoldTests(unittest.TestCase):
+    def test_product_is_jaguar_userdebug_and_separate_from_cuttlefish(self):
+        product = PRODUCT.PRODUCT_ROOT
+        registration = (product / "AndroidProducts.mk").read_text(encoding="utf-8")
+        product_mk = (product / "gb01_ps4.mk").read_text(encoding="utf-8")
+        board = (product / "BoardConfig.mk").read_text(encoding="utf-8")
+        self.assertIn("gb01_ps4-cp2a-userdebug", registration)
+        self.assertNotIn("gb01_ps4-userdebug", registration)
+        self.assertIn("PRODUCT_NAME := gb01_ps4", product_mk)
+        self.assertIn("PRODUCT_SHIPPING_API_LEVEL := 37", product_mk)
+        self.assertIn("TARGET_ARCH_VARIANT := jaguar", board)
+        self.assertIn("TARGET_CPU_VARIANT := generic", board)
+        self.assertIn("TARGET_CPU_VARIANT_RUNTIME := generic", board)
+        self.assertNotIn("aosp_cf", product_mk)
+        self.assertNotIn("cuttlefish", product_mk.lower())
+        self.assertNotIn("aosp_cf", board)
+
+    def test_manifest_makes_no_hal_claims(self):
+        manifest = PRODUCT.ET.parse(PRODUCT.PRODUCT_ROOT / "vintf/manifest.xml").getroot()
+        self.assertEqual(manifest.attrib.get("target-level"), "202604")
+        self.assertEqual(manifest.findall("hal"), [])
+
+    def test_permissive_mode_is_debug_boot_argument_only(self):
+        args = (PRODUCT.PRODUCT_ROOT / "bootargs/ps4-userdebug.args").read_text(encoding="utf-8")
+        board = (PRODUCT.PRODUCT_ROOT / "BoardConfig.mk").read_text(encoding="utf-8")
+        product = (PRODUCT.PRODUCT_ROOT / "gb01_ps4.mk").read_text(encoding="utf-8")
+        self.assertIn("androidboot.selinux=permissive", args)
+        self.assertNotIn("androidboot.selinux=permissive", board)
+        self.assertNotIn("androidboot.selinux=permissive", product)
+
+    def test_aosp_workspace_preflight_rejects_unrelated_directory(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            with self.assertRaisesRegex(PRODUCT.ProductStageError, "recognized Android 17/Cuttlefish"):
+                PRODUCT.validate_aosp_workspace(Path(temporary))
+
+    def test_aosp_workspace_preflight_resolves_standard_repo_manifest_include(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary) / "aosp"
+            make_aosp_workspace(root)
+            (root / ".repo/manifest.xml").write_text(
+                '<manifest><include name="default.xml" /></manifest>\n', encoding="utf-8"
+            )
+            (root / ".repo/manifests/default.xml").write_text(
+                '<manifest><project name="platform/build" path="build/make" /></manifest>\n',
+                encoding="utf-8",
+            )
+            self.assertEqual(PRODUCT.validate_aosp_workspace(root), root.resolve())
+
+    def test_aosp_workspace_preflight_rejects_manifest_include_escape(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary) / "aosp"
+            make_aosp_workspace(root)
+            (root / ".repo/manifest.xml").write_text(
+                '<manifest><include name="../outside.xml" /></manifest>\n', encoding="utf-8"
+            )
+            with self.assertRaisesRegex(PRODUCT.ProductStageError, "Unsafe or empty Repo manifest include"):
+                PRODUCT.validate_aosp_workspace(root)
+
+    def test_aosp_workspace_preflight_rejects_manifest_include_cycle(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary) / "aosp"
+            make_aosp_workspace(root)
+            (root / ".repo/manifest.xml").write_text(
+                '<manifest><include name="default.xml" /></manifest>\n', encoding="utf-8"
+            )
+            (root / ".repo/manifests/default.xml").write_text(
+                '<manifest><project name="platform/build" path="build/make" />'
+                '<include name="default.xml" /></manifest>\n', encoding="utf-8"
+            )
+            with self.assertRaisesRegex(PRODUCT.ProductStageError, "Repeated or cyclic Repo manifest include"):
+                PRODUCT.validate_aosp_workspace(root)
+
+    def test_check_only_does_not_mutate_and_apply_is_idempotent(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = make_aosp_workspace(Path(temporary) / "aosp")
+            plan = PRODUCT.stage_product(root, apply=False)
+            destination = root / PRODUCT.PRODUCT_AOSP_RELATIVE
+            self.assertEqual(plan["status"], "check_passed")
+            self.assertFalse(destination.exists())
+
+            result = PRODUCT.stage_product(root, apply=True)
+            self.assertEqual(result["status"], "staged")
+            self.assertTrue((destination / "AndroidProducts.mk").is_file())
+
+            repeat = PRODUCT.stage_product(root, apply=True)
+            self.assertEqual(repeat["status"], "already_staged")
+
+    def test_explicit_replacement_preserves_exact_previous_scaffold(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = make_aosp_workspace(Path(temporary) / "aosp")
+            destination = root / PRODUCT.PRODUCT_AOSP_RELATIVE
+            previous_files: dict[str, bytes] = {}
+            for source, relative in PRODUCT.collect_product_files():
+                target = destination / relative
+                target.parent.mkdir(parents=True, exist_ok=True)
+                contents = source.read_bytes()
+                if relative.as_posix() == "AndroidProducts.mk":
+                    contents = contents.replace(
+                        PRODUCT.PRODUCT_LUNCH_CHOICE.encode("ascii"),
+                        PRODUCT.PREVIOUS_PRODUCT_LUNCH_CHOICE.encode("ascii"),
+                    )
+                target.write_bytes(contents)
+                previous_files[relative.as_posix()] = contents
+
+            with self.assertRaisesRegex(PRODUCT.ProductStageError, "Refusing to overwrite"):
+                PRODUCT.stage_product(root, apply=True)
+
+            plan = PRODUCT.stage_product(root, replace_managed_scaffold=True)
+            self.assertEqual(plan["status"], "replacement_ready")
+            self.assertEqual(
+                {path.relative_to(destination).as_posix(): path.read_bytes()
+                 for path in destination.rglob("*") if path.is_file()},
+                previous_files,
+            )
+
+            result = PRODUCT.stage_product(
+                root, apply=True, replace_managed_scaffold=True
+            )
+            backup = Path(result["backup"])
+            self.assertEqual(result["status"], "replaced")
+            self.assertTrue(backup.is_dir())
+            self.assertTrue(PRODUCT._directory_matches(backup, previous_files))
+            self.assertTrue(PRODUCT._destination_matches(destination, PRODUCT.collect_product_files()))
+            self.assertEqual(
+                PRODUCT.stage_product(root, apply=True, replace_managed_scaffold=True)["status"],
+                "already_staged",
+            )
+
+    def test_existing_unmanaged_destination_is_never_overwritten(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = make_aosp_workspace(Path(temporary) / "aosp")
+            destination = root / PRODUCT.PRODUCT_AOSP_RELATIVE
+            destination.mkdir(parents=True)
+            (destination / "operator-file.txt").write_text("preserve\n", encoding="utf-8")
+            with self.assertRaisesRegex(PRODUCT.ProductStageError, "Refusing to overwrite"):
+                PRODUCT.stage_product(root, apply=True)
+            self.assertEqual((destination / "operator-file.txt").read_text(encoding="utf-8"), "preserve\n")
+
+
+if __name__ == "__main__":
+    unittest.main()

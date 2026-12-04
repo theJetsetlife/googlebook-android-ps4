@@ -29,7 +29,9 @@
     "project_count": 1087,
     "tracked_pinned_manifest_sha256": "9c198bb3d1f42bad6ec813cd5660c75eafcfcbf6a4255fafceedfdd7d0afbadb",
     "active_default_manifest_sha256": "a556d5b3ffd194ce9f9d2d1c17bf57ef6232d9f3bc34a84b61d4bdad8f1f6c28",
-    "revision_audit": "outstanding: active manifest differs from tracked export"
+    "revision_audit": "verified: all 1087 resolved project paths, names, normalized repository URLs, and commit IDs match the pinned manifest",
+    "active_resolved_manifest_sha256": "940514d566538f0e3f491b7bf5999e9b85e286dbd2e2bd060d674025c01f7f62",
+    "parity_report": "../reports/source-parity-2026-12-04.json"
   },
   "artifacts": [
     {

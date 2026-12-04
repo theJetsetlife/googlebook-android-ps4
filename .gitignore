@@ -28,6 +28,7 @@ android17-full/
 aosp-source/
 .repo/
 development-signing/
+/device/sony/ps4/local-imports.json
 *.pem
 *.pk8
 *.avbkey

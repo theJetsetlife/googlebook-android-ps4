@@ -6,7 +6,7 @@ This setup gives another developer the same Android 17 source revisions and BOOT
 
 - Android 17 source: 1,087 projects pinned to individual Git commits in [`android17-full-pinned.xml`](aosp/manifests/android17-full-pinned.xml).
 - Android Repo implementation: `v2.74.1`.
-- Product compile context: `aosp_cf_x86_64_pc-cp2a-userdebug`, Android 17/API 37, `TARGET_ARCH_VARIANT=jaguar`, and generic runtime CPU dispatch.
+- Dedicated PS4 product: `gb01_ps4-cp2a-userdebug`, Android 17/API 37, `TARGET_ARCH_VARIANT=jaguar`, and generic runtime CPU dispatch. Its Soong/Kati graph passed `m -j6 nothing`; Cuttlefish remains an independent compile and virtualization reference.
 - BOOT28 AOSP changes: the `core` patch profile under [`patches/aosp17/`](../../patches/aosp17/README.md).
 - Kernel source and local changes: see [`SOURCE-LOCK.md`](SOURCE-LOCK.md).
 
@@ -18,7 +18,7 @@ The older [`clean-android17-release.xml`](aosp/manifests/clean-android17-release
 
 - Native Linux x86_64 with glibc 2.17 or newer. Debian, Ubuntu, and CachyOS are Linux host options; use the package manager for the selected distribution. The current BOOT28 build host is CachyOS. AOSP upstream publishes Ubuntu package names, so the list below gives Debian 12 (Bookworm) equivalents.
 - AOSP's current full-build guidance calls for 64 GiB RAM and 400 GiB free disk (about 250 GiB for source plus 150 GiB for output). A six-core host takes substantially longer than Google's large build machines. Keep source and build output on a Linux filesystem with enough free space; targeted builds may use less, but size a new clean-room host for the full-build guidance.
-- Use six build jobs initially on a six-core host, then reduce concurrency if memory or thermal limits require it. The active developer host is currently using four jobs.
+- Use six build jobs initially on a six-core host. The preserved 8,384-action Cuttlefish component build used four jobs; the dedicated PS4 product graph validation used six.
 
 ### Arch Linux and CachyOS
 
@@ -97,37 +97,46 @@ The setup script refuses to replace a nonempty source directory, an existing `so
 
 Profiles:
 
-- `core`: HWC3 legacy KMS, Jaguar build variant, Cuttlefish compile context, runtime protobuf visibility, linear Minigbm, and Jaguar-safe crypto dispatch patches. This is the current baseline.
+- `core`: HWC3 legacy KMS, Jaguar build variant, Cuttlefish reference compile support, runtime protobuf visibility, linear Minigbm, and Jaguar-safe crypto dispatch patches. The dedicated PS4 product graph now passes with this baseline.
 - `mesa-gbm`: `core` plus the Mesa GBM allocator experiment (`0006`).
 - `all`: `core` plus the Mesa GBM allocator experiment and the conditional Soong Aconfig API compatibility patch (`0007`).
 
 The script applies patches idempotently. It stops if source content matches neither the pinned base nor the already-patched form.
 
-## Build with Fish
+## Validate the PS4 product graph with Fish
 
-The script prints the commands for the configured paths. The equivalent build steps are:
+The external build output directory is supported by core patches 0012 and
+0013. The cleanroom bootstrap records its configured `OUT_DIR`; use that path
+for both product graph validation and later targeted builds:
 
 ```fish
 cd ~/BOOT28/aosp-source/android17-full
-set -gx OUT_DIR out
-bash -c 'source build/envsetup.sh && lunch aosp_cf_x86_64_pc-cp2a-userdebug && m -j6 nothing'
-bash -c 'source build/envsetup.sh && lunch aosp_cf_x86_64_pc-cp2a-userdebug && m -j6 android.hardware.composer.hwc3-service.drm gralloc.minigbm libgbm com.android.runtime init adbd apexd android.hardware.security.keymint-service.nonsecure'
+set -gx OUT_DIR $HOME/BOOT28/aosp-out
+bash -c 'source build/envsetup.sh && lunch gb01_ps4-cp2a-userdebug && m -j6 nothing'
 ```
 
-## Build with Bash
+## Validate the PS4 product graph with Bash
 
-Run these commands in a Bash shell on native Linux or inside the Debian WSL distribution. AOSP's `envsetup.sh` must be sourced by Bash, so the Bash commands call it directly:
+Run these commands on native Linux or inside Debian under WSL2. AOSP's
+`envsetup.sh` must be sourced by Bash:
 
 ```bash
 cd "$HOME/BOOT28/aosp-source/android17-full"
-export OUT_DIR=out
-bash -c 'source build/envsetup.sh && lunch aosp_cf_x86_64_pc-cp2a-userdebug && m -j6 nothing'
-bash -c 'source build/envsetup.sh && lunch aosp_cf_x86_64_pc-cp2a-userdebug && m -j6 android.hardware.composer.hwc3-service.drm gralloc.minigbm libgbm com.android.runtime init adbd apexd android.hardware.security.keymint-service.nonsecure'
+export OUT_DIR="$HOME/BOOT28/aosp-out"
+bash -c 'source build/envsetup.sh && lunch gb01_ps4-cp2a-userdebug && m -j6 nothing'
 ```
 
-`OUT_DIR=out` is intentional: `source/out` is a symlink to the chosen output volume, and Soong requires the output path to remain within its source-tree view. `userdebug` is intentional for development, including debuggability and permissive SELinux boot support. Development still needs an explicit permissive boot argument; keep SELinux enforcing for a release build.
+The 4 December product graph passed this command in 21:10. It validates product
+registration and generated Soong/Make graphs only; it does not compile the PS4
+product binaries or assemble an image. `userdebug` is intentional for
+development, including debuggability and permissive SELinux boot support.
+Development still needs an explicit permissive boot argument; keep SELinux
+enforcing for a release build.
 
-The module batch is a targeted integration build, not a full Android image build. `com.android.runtime` brings its runtime library dependencies into the selected graph. The product currently used to compile Android components is Cuttlefish x86_64; it is not the final PS4 device product and is not evidence of PS4 boot or hardware acceleration. The latest targeted build and its exact job count are recorded in `HANDOFF.md`.
+The earlier 8,384-action component batch used the Cuttlefish x86_64 compile
+context and is recorded in `HANDOFF.md`; do not treat its outputs as a PS4
+product image. The next build uses the dedicated product after module names and
+output variants are confirmed from its generated module inventory.
 
 ## Local-only assets and current limits
 

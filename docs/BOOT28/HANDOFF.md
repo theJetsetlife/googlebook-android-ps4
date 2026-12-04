@@ -17,16 +17,16 @@ Preserve the original Googlebook Ruby desktop and existing PS4 stack: ACK 6.18.2
 
 - Full Android source checkout: `$HOME/GB01/BOOT28-build-storage/aosp-source/android17-full` on the project 1 TB ext4 HDD.
 - Repo enumerated 1,087 projects in that checkout. The checked-in full manifest is `docs/BOOT28/aosp/manifests/android17-full-pinned.xml` (1,087 pinned projects; SHA-256 `9c198bb3d1f42bad6ec813cd5660c75eafcfcbf6a4255fafceedfdd7d0afbadb`).
-- The active checkout's `.repo/manifests/default.xml` has SHA-256 `a556d5b3ffd194ce9f9d2d1c17bf57ef6232d9f3bc34a84b61d4bdad8f1f6c28`, which differs from the checked-in exported manifest. Matching project counts and successful compilation do not establish revision-by-revision source parity; a full manifest and local-diff audit remains open.
-- Each of the nine patches in the `core` profile passed a reverse `git apply --check` against its corresponding active AOSP project, confirming that the current source contains those patch changes. This targeted check does not replace a full `repo status` or revision-by-revision manifest comparison.
+- Revision-by-revision source parity is now verified: the active `repo manifest -r` export and the checked-in lock each contain 1,087 projects, with all paths, names, normalized repository URLs and resolved commits matching. Active export SHA-256: `940514d566538f0e3f491b7bf5999e9b85e286dbd2e2bd060d674025c01f7f62`. The older `.repo/manifests/default.xml` hash `a556d5b3ffd194ce9f9d2d1c17bf57ef6232d9f3bc34a84b61d4bdad8f1f6c28` identifies the manifest source file, not the expanded resolved project set. The export uses relative remote metadata (`fetch=".."`) while the pinned lock stores the equivalent absolute URL; this is a formatting/metadata difference, not a source revision mismatch.
+- All eleven core patches pass reverse `git apply --check`, including the external-output fixes in patches 0012 and 0013. The source-parity report rechecks all eleven patches and finds no unexplained revision or patch differences. Its fresh Repo status input lists 33 local entries across eight projects: 30 tracked modifications and 3 untracked files. The two HWC3 untracked sources are included by patch 0001. The remaining untracked file, `external/protobuf/Android.bp.orig`, was byte-verified as the intermediate state produced by patch 0004 against the pinned protobuf file; it is not used by the build.
 - A second Android tree and Candidate 011/QEMU artifacts are on the 640 GB Toshiba volume at `/run/media/majorxghost/276eaec5-e001-40ca-a909-7eab06b48e7b1`. Its `default.xml` lists 1,087 projects, but the saved `sync.log` reports `Cannot checkout platform/development`. Repo also failed to write its trace file there with `Read-only file system`. Treat this as a read-only historical source/evidence archive, not the verified active checkout; no repair or writes were made to it.
 - Active build output: `$HOME/GB01/aosp-out` on NVMe, linked into the source checkout as `out`. Do not remove or move it before artifact review.
-- Product: `aosp_cf_x86_64_pc-cp2a-userdebug`, Android 17/API 37. `TARGET_ARCH=x86_64`, `TARGET_ARCH_VARIANT=jaguar`, `TARGET_CPU_VARIANT=generic`; target code uses Jaguar `btver2` while runtime dispatch remains generic. This is a Cuttlefish compile context, not a completed PS4 product definition.
-- AOSP `m nothing` completed successfully before the targeted component build recorded below.
+- Dedicated product: `gb01_ps4-cp2a-userdebug`, Android 17/API 37. `TARGET_ARCH=x86_64`, `TARGET_ARCH_VARIANT=jaguar`, and `TARGET_CPU_VARIANT=generic`; target code uses Jaguar `btver2` while runtime dispatch remains generic. The Cuttlefish product remains an independent compile/virtualization reference.
+- Dedicated PS4 product graph validation completed successfully on 4 December. `m -j6 nothing` returned exit status 0 in 21:10. Soong generated `soong/build.gb01_ps4.ninja` (398,776,609 bytes); Kati generated `build-gb01_ps4.ninja` (1,289,965,494 bytes); Siso completed the `nothing` target. This validates product registration and graph generation only. The graph report is [`reports/product-graph-2026-12-04.json`](reports/product-graph-2026-12-04.json).
 
-### Targeted Android build
+### Preserved Cuttlefish-context component build
 
-The active command is equivalent to:
+The completed command was equivalent to:
 
 ```fish
 cd "$HOME/GB01/BOOT28-build-storage/aosp-source/android17-full"
@@ -42,7 +42,7 @@ export OUT_DIR="$HOME/GB01/aosp-out"
 bash -c 'source build/envsetup.sh && lunch aosp_cf_x86_64_pc-cp2a-userdebug && m -j4 android.hardware.composer.hwc3-service.drm gralloc.minigbm libgbm com.android.runtime init adbd apexd android.hardware.security.keymint-service.nonsecure'
 ```
 
-The targeted build completed successfully on 2026-12-04. Soong/Ninja reported 8,384 completed actions, Soong returned success, and the elapsed build time was 54:01. The batch included HWC3, Minigbm, `com.android.runtime`, init, adbd, apexd, and nonsecure KeyMint. The selected artifacts are x86_64 Android 37 ELFs and an Android runtime APEX. This was a Cuttlefish compile-context build; it did not create or boot a PS4 image.
+The targeted build completed successfully on 2026-12-04. Soong/Ninja reported 8,384 completed actions, Soong returned success, and the elapsed build time was 54:01. The batch included HWC3, Minigbm, `com.android.runtime`, init, adbd, apexd, and nonsecure KeyMint. The selected artifacts are x86_64 Android 37 ELFs and an Android runtime APEX. This was a Cuttlefish compile-context build; it did not create or boot a PS4 image. Its outputs remain preserved separately from the dedicated PS4 product output directory.
 
 Selected output hashes are recorded in [`build-reports/targeted-components-2026-12-04.json`](build-reports/targeted-components-2026-12-04.json). The output is under `$HOME/GB01/aosp-out`; the NVMe had about 33 GiB free immediately after the build. Keep this output until artifact review and the next build dependency decision are complete.
 
@@ -50,8 +50,8 @@ Selected output hashes are recorded in [`build-reports/targeted-components-2026-
 
 - The clean-room bootstrap script, pinned full AOSP manifest, Jaguar/Android patches, PS4 ACK 6.18.21 source patch, and portable kernel config are tracked in this branch. Follow [`CLEANROOM-BUILD.md`](CLEANROOM-BUILD.md) for Fish or Bash on native Linux, Debian, Arch/CachyOS, or Debian under WSL2.
 - `scripts/boot28-build-deps.py` is included as an experimental static Ninja closure scanner. It passed Python syntax and `--help` checks; its analysis output has not yet been independently validated against the active build graph.
-- The active checkout has not yet completed a full all-project `repo status`/manifest comparison against the tracked patch set. Verify its local project diffs and patch application before claiming byte-for-byte reproduction.
-- Full image reproduction still lacks the exact Mesa 26.3.1 source provenance, a committed PS4 Android product definition, and operator-supplied proprietary Ruby assets. Private signing identities remain local-only.
+- The dedicated PS4 product has passed graph generation but no dedicated PS4 product binaries have been compiled. Kati warned that OTA VINTF kernel requirements are enabled while the kernel is provided externally; resolve the prebuilt-kernel metadata or OTA requirement before package/image assembly.
+- Full image reproduction still requires validated PS4 partition integration and operator-supplied proprietary Ruby assets. Mesa 26.3.1 provenance and the API 37 build are recorded in [`MESA-PROVENANCE.md`](MESA-PROVENANCE.md). Private signing identities remain local-only.
 - A separate earlier raw HWC3 candidate passed host preflight. It predates the 4 December component build and does not contain the artifacts recorded in its build report.
 - The successful targeted build has not established a complete Android image, successful boot, permissive SELinux, root ADB, Ruby desktop startup, or hardware acceleration.
 
@@ -66,10 +66,11 @@ Selected output hashes are recorded in [`build-reports/targeted-components-2026-
 
 ## Next actions
 
-1. Review the successful build artifacts and their ELF dependencies, then record any additional compatibility findings.
-2. Compare the active checkout's project revisions and local diffs with the clean-room manifest and patch series. Export required source changes as reproducible patches.
-3. Complete runtime, VINTF, SELinux, Jaguar ISA, and APEX compatibility checks before assembling an independent debug candidate with preserved metadata and hashes.
-4. Run strict Jaguar TCG and fast KVM profiles separately. Continue OpenCV runtime diagnostics with CPUID/XGETBV and instruction-execution probes.
-5. Test on PS4 only after host preflight. Record hardware results separately from QEMU results.
+1. Confirm exact module names and outputs for the dedicated product, then compile the targeted Android components for `gb01_ps4-cp2a-userdebug`.
+2. Review the existing Cuttlefish build artifacts and dedicated product outputs for ELF dependencies, then record compatibility findings.
+3. Finish PS4 product, partition, and locally supplied Ruby asset integration without changing Candidate 011.
+4. Complete runtime, VINTF, SELinux, Jaguar ISA, and APEX compatibility checks before assembling an independent debug candidate with preserved metadata and hashes.
+5. Run strict Jaguar TCG and fast KVM profiles separately. Continue OpenCV runtime diagnostics with CPUID/XGETBV and instruction-execution probes.
+6. Test on PS4 only after host preflight. Record hardware results separately from QEMU results.
 
 Keep the original Ruby image, known-good BOOT26/BOOT27 recovery bundles, and development signing material intact. Never write the physical PS4 disk without explicit operator authorization.

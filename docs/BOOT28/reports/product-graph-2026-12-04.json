@@ -1,0 +1,58 @@
+{
+  "schema_version": 1,
+  "recorded_on": "2026-12-04",
+  "result": "success",
+  "validation_level": "graph-generated",
+  "command": "source build/envsetup.sh && lunch gb01_ps4-cp2a-userdebug && m -j6 nothing",
+  "product": {
+    "name": "gb01_ps4",
+    "lunch_target": "gb01_ps4-cp2a-userdebug",
+    "android_release": "17",
+    "api_level": 37,
+    "build_variant": "userdebug",
+    "target_arch": "x86_64",
+    "target_arch_variant": "jaguar",
+    "target_cpu_variant": "generic",
+    "host_os": "linux"
+  },
+  "build": {
+    "jobs": 6,
+    "elapsed": "21:10",
+    "exit_status": 0,
+    "soong_graph_elapsed": "15:06",
+    "soong_graph_bytes": 398776609,
+    "combined_make_graph_bytes": 1289965494,
+    "siso_nothing_elapsed": "00:30.41",
+    "aosp_source": "$HOME/GB01/BOOT28-build-storage/aosp-source/android17-full",
+    "out_dir": "$HOME/GB01/aosp-out",
+    "generated_graphs": [
+      "soong/build.gb01_ps4.ninja",
+      "build-gb01_ps4.ninja",
+      "combined-gb01_ps4.ninja",
+      "build-gb01_ps4-package.ninja"
+    ],
+    "compiled_product_modules": []
+  },
+  "warnings": [
+    {
+      "source": "build/make/core/Makefile:5645",
+      "message": "PRODUCT_OTA_ENFORCE_VINTF_KERNEL_REQUIREMENTS is true while neither INSTALLED_KERNEL_TARGET nor INSTALLED_BOOTIMAGE_TARGET is defined.",
+      "assessment": "non-fatal for graph generation; resolve with verified external-kernel metadata or an explicit OTA policy before package/image assembly"
+    },
+    {
+      "source": "build/make packaging",
+      "message": "find emitted missing-overlay warnings for unrelated Pixel device overlay paths.",
+      "assessment": "non-fatal; no PS4 product overlay path was implicated"
+    }
+  ],
+  "not_established": [
+    "No Android module was compiled for the dedicated PS4 product by m nothing.",
+    "No Android image or BOOT28 candidate was assembled.",
+    "No APEX activation, runtime boot, root ADB, SELinux behavior, Ruby desktop startup, QEMU boot, PS4 HDMI scanout, or Liverpool acceleration is established."
+  ],
+  "next": [
+    "Resolve exact module names and output variants from the generated module inventory.",
+    "Build the selected HWC3, runtime, diagnostics, and security components for gb01_ps4-cp2a-userdebug.",
+    "Resolve external-kernel OTA metadata before image/package assembly."
+  ]
+}

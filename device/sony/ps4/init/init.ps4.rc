@@ -1,0 +1,10 @@
+# BOOT28 PS4 init scaffold. No HAL service declarations belong here until the
+# executable, init rc, VINTF declaration, SELinux contexts, and dependencies
+# are all validated together.
+
+# The local candidate layout includes a FAT GBLOG partition for diagnostics.
+# This mount was present in the staged BOOT28 integration; PS4 runtime use and
+# SELinux behavior remain unvalidated. Android logcat persistence is separately
+# handled by AOSP logpersist.start under /data/misc/logd.
+on fs
+    mount vfat /dev/block/by-name/GBLOG /oem/logs nosuid nodev noexec rw uid=2000,gid=2000,fmask=0077,dmask=0077,context=u:object_r:shell_data_file:s0

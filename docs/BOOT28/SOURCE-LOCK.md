@@ -9,7 +9,11 @@ This file distinguishes pinned open-source inputs from local assets. Git commits
 - Repo client: `v2.74.1`
 - Manifest SHA-256: `9c198bb3d1f42bad6ec813cd5660c75eafcfcbf6a4255fafceedfdd7d0afbadb`
 - Source release: Android `android17-release`; every project is pinned to its own 40-character Git commit.
-- Product compile context: `aosp_cf_x86_64_pc-cp2a-userdebug`; target ISA variant `jaguar`, generic runtime CPU dispatch.
+- Resolved checkout parity: **verified** against the 4 December `repo manifest -r` export. All 1,087 project paths, names, normalized repository URLs and resolved commits match the pinned manifest; there are no added, missing or revision-mismatched projects. The active export SHA-256 is `940514d566538f0e3f491b7bf5999e9b85e286dbd2e2bd060d674025c01f7f62`.
+- The active manifest export records `fetch=".."`, while the pinned lock records the equivalent absolute `https://android.googlesource.com/` remote. Their raw XML hashes are expected to differ. The parity tool resolves remote URLs before comparing projects.
+- All eleven required core patches passed reverse `git apply --check`, including the external-`OUT_DIR` fixes in patches 0012 and 0013. The 4 December Repo status capture contains 33 local status entries across eight projects: 30 tracked modifications and 3 untracked files. Each source file is covered by the core patches except `external/protobuf/Android.bp.orig`, which is a verified intermediate copy matching patch 0004 applied to the pinned file; it is not a build input. The two untracked HWC3 source files are covered by patch 0001.
+- Machine-readable project-level evidence: [`source-parity-2026-12-04.json`](reports/source-parity-2026-12-04.json). Reproduce the comparison with [`report-boot28-source-parity.py`](../../scripts/report-boot28-source-parity.py), using an existing `repo manifest -r` export and `repo status` capture; the script does not sync or modify AOSP.
+- Product graph: `gb01_ps4-cp2a-userdebug`; target ISA variant `jaguar`, generic runtime CPU dispatch. Soong and Kati graph generation passed via `m -j6 nothing`; no dedicated product binaries have been compiled. See [`product-graph-2026-12-04.json`](reports/product-graph-2026-12-04.json). Cuttlefish remains an independent compile/virtualization reference.
 
 ## PS4 ACK kernel
 
@@ -63,7 +67,7 @@ The kernel script checks the ACK version, baseline ancestry, configuration, embe
 
 ## Mesa and Minigbm
 
-Android Minigbm changes are in the pinned AOSP patch set. The Mesa PS4 port has existing patch material under [`mesa/`](../../mesa/), but the exact Mesa 26.3.1 source commit and input archive used by the current local RadeonSI/RADV build are not yet recorded in a portable lock. The existing local Mesa build must therefore be treated as a supplied input until that source provenance is captured. Do not substitute the older Mesa 24.0.9 patch or advertise RADV as validated for Liverpool.
+The exact Mesa 26.3.1 release archive, peeled Git commit, two patches applied by the build, cross toolchains, Meson options, source-tree audit, output hashes, and Android staging normalization are recorded in [`MESA-PROVENANCE.md`](MESA-PROVENANCE.md) and [`mesa-provenance.json`](reports/mesa-provenance.json). The historical compile used NDK r28c and Android API 35. A separate API 37 build completed with verified NDK r30 and produced a normalized host candidate; its output is kept separately and does not replace or relabel the historical API 35 artifacts. Use [`build-boot28-mesa-api37.sh`](../../scripts/build-boot28-mesa-api37.sh) for API 37 and [`build-boot28-mesa.sh`](../../scripts/build-boot28-mesa.sh) for the historical API 35 default. Neither compile establishes RADV runtime behavior or Liverpool hardware validation.
 
 ## Host validation tools
 

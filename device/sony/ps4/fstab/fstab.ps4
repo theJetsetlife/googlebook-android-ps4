@@ -1,0 +1,7 @@
+# BOOT28 fstab evidence scaffold; this file is not selected by BoardConfig yet.
+# The two direct partition mappings are present in the local GB01 layout:
+# GBVENDOR is EROFS and GBRUNCH is ext4. Logical-partition filesystem types,
+# userdata encryption, metadata, slots, and AVB descriptors must be verified
+# against the exact read-only candidate before adding those entries.
+/dev/block/by-name/GBVENDOR /vendor erofs ro wait,first_stage_mount
+/dev/block/by-name/GBRUNCH /oem ext4 ro wait,first_stage_mount

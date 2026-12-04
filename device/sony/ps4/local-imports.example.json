@@ -1,0 +1,23 @@
+{
+  "schema_version": 1,
+  "local_only": true,
+  "source_root_env": "BOOT28_RUBY_IMPORT_ROOT",
+  "required_files": [
+    {
+      "path": "vendor-extracted/build.prop",
+      "sha256": "FILL_WITH_LOCAL_SHA256",
+      "purpose": "Ruby vendor build identity and ABI audit input; not copied automatically"
+    },
+    {
+      "path": "vendor-extracted/etc/fstab.android-desktop",
+      "sha256": "FILL_WITH_LOCAL_SHA256",
+      "purpose": "Ruby source fstab for comparison; not the PS4 fstab"
+    },
+    {
+      "path": "vendor-extracted/etc/vintf/manifest.xml",
+      "sha256": "FILL_WITH_LOCAL_SHA256",
+      "purpose": "Ruby VINTF target-level reference; not copied automatically"
+    }
+  ],
+  "imports": []
+}

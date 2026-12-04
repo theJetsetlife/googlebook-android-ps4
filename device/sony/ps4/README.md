@@ -1,0 +1,110 @@
+# BOOT28 PS4 Android product scaffold
+
+This tree establishes a separate AOSP product identity for the PS4 while
+keeping the existing `aosp_cf_x86_64_pc` target available as an independent
+compile and virtualization reference. It has passed Soong graph generation and
+`m -j6 nothing`, but it is not yet a compiled or bootable PS4 product.
+
+## Implemented in this scaffold
+
+- Registers `gb01_ps4-cp2a-userdebug` with AOSP product discovery. The
+  `cp2a` release identifier follows Android 17's product-release-variant lunch
+  format.
+- Passed `lunch gb01_ps4-cp2a-userdebug` and `m -j6 nothing` on 4 December
+  2026. Soong and Make/Kati generated their product graphs with exit status 0;
+  see the [product graph report](../../../docs/BOOT28/reports/product-graph-2026-12-04.json).
+- Uses x86_64, the Jaguar architecture variant, and generic CPU runtime
+  dispatch. The existing PS4 ACK kernel and loader remain external inputs.
+- Records the Ruby-observed Android API 37 and dynamic-partition mode.
+- Provides the two direct PS4 partition mappings supported by the local
+  layout: `GBVENDOR` as EROFS at `/vendor` and `GBRUNCH` as ext4 at `/oem`.
+- Selects AOSP's `logpersist.start` with bounded rotation and all log buffers.
+- Provides a development-only SELinux permissive boot-argument fragment and a
+  minimal `GBLOG` mount action based on the existing staged integration.
+- Provides an empty VINTF device manifest with the observed Ruby target level.
+  It makes no HAL claims.
+- Provides a hash-checked local Ruby input-manifest workflow. Proprietary files
+  and images stay outside Git; no AVB keys are part of the manifest.
+
+## Not yet established
+
+- No dedicated PS4 product binaries have been compiled and no PS4 image has
+  been assembled. `m nothing` validated product configuration only.
+- Kati warned that OTA VINTF kernel requirements are enabled while this product
+  supplies its kernel externally. Define verified prebuilt-kernel metadata or
+  resolve the OTA requirement before image/package assembly.
+- The fstab is not selected by a first-stage init/ramdisk configuration. System,
+  product, system_ext, userdata and metadata entries are omitted until their
+  exact filesystems, extents, slot behavior and AVB descriptors are verified.
+- `GBLOG` mounting and SELinux behavior are not tested. `logpersist.start` is
+  sourced from AOSP and configured here, but its operation has not been tested
+  on the PS4 candidate.
+- The permissive boot-argument fragment is not wired into the existing PS4
+  boot-bundle assembler. `userdebug` product registration does not by itself
+  prove root ADB, permissive SELinux, or persistent AVC collection.
+- No HWC3, allocator, mapper, audio, networking, USB, KeyMint, Gatekeeper,
+  SharedSecret, SecureClock, or Weaver HAL is declared or selected here.
+- No Ruby binaries, system apps, firmware, proprietary libraries, or signing
+  keys are copied by this scaffold. The optional `vendor/gb01/ruby/ruby.mk`
+  hook has no implementation until its inputs and ABI are reviewed.
+- `checkvintf`, `secilc`, init validation, and hardware behavior have not been
+  tested against this product.
+
+## Local Ruby source inputs
+
+`local-imports.example.json` is the tracked template. The command below creates
+the ignored `local-imports.json` and calculates hashes for the vendor identity,
+source fstab and VINTF reference files. Set `BOOT28_RUBY_IMPORT_ROOT` to the
+local directory containing `vendor-extracted/` first:
+
+```fish
+set -gx BOOT28_RUBY_IMPORT_ROOT $HOME/GB01
+python3 scripts/stage-boot28-ps4-product.py --write-local-manifest
+```
+
+```bash
+export BOOT28_RUBY_IMPORT_ROOT="$HOME/GB01"
+python3 scripts/stage-boot28-ps4-product.py --write-local-manifest
+```
+
+Manifest generation refuses to overwrite an existing local manifest. It hashes
+only the required configuration files; it does not copy them or the donor image
+into AOSP. The `imports` list must remain empty until each proposed binary or
+configuration file has a documented compatibility decision.
+
+## Stage into AOSP after validation
+
+The staging script requires a Repo checkout with the Android build tree and
+Cuttlefish reference product, validates the local input manifest, and refuses
+to replace a different existing `device/sony/ps4` directory. `--apply` is the
+only mode that writes to AOSP:
+
+```fish
+set -gx AOSP_ROOT /path/to/android17-full
+python3 scripts/stage-boot28-ps4-product.py --aosp-root $AOSP_ROOT
+python3 scripts/stage-boot28-ps4-product.py --aosp-root $AOSP_ROOT --apply
+```
+
+```bash
+export AOSP_ROOT=/path/to/android17-full
+python3 scripts/stage-boot28-ps4-product.py --aosp-root "$AOSP_ROOT"
+python3 scripts/stage-boot28-ps4-product.py --aosp-root "$AOSP_ROOT" --apply
+```
+
+The first command performs checks and prints the plan. The second stages only
+the product makefiles, board settings, fstab/init/VINTF source, boot-argument
+fragment. It does not stage proprietary assets, README files, or other
+documentation, and it does not alter Cuttlefish files. The product graph is
+available for module discovery and targeted compilation; graph success does not
+resolve the remaining integration items above.
+
+Set `AOSP_ROOT` to the existing Android 17 Repo checkout. The script checks
+for the build system and independent Cuttlefish PC reference before it accepts
+the workspace.
+
+To upgrade the exact earlier scaffold, first use `--replace-managed-scaffold`
+without `--apply` to check that the existing AOSP tree differs only in the old
+`gb01_ps4-userdebug` lunch choice. Then repeat with both
+`--replace-managed-scaffold` and `--apply`. The old tree is retained as
+`device/sony/ps4.boot28-pre-cp2a` beside the new product directory; the script
+refuses to overwrite that backup or replace any other existing content.

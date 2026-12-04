@@ -17,6 +17,8 @@ PS4='f9af7205f06e012e7fec5daa0d4b82469850b7e6'
 ELF='219c3a368b121307f2e05593cee89b8591cc40b9'
 MESA_SHA='4e4e438eac7b840a9383988cbb7c08dad8041da544b9319fc26d319fa7348961'
 FLAGS='-march=btver2 -mno-avx2 -mno-fma -mno-bmi -mno-bmi2 -mno-adx -mno-sha'
+DEFAULT_API=35
+API37_NDK_REVISION='30.0.16248370'
 PROP_SHA='79d3f689f4df0deda4493f2be37436ea713b34dc14c36363e46c3de4968b96bd'
 PATCH='aosp/patches/external/minigbm/0001-ANYBOOK-amdgpu-allocate-through-Mesa-s-GBM-linear-on.patch'
 
@@ -334,18 +336,32 @@ def validate_vendor(v):
  except PermissionError as e:
   raise RuntimeError(f'Vendor not readable as normal user: {e.filename}. Use a separate user-owned build copy; do not chmod/chown vendor-stock.') from e
 
-def ndk_ready(p):
+def ndk_ready(p,api_level=DEFAULT_API):
  tc=p/'toolchains/llvm/prebuilt/linux-x86_64/bin'
- return (p/'source.properties').is_file() and all(os.access(tc/n,os.X_OK) for n in ('x86_64-linux-android35-clang','x86_64-linux-android35-clang++','llvm-ar','llvm-objcopy','llvm-strip'))
+ props=p/'source.properties'
+ if not props.is_file():return False
+ revision=re.search(r'^Pkg\.Revision\s*=\s*(\S+)\s*$',props.read_text(),re.M)
+ if api_level==37 and (not revision or revision[1]!=API37_NDK_REVISION):return False
+ sysroot=p/'toolchains/llvm/prebuilt/linux-x86_64/sysroot/usr/lib/x86_64-linux-android'/str(api_level)
+ if not sysroot.is_dir():return False
+ if api_level==37:
+  meta=p/'meta/platforms.json'
+  try:
+   if int(json.loads(meta.read_text()).get('max',0))<api_level:return False
+  except (OSError,ValueError,TypeError):return False
+ names=(f'x86_64-linux-android{api_level}-clang',f'x86_64-linux-android{api_level}-clang++','llvm-ar','llvm-objcopy','llvm-strip')
+ return all(os.access(tc/n,os.X_OK) for n in names)
 
-def get_ndk(w,cache,explicit):
+def get_ndk(w,cache,explicit,api_level=DEFAULT_API):
+ if api_level==37:check(explicit is not None,'API 37 requires an explicitly supplied, verified NDK r30 path')
  ndk=explicit.resolve() if explicit else w/'android-ndk-r28c'
- if ndk_ready(ndk):return ndk
+ if ndk_ready(ndk,api_level):return ndk
+ if api_level==37:check(False,f'Supplied NDK must be r30 {API37_NDK_REVISION} and include the API 37 x86-64 wrapper and sysroot')
  check(not explicit,'Supplied NDK does not contain the Linux API35 x86-64 toolchain')
  if ndk.exists():quarantine(ndk)
  z=download('https://dl.google.com/android/repository/android-ndk-r28c-linux.zip',cache/'android-ndk-r28c-linux.zip')
  with tempfile.TemporaryDirectory(prefix='.ndk-',dir=w) as td:
-  t=Path(td);run('unzip','-q',z,'-d',t);p=t/'android-ndk-r28c';check(ndk_ready(p),'Incomplete NDK download');p.rename(ndk)
+  t=Path(td);run('unzip','-q',z,'-d',t);p=t/'android-ndk-r28c';check(ndk_ready(p,api_level),'Incomplete NDK download');p.rename(ndk)
  return ndk
 
 def get_venv(w):
@@ -373,7 +389,8 @@ def main():
  p.add_argument('--work',type=Path,default=Path.home()/'GB01/graphics-build',help='Download cache and build workspace; existing BOOT25 build directory supported')
  p.add_argument('--vendor',type=Path,help='Readable, original Ruby 16452207 vendor tree (required for build)')
  p.add_argument('--out',type=Path,help='Candidate directory; default WORK/candidate')
- p.add_argument('--ndk',type=Path,help='Existing Linux API35-capable NDK; default downloads r28c')
+ p.add_argument('--api-level',type=int,choices=(35,37),default=DEFAULT_API,help='Android platform API; default 35 preserves the historical build profile; API 37 requires explicit NDK r30')
+ p.add_argument('--ndk',type=Path,help='Existing NDK supporting the selected API; API 37 requires r30 30.0.16248370')
  p.add_argument('--ps4-repo',type=Path,help='Optional existing PS4 Git repo containing pinned commit; otherwise fetch automatically')
  p.add_argument('--jobs',type=int,default=2)
  p.add_argument('--backend',choices=['native','linear'],default='native',help='Native AMDGPU/GBM is default; linear alternative remains experimental')
@@ -385,7 +402,11 @@ def main():
  check(platform.system()=='Linux' and platform.machine() in ('x86_64','amd64'),'Linux x86-64 host required by pinned Android NDK and AIDL tools')
  check(os.geteuid()!=0,'Run as normal user, not sudo')
  check(1<=a.jobs<=64,'Jobs must be between 1 and 64')
- w=a.work.expanduser().resolve();out=a.out.expanduser().resolve() if a.out else w/'candidate'
+ w=a.work.expanduser().resolve()
+ out=a.out.expanduser().resolve() if a.out else w/('candidate' if a.api_level==DEFAULT_API else f'candidate-api{a.api_level}')
+ if a.api_level==37:
+  check(a.ndk is not None,'API 37 requires --ndk pointing to the verified r30 installation')
+  check(ndk_ready(a.ndk.expanduser().resolve(),37),'API 37 requires NDK r30 30.0.16248370 with API 37 x86-64 wrapper and sysroot')
  check(a.vendor is not None or a.prepare_only,'--vendor is required for a complete build')
  v=a.vendor.expanduser().resolve() if a.vendor else None
  if v:
@@ -400,7 +421,8 @@ def main():
 
 def build(a,w,v,out):
  cache=w/'downloads';cache.mkdir(exist_ok=True);src=w/'sources';src.mkdir(exist_ok=True)
- b=w/'portable-v1'/a.backend;b.mkdir(parents=True,exist_ok=True)
+ profile='portable-v1' if a.api_level==DEFAULT_API else f'portable-v1-api{a.api_level}'
+ b=w/profile/a.backend;b.mkdir(parents=True,exist_ok=True)
  # Resolve and verify both PS4 patches before any expensive compilation.
  repo=a.ps4_repo.expanduser().resolve() if a.ps4_repo else clone(PS4_REPO,PS4,src/'ps4-patches')
  patches={n:blob(repo,PS4,'mesa/experimental/'+n,h) for n,h in PS4_PATCHES.items()}
@@ -413,11 +435,12 @@ def build(a,w,v,out):
  elf=clone('https://android.googlesource.com/platform/external/elfutils',ELF,src/'elfutils')
  script=adapt_minigbm(blob(churro,CHURRO,'gfx/build-minigbm.sh','b990121643f7665cf64aa2198d94760ce5a4248f').decode(),a.backend)
  amd_patch=blob(ob,OPENBOOK,PATCH) if a.backend=='native' else blob(churro,CHURRO,'gfx/minigbm-patches/api37/amdgpu-linear.patch','b70f948d3060ae655287c5307e1ed59d13da4b19')
- ndk=get_ndk(w,cache,a.ndk.expanduser() if a.ndk else None)
- tc=ndk/'toolchains/llvm/prebuilt/linux-x86_64/bin';cc=tc/'x86_64-linux-android35-clang';cxx=tc/'x86_64-linux-android35-clang++'
+ ndk=get_ndk(w,cache,a.ndk.expanduser() if a.ndk else None,a.api_level)
+ tc=ndk/'toolchains/llvm/prebuilt/linux-x86_64/bin';cc=tc/f'x86_64-linux-android{a.api_level}-clang';cxx=tc/f'x86_64-linux-android{a.api_level}-clang++'
  venv=get_venv(w);meson=venv/'bin/meson'
  arc=download('https://dri.freedesktop.org/libdrm/libdrm-2.4.133.tar.xz',cache/'libdrm-2.4.133.tar.xz')
  cfg={'builder':VERSION,'script_sha256':sha(Path(__file__).resolve()),'staging_sha256':sha(Path(__file__).with_name('stage_graphics.py')),'work':str(b),'vendor':str(v),'vendor_hashes':vendor_hashes,'ndk':str(ndk),'ndk_properties':(ndk/'source.properties').read_text(),'compiler':output(cc,'--version'),'mesa':MESA_SHA,'libdrm':sha(arc),'ps4':PS4,'churro':CHURRO,'openbook':OPENBOOK,'elfutils':ELF,'backend':a.backend,'flags':FLAGS,'python_packages':PYTHON_PACKAGES,'amd_patch':hashlib.sha256(amd_patch).hexdigest()}
+ if a.api_level!=DEFAULT_API:cfg['api_level']=a.api_level
  key=hashlib.sha256(json.dumps(cfg,sort_keys=True).encode()).hexdigest()
  state=b/'build-inputs.json'
  if state.is_file():check(json.loads(state.read_text())==cfg,'Build inputs changed. Move '+str(b)+' aside or use a new workspace; download caches can remain.')
@@ -497,7 +520,7 @@ cpp_args = {FLAGS.split()!r}
   for f in mini_outputs:validate_elf(f)
   finish(b,'minigbm',mini_outputs)
 
- dest=b/'mesa-install';opts=['--prefix=/vendor','--libdir=lib64','--datadir=etc','--buildtype=release','-Db_ndebug=true','-Dplatforms=android','-Dplatform-sdk-version=35','-Dandroid-stub=true','-Dandroid-libbacktrace=disabled','-Dandroid-strict=true','-Dgallium-drivers=radeonsi,softpipe','-Dvulkan-drivers=amd','-Dllvm=disabled','-Damd-use-llvm=false','-Degl=enabled','-Dgles1=enabled','-Dgles2=enabled','-Degl-lib-suffix=_mesa','-Dgles-lib-suffix=_mesa','-Dgbm=enabled','-Dglx=disabled','-Dgallium-va=disabled','-Dvideo-codecs=','-Dxmlconfig=disabled','-Dexpat=disabled','-Dzstd=disabled','-Dvalgrind=disabled','-Dlibunwind=disabled','-Dlmsensors=disabled','-Dbuild-tests=false','-Dtools=']
+ dest=b/'mesa-install';opts=['--prefix=/vendor','--libdir=lib64','--datadir=etc','--buildtype=release','-Db_ndebug=true','-Dplatforms=android',f'-Dplatform-sdk-version={a.api_level}','-Dandroid-stub=true','-Dandroid-libbacktrace=disabled','-Dandroid-strict=true','-Dgallium-drivers=radeonsi,softpipe','-Dvulkan-drivers=amd','-Dllvm=disabled','-Damd-use-llvm=false','-Degl=enabled','-Dgles1=enabled','-Dgles2=enabled','-Degl-lib-suffix=_mesa','-Dgles-lib-suffix=_mesa','-Dgbm=enabled','-Dglx=disabled','-Dgallium-va=disabled','-Dvideo-codecs=','-Dxmlconfig=disabled','-Dexpat=disabled','-Dzstd=disabled','-Dvalgrind=disabled','-Dlibunwind=disabled','-Dlmsensors=disabled','-Dbuild-tests=false','-Dtools=']
  # Ninja retains successful objects if a build is interrupted. An unfinished install
  # is never treated as a completed build.
  mesa_stamp=b/'mesa-install.done.json'

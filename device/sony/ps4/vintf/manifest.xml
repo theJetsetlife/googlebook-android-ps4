@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Empty device manifest scaffold. target-level and sepolicy version are copied
+  from the inspected Ruby vendor manifest (202604). No HAL is declared here:
+  add one only with a matching built service and validated init/SELinux setup.
+  This file is not evidence that checkvintf passes for a PS4 product.
+-->
+<manifest version="9.0" type="device" target-level="202604">
+    <sepolicy>
+        <version>202604</version>
+    </sepolicy>
+</manifest>

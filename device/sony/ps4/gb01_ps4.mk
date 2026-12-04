@@ -1,0 +1,22 @@
+# BOOT28 PS4 product scaffold. See README.md before staging this tree.
+# This target describes AOSP's system/product build context; it is not yet a
+# complete, bootable PS4 image or a replacement for the Ruby donor partitions.
+
+$(call inherit-product, $(SRC_TARGET_DIR)/product/core_64_bit_only.mk)
+$(call inherit-product, $(SRC_TARGET_DIR)/product/generic_system.mk)
+$(call inherit-product, $(SRC_TARGET_DIR)/product/aosp_product.mk)
+$(call inherit-product, device/sony/ps4/device.mk)
+
+PRODUCT_NAME := gb01_ps4
+PRODUCT_DEVICE := ps4
+PRODUCT_MANUFACTURER := Sony
+
+# Ruby reports API 37 and dynamic partitions. The final framework manifest,
+# logical-partition groups, and image extents still require validation against
+# the read-only donor image before a product image can be assembled.
+PRODUCT_SHIPPING_API_LEVEL := 37
+PRODUCT_USE_DYNAMIC_PARTITIONS := true
+
+# Do not set PRODUCT_MODEL, app-facing fingerprints, ARM native-bridge
+# properties, or security claims here. Those values must follow validated
+# Ruby compatibility evidence and locally supplied inputs.

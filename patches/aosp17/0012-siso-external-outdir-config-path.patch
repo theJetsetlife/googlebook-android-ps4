@@ -1,0 +1,91 @@
+diff --git a/ui/build/ninja.go b/ui/build/ninja.go
+index d608b9a83d..da2ece7cb0 100644
+--- a/ui/build/ninja.go
++++ b/ui/build/ninja.go
+@@ -92,7 +92,7 @@ func runNinja(ctx Context, config Config, ninjaArgs []string) {
+ 			"--log_dir", config.LogsDir(),
+ 		}
+ 		if value := config.SisoConfigDir(); value != "" {
+-			value = createSisoConfigDir(ctx, config, value)
++			value = createSisoConfigRepoDir(ctx, config, value)
+ 			args = append(args, fmt.Sprintf("--config_repo_dir=%s", value))
+ 		}
+ 		// b/374179435
+diff --git a/ui/build/rbe.go b/ui/build/rbe.go
+index b3d95c4532..683ca0327c 100644
+--- a/ui/build/rbe.go
++++ b/ui/build/rbe.go
+@@ -213,6 +213,34 @@ func createSisoConfigDir(ctx Context, config Config, value string) string {
+ 	return confDir
+ }
+ 
++// sisoConfigRepoRelativePath returns configDir relative to Siso's execution
++// root. Siso's --config_repo_dir flag is defined relative to that root, while
++// OUT_DIR is often configured as an absolute path outside the source tree.
++func sisoConfigRepoRelativePath(sourceRoot, configDir string) (string, error) {
++	absSourceRoot, err := filepath.Abs(sourceRoot)
++	if err != nil {
++		return "", err
++	}
++	absConfigDir, err := filepath.Abs(configDir)
++	if err != nil {
++		return "", err
++	}
++	return filepath.Rel(absSourceRoot, absConfigDir)
++}
++
++func createSisoConfigRepoDir(ctx Context, config Config, value string) string {
++	configDir := createSisoConfigDir(ctx, config, value)
++	sourceRoot, err := os.Getwd()
++	if err != nil {
++		ctx.Fatalf("Could not determine Siso execution root: %v", err)
++	}
++	relativeDir, err := sisoConfigRepoRelativePath(sourceRoot, configDir)
++	if err != nil {
++		ctx.Fatalf("Could not make Siso config directory %q relative to %q: %v", configDir, sourceRoot, err)
++	}
++	return relativeDir
++}
++
+ // Create a script for siso to get credentials.
+ // Siso will invoke ${SISO_CREDENTIAL_HELPER} with "get", so put the actual credhelper command
+ // invocation in `soong-convert-command`.
+diff --git a/ui/build/rbe_test.go b/ui/build/rbe_test.go
+index d1b8e26445..c6daad1280 100644
+--- a/ui/build/rbe_test.go
++++ b/ui/build/rbe_test.go
+@@ -134,4 +134,21 @@ func TestDumpRBEMetricsErrors(t *testing.T) {
+ 	}
+ }
+ 
++func TestSisoConfigRepoRelativePath(t *testing.T) {
++	sourceRoot := filepath.Join(t.TempDir(), "source")
++	configDir := filepath.Join(t.TempDir(), "output", "siso_config")
++
++	relativeDir, err := sisoConfigRepoRelativePath(sourceRoot, configDir)
++	if err != nil {
++		t.Fatalf("sisoConfigRepoRelativePath returned an error: %v", err)
++	}
++	if filepath.IsAbs(relativeDir) {
++		t.Fatalf("sisoConfigRepoRelativePath returned an absolute path %q", relativeDir)
++	}
++	resolvedDir := filepath.Clean(filepath.Join(sourceRoot, relativeDir))
++	if want := filepath.Clean(configDir); resolvedDir != want {
++		t.Errorf("relative config path resolves to %q, want %q", resolvedDir, want)
++	}
++}
++
+ var rbeBootstrapProgram = fmt.Sprintf("#!/bin/bash\necho 1 > $RBE_output_dir/%s\n", rbeMetricsPBFilename)
+diff --git a/ui/build/soong.go b/ui/build/soong.go
+index 4521b4abef..6d3c1d9ff5 100644
+--- a/ui/build/soong.go
++++ b/ui/build/soong.go
+@@ -697,7 +697,7 @@ func runSoong(ctx Context, config Config, enforceNoSoongOutput bool) {
+ 					"-f", filepath.Join(config.SoongOutDir(), "bootstrap.ninja"),
+ 				}
+ 				if value := config.SisoConfigDir(); value != "" {
+-					value = createSisoConfigDir(ctx, config, value)
++					value = createSisoConfigRepoDir(ctx, config, value)
+ 					ninjaArgs = append(ninjaArgs, fmt.Sprintf("--config_repo_dir=%s", value))
+ 				}
+ 				sisoExperiments := []string{

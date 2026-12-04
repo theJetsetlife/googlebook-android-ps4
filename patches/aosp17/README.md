@@ -17,7 +17,15 @@ The bootstrap script applies patches against the exact revisions in [`android17-
 | `0009-abseil-hash-legacy-aesni.patch` | `external/abseil-cpp` | Use portable hashing until PS4 AES-NI support is confirmed; retain legacy AES-NI encodings | core |
 | `0010-zlib-legacy-pclmul-dispatch.patch` | `external/zlib` | Keep VPCLMULQDQ out of the SSE4.2+PCLMUL CRC dispatch path | core |
 | `0011-ruby-absl-protobuf-abi.patch` | AOSP root | Match Ruby's protobuf 6.33.5 SONAME and Abseil 20260526 namespace | core |
+| `0012-siso-external-outdir-config-path.patch` | `build/soong` | Pass Siso's config repository path relative to the source execution root when `OUT_DIR` is external | core |
+| `0013-ci-test-package-external-outdir.patch` | `build/soong` | Exclude host-only install outputs from the device test package when `OUT_DIR` is external | core |
 
 `core` is the current linear-buffer baseline. `mesa-gbm` adds patch 0006 as an explicit alternative. `all` also includes patch 0007; it is retained for graph configurations that reproduce the earlier Aconfig issue. Do not treat either optional profile as PS4 hardware validation.
 
 The HWC3 host mock regression suite has covered modesetting, fences, page flips, framebuffer ownership, timeout quarantine, and disable recovery. Those results do not establish Android service execution or physical PS4 HDMI presentation.
+
+The dedicated `gb01_ps4-cp2a-userdebug` product passed Soong and Make/Kati
+graph generation with the `core` profile. The external-output fixes in 0012
+and 0013 were exercised by this run. Graph generation is not evidence that
+product modules compile, an image boots, or PS4 hardware works; see the
+[product graph report](../../docs/BOOT28/reports/product-graph-2026-12-04.json).
