@@ -26,6 +26,9 @@ def main() -> None:
     parser.add_argument("--build-vendor", type=Path, required=True)
     parser.add_argument("--base-vendor-data", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--graph", type=Path,
+                        help="Ninja graph the rebuilt Minigbm targets came from; omit "
+                             "when the path is not retained for the record")
     args = parser.parse_args()
 
     if args.output.exists():
@@ -75,7 +78,7 @@ def main() -> None:
         built_artifacts[overlay_path] = entry["staged_sha256"]
 
     manifest["minigbm_rebuilt_stack"] = {
-        "graph": "/home/majorxghost/BOOT28-work/aosp-graph-isolated/source/out/soong/build.aosp_cf_x86_64_pc.ninja",
+        "graph": str(args.graph) if args.graph is not None else None,
         "targets": [
             "libminigbm_gralloc",
             "libminigbm_gralloc4_utils",

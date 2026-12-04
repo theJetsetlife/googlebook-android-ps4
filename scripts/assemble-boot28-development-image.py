@@ -163,13 +163,16 @@ def main():
     parser.add_argument("--avbtool", type=Path, required=True)
     parser.add_argument("--lpdump", type=Path, required=True)
     parser.add_argument("--lpunpack", type=Path, required=True)
+    parser.add_argument("--reference-super-image", type=Path, required=True,
+                        help="Preserved super.img whose logical-partition metadata the "
+                             "candidate must reproduce exactly")
     parser.add_argument("--unchanged-image", action="append", default=[],
                         metavar="PARTITION=PATH")
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
 
     for name in ("source_image", "system_image", "vendor_image", "gbvendor_erofs_image", "vbmeta_image",
-                 "avb_key", "avbtool", "lpdump", "lpunpack"):
+                 "avb_key", "avbtool", "lpdump", "lpunpack", "reference_super_image"):
         path = getattr(args, name).resolve(strict=True)
         if not path.is_file():
             raise SystemExit(f"Expected a regular file: {path}")
@@ -287,8 +290,7 @@ def main():
     gbvendor_readback.touch()
     copy_range(raw_candidate, gbvendor_readback, gbvendor_offset, 0, GBVENDOR_SIZE)
     run(["fsck.erofs", "-p", gbvendor_readback])
-    source_lpdump = run([args.lpdump, "-j", "/home/majorxghost/BOOT28-work/BOOT28/reports/super-hwc3.img"],
-                        capture=True)
+    source_lpdump = run([args.lpdump, "-j", args.reference_super_image], capture=True)
     candidate_lpdump = run([args.lpdump, "-j", super_candidate], capture=True)
     source_metadata = json.loads(source_lpdump.stdout)
     candidate_metadata = json.loads(candidate_lpdump.stdout)
