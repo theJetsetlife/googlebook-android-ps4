@@ -1,0 +1,51 @@
+{
+  "format": "boot28-qemu-jaguar-cpu-profiles-1",
+  "notes": [
+    "QEMU numeric CPU properties are decimal: AMD family 16h is family=22.",
+    "The base is qemu64, not max, so only the listed features are exposed. A TCG guest receives #UD for instructions whose feature is absent (checked with QEMU 8.2.2 user-mode TCG and tools/jaguar-cpu-probe).",
+    "AES and PCLMULQDQ are in LLVM's btver2 feature set and are exposed here. They remain listed as unverified for the physical PS4 until a PS4 CPUID dump is recorded under physical_evidence.",
+    "RDRAND, RDSEED, FSGSBASE, CLFLUSHOPT, CLWB, RDPID, SMEP, SMAP, PKU, LA57, ERMS, FSRM, 3DNow!, AVX2, BMI2, FMA, XOP, TBM, ADX, SHA, VAES, VPCLMULQDQ and GFNI are intentionally absent.",
+    "QEMU 8.2.2 user-mode TCG still executed RDPID with the feature absent; do not treat an RDPID pass under TCG as Jaguar evidence.",
+    "SVM is removed: no PS4 CPUID evidence for it is recorded and Android does not need it. The hypervisor bit is removed so guest software sees bare-metal identity, as on the PS4."
+  ],
+  "base_model": "qemu64",
+  "base_properties": [
+    "vendor=AuthenticAMD", "family=22", "phys-bits=40",
+    "-svm", "-hypervisor", "-vmware-cpuid-freq"
+  ],
+  "features": [
+    "+ssse3", "+sse4.1", "+sse4.2", "+popcnt", "+movbe", "+aes", "+pclmulqdq",
+    "+xsave", "+xsaveopt", "+avx", "+f16c", "+bmi1", "+abm", "+sse4a",
+    "+misalignsse", "+3dnowprefetch", "+mmxext", "+fxsr-opt", "+rdtscp",
+    "+pdpe1gb", "+cmp-legacy", "+cr8legacy", "+topoext"
+  ],
+  "must_be_absent": [
+    "avx2", "bmi2", "fma", "fma4", "xop", "tbm", "adx", "sha-ni", "vaes",
+    "vpclmulqdq", "gfni", "rdrand", "rdseed", "fsgsbase", "clflushopt", "clwb",
+    "rdpid", "erms", "fsrm", "smap", "smep", "pku", "la57", "3dnow", "3dnowext",
+    "x2apic", "avx512f", "umip", "svm", "hypervisor", "xsavec", "xsaves", "mpx"
+  ],
+  "topology": {"sockets": 1, "cores": 8, "threads": 1},
+  "variants": {
+    "generic": {
+      "model": 0, "stepping": 1,
+      "status": "Matches the model/stepping used by run-boot28-qemu-probe.py before profiles were added."
+    },
+    "fat-preliminary": {
+      "model": 17, "stepping": 3,
+      "status": "Preliminary example from earlier research; not verified against a physical dump."
+    },
+    "slim-preliminary": {
+      "model": 24, "stepping": 1,
+      "status": "Preliminary example from earlier research; not verified against a physical dump."
+    },
+    "pro-preliminary": {
+      "model": 65, "stepping": 2,
+      "status": "Preliminary example from earlier research; not verified against a physical dump."
+    }
+  },
+  "physical_evidence": {
+    "status": "not recorded",
+    "how_to_record": "Run tools/jaguar-cpu-probe on each console under the build-17 recovery kernel and commit its JSON output under docs/BOOT28/validation/cpuid/."
+  }
+}
