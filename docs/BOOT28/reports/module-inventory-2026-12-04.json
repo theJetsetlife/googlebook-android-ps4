@@ -1,0 +1,138 @@
+{
+  "schema_version": 1,
+  "recorded_on": "2026-12-04",
+  "validation_level": "module-inventory",
+  "command": "source build/envsetup.sh && lunch gb01_ps4-cp2a-userdebug && m -j6 module-info",
+  "result": "success",
+  "elapsed": "28:36",
+  "product": "gb01_ps4-cp2a-userdebug",
+  "module_info_path": "$OUT_DIR/target/product/ps4/module-info.json",
+  "meaning": "The inventory lists module variants and expected install paths from the generated PS4 product graph. It does not mean any listed target was compiled or installed into an image.",
+  "module_resolution": [
+    {
+      "requested_name": "init",
+      "class": ["FAKE"],
+      "expected_outputs": ["$OUT_DIR/target/product/ps4/fake_packages/init-timestamp"],
+      "assessment": "not a device init executable",
+      "device_module_names": ["init_first_stage", "init_second_stage"]
+    },
+    {
+      "requested_name": "init_first_stage",
+      "class": ["EXECUTABLES"],
+      "expected_outputs": ["$OUT_DIR/target/product/ps4/ramdisk/init"],
+      "assessment": "device first-stage init module"
+    },
+    {
+      "requested_name": "init_second_stage",
+      "class": ["EXECUTABLES"],
+      "expected_outputs": [
+        "$OUT_DIR/target/product/ps4/system/bin/init",
+        "$OUT_DIR/target/product/ps4/system/bin/ueventd"
+      ],
+      "assessment": "device second-stage init and ueventd module"
+    },
+    {
+      "requested_name": "adbd",
+      "class": ["EXECUTABLES"],
+      "expected_outputs": ["$OUT_DIR/host/linux-x86/bin/adbd"],
+      "assessment": "host executable, not the device ADB daemon",
+      "device_module_names": ["adbd.com.android.adbd", "com.android.adbd"]
+    },
+    {
+      "requested_name": "adbd.com.android.adbd",
+      "class": ["EXECUTABLES"],
+      "expected_outputs": ["$OUT_DIR/target/product/ps4/apex/com.android.adbd/bin/adbd"],
+      "assessment": "device ADB daemon inside the APEX"
+    },
+    {
+      "requested_name": "com.android.adbd",
+      "class": ["ETC"],
+      "expected_outputs": ["$OUT_DIR/target/product/ps4/system/apex/com.android.adbd.capex"],
+      "assessment": "device ADB APEX package"
+    },
+    {
+      "requested_name": "apexd",
+      "class": ["EXECUTABLES"],
+      "expected_outputs": [
+        "$OUT_DIR/target/product/ps4/system/bin/apexd",
+        "$OUT_DIR/target/product/ps4/system/etc/init/apexd.rc"
+      ],
+      "assessment": "device executable and init configuration"
+    },
+    {
+      "requested_name": "com.android.runtime",
+      "class": ["ETC"],
+      "expected_outputs": ["$OUT_DIR/target/product/ps4/system/apex/com.android.runtime.apex"],
+      "assessment": "device runtime APEX; internal Bionic payload needs separate compatibility review"
+    },
+    {
+      "requested_name": "android.hardware.composer.hwc3-service.drm",
+      "class": ["EXECUTABLES"],
+      "expected_outputs": [
+        "$OUT_DIR/target/product/ps4/system/vendor/bin/hw/android.hardware.composer.hwc3-service.drm",
+        "$OUT_DIR/target/product/ps4/system/vendor/etc/init/hwc3-drm.rc",
+        "$OUT_DIR/target/product/ps4/system/vendor/etc/vintf/manifest/hwc3-drm.xml"
+      ],
+      "assessment": "device HWC3 DRM service and declared VINTF fragment"
+    },
+    {
+      "requested_name": "android.hardware.graphics.allocator-service.minigbm",
+      "class": ["EXECUTABLES"],
+      "expected_outputs": [
+        "$OUT_DIR/target/product/ps4/system/vendor/bin/hw/android.hardware.graphics.allocator-service.minigbm",
+        "$OUT_DIR/target/product/ps4/system/vendor/etc/vintf/manifest/allocator.xml"
+      ],
+      "assessment": "AIDL graphics allocator candidate"
+    },
+    {
+      "requested_name": "mapper.minigbm",
+      "class": ["SHARED_LIBRARIES"],
+      "expected_outputs": [
+        "$OUT_DIR/target/product/ps4/system/vendor/lib64/hw/mapper.minigbm.so",
+        "$OUT_DIR/target/product/ps4/system/vendor/etc/vintf/manifest/mapper.minigbm.xml"
+      ],
+      "assessment": "Minigbm stable-C mapper candidate"
+    },
+    {
+      "requested_name": "gralloc.minigbm",
+      "class": ["SHARED_LIBRARIES"],
+      "expected_outputs": ["$OUT_DIR/target/product/ps4/system/vendor/lib64/hw/gralloc.minigbm.so"],
+      "assessment": "legacy gralloc module; select only if the reviewed Ruby framework requires it"
+    },
+    {
+      "requested_name": "android.hardware.security.keymint-service.nonsecure",
+      "class": ["EXECUTABLES"],
+      "expected_outputs": [
+        "$OUT_DIR/target/product/ps4/system/vendor/bin/hw/android.hardware.security.keymint-service.nonsecure",
+        "$OUT_DIR/target/product/ps4/system/vendor/etc/init/android.hardware.security.keymint-service.nonsecure.rc"
+      ],
+      "assessment": "real but explicitly nonsecure software service; does not provide hardware-backed keys or attestation"
+    },
+    {
+      "requested_name": "com.android.hardware.keymint.rust_nonsecure",
+      "class": ["ETC"],
+      "expected_outputs": ["$OUT_DIR/target/product/ps4/system/vendor/apex/com.android.hardware.keymint.rust_nonsecure.apex"],
+      "assessment": "nonsecure KeyMint APEX candidate; signing and runtime trust remain unvalidated"
+    }
+  ],
+  "integration_gaps": [
+    {
+      "component": "product package selection",
+      "finding": "Resolved in the cleanroom and AOSP product makefiles after this inventory: HWC3, the Minigbm AIDL allocator, and stable-C mapper are selected. The product graph must be regenerated and the modules compiled before they appear in an image."
+    },
+    {
+      "component": "nonsecure KeyMint visibility",
+      "finding": "AOSP visibility for libkmr_hal_nonsecure and libkmr_ta_nonsecure does not currently include device/sony/ps4; a narrow development-product allowlist change is required before adding the APEX to this product"
+    },
+    {
+      "component": "Mesa GBM ownership",
+      "finding": "Do not select or replace libgbm until the AOSP Minigbm library is compared with the pinned Mesa 26.3.1 Android artifact and the chosen mapper/allocator contract"
+    },
+    {
+      "component": "external kernel metadata",
+      "finding": "Kati reported OTA VINTF kernel requirements enabled without a kernel or boot-image build target; resolve before image/package assembly"
+    }
+  ],
+  "compiled_for_ps4_product": false,
+  "image_assembled": false
+}

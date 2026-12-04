@@ -20,7 +20,7 @@ Status as of 4 December 2026. The [engineering handoff](BOOT28/HANDOFF.md) is th
 ## In progress
 
 - Refresh the source parity report with the current Repo status capture and publish the recent cleanroom documentation and product graph evidence.
-- Discover exact modules and outputs in the generated PS4 product graph, then run the targeted component build for `gb01_ps4-cp2a-userdebug`.
+- Module discovery completed; see [module inventory](BOOT28/reports/module-inventory-2026-12-04.json). The PS4 product now selects HWC3 and the Minigbm AIDL allocator/stable-C mapper. The six-job targeted build is running after successful Soong regeneration (17:50) and Kati generation. It requests `init_first_stage`, `init_second_stage`, device ADB and its APEX, runtime APEX, apexd, graphics modules, and log persistence. No resulting image is assembled yet. The `init` alias and host `adbd` target alone do not establish device debug binaries.
 - Establish the minimum compatible Android runtime replacement set, including linker, Bionic, crypto, compression, APEX signing, linker namespaces, symbol versions, and Ruby framework compatibility.
 - Complete PS4 Android product integration while preserving the existing Ruby desktop and PS4 boot, kernel, and graphics stack. The current product tree remains a scaffold; it has not selected a first-stage fstab or integrated Ruby runtime assets.
 - Integrate the development `userdebug` configuration, permissive SELinux boot behavior, authenticated root ADB, and persistent AVC/logcat collection. The compiled Cuttlefish targets do not yet establish these behaviors in a PS4 image.

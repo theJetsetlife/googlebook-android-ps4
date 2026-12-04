@@ -18,7 +18,9 @@ compile and virtualization reference. It has passed Soong graph generation and
 - Records the Ruby-observed Android API 37 and dynamic-partition mode.
 - Provides the two direct PS4 partition mappings supported by the local
   layout: `GBVENDOR` as EROFS at `/vendor` and `GBRUNCH` as ext4 at `/oem`.
-- Selects AOSP's `logpersist.start` with bounded rotation and all log buffers.
+- Selects AOSP HWC3 with the PS4 legacy KMS backend, Minigbm's AIDL allocator
+  and stable-C mapper, and `logpersist.start` with bounded rotation and all log
+  buffers. HWC3 overlays are disabled and linear scanout is selected.
 - Provides a development-only SELinux permissive boot-argument fragment and a
   minimal `GBLOG` mount action based on the existing staged integration.
 - Provides an empty VINTF device manifest with the observed Ruby target level.
@@ -28,8 +30,10 @@ compile and virtualization reference. It has passed Soong graph generation and
 
 ## Not yet established
 
-- No dedicated PS4 product binaries have been compiled and no PS4 image has
-  been assembled. `m nothing` validated product configuration only.
+- The HWC3 and Minigbm modules are now selected by the PS4 product, but no
+  dedicated PS4 product binaries have been compiled and no PS4 image has been
+  assembled. `m nothing` validated the earlier product graph only; the next
+  targeted build must regenerate the graph and compile these selections.
 - Kati warned that OTA VINTF kernel requirements are enabled while this product
   supplies its kernel externally. Define verified prebuilt-kernel metadata or
   resolve the OTA requirement before image/package assembly.
@@ -42,8 +46,10 @@ compile and virtualization reference. It has passed Soong graph generation and
 - The permissive boot-argument fragment is not wired into the existing PS4
   boot-bundle assembler. `userdebug` product registration does not by itself
   prove root ADB, permissive SELinux, or persistent AVC collection.
-- No HWC3, allocator, mapper, audio, networking, USB, KeyMint, Gatekeeper,
-  SharedSecret, SecureClock, or Weaver HAL is declared or selected here.
+- Audio, networking, USB, KeyMint, Gatekeeper, SharedSecret, SecureClock, and
+  Weaver integration remains pending. HWC3 and Minigbm are selected with their
+  upstream module-provided init and VINTF fragments; runtime registration and
+  policy compatibility remain unverified.
 - No Ruby binaries, system apps, firmware, proprietary libraries, or signing
   keys are copied by this scaffold. The optional `vendor/gb01/ruby/ruby.mk`
   hook has no implementation until its inputs and ABI are reviewed.
