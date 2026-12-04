@@ -152,7 +152,7 @@ def adb_monitor(binary, host_port, stop_event, output_dir):
                                          timeout=8, check=False)
                 print(connect.stdout.strip(), file=log, flush=True)
                 state = adb("get-state", timeout=5)
-                if state.returncode == 0 and "device" in state.stdout:
+                if state.returncode == 0 and state.stdout.strip() == "device":
                     result["authorized"] = True
                     root = adb("root", timeout=8)
                     print(root.stdout.strip(), file=log, flush=True)
@@ -168,7 +168,7 @@ def adb_monitor(binary, host_port, stop_event, output_dir):
                             stdin=subprocess.DEVNULL)
                     last_tombstone_poll = 0
                     while not stop_event.wait(5):
-                        props = adb("shell", "sh", "-c",
+                        props = adb("shell",
                                     "printf '%s\\n' \"$(getprop sys.boot_completed)\" "
                                     "\"$(getprop ro.build.type)\" \"$(getprop ro.debuggable)\" "
                                     "\"$(getenforce)\" \"$(getprop init.svc.zygote)\" "
@@ -399,7 +399,8 @@ def main():
         "boot_acceptance_established": False,
         "adb_forwarding": (f"127.0.0.1:{args.adb_host_port} -> guest:{args.adb_guest_port}"
                            if args.adb_public_key else None),
-        "adb_public_key_authorized": bool(args.adb_public_key),
+        "adb_public_key_supplied": bool(args.adb_public_key),
+        "adb_public_key_authorized": None,  # Requires guest authentication evidence.
         "gdb_stub": f"127.0.0.1:{args.gdb_port}" if args.gdb_port is not None else None,
         "graphics_backend": ("virglrenderer via host GPU (not PS4 Liverpool)" if args.virtio_gpu_gl
                              else "Virtio 2D (not PS4 Liverpool)" if args.virtio_gpu
