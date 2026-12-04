@@ -651,7 +651,7 @@ def ensure_output_avoids_reserved_paths(workspace: Path, output: Path) -> None:
 def build_instructions(source: Path, jobs: int) -> str:
     targets = (
         "android.hardware.composer.hwc3-service.drm gralloc.minigbm libgbm "
-        "com.android.runtime init adbd apexd "
+        "com.android.runtime init_first_stage init_second_stage com.android.adbd apexd "
         "android.hardware.security.keymint-service.nonsecure"
     )
     commands = [

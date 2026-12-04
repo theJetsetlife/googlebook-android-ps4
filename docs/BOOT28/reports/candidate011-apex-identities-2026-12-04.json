@@ -1,0 +1,36 @@
+{
+  "recorded_on": "2026-12-04",
+  "evidence_level": "host-inspected",
+  "components": [
+    {
+      "component": "candidate011_runtime",
+      "filename": "com.android.runtime.apex",
+      "sha256": "ac8999ef095577c4eabf400d14edda0c43a951c5b19a57804a8ee837bbc60cfe",
+      "payload_public_key_sha256": "309b3887f718ec1696a679e5aa1cf6ca405e11432bc588ccef31dd601f04395e",
+      "manifest": "name: \"com.android.runtime\"\nversion: 1\nrequireNativeLibs: \"libc.so\"\nrequireNativeLibs: \"libdexfile.so\"\nrequireNativeLibs: \"libdl.so\"\nrequireNativeLibs: \"libdl_android.so\"\nrequireNativeLibs: \"liblog.so\"\nrequireNativeLibs: \"libm.so\"\nrequireNativeLibs: \"libz.so\"\n"
+    },
+    {
+      "component": "candidate011_adbd",
+      "filename": "com.google.android.adbd.apex",
+      "sha256": "8a431349fd40bb2e2d2f1fb4f220d09423cf3ffe4ceebc5883813deb55c3fa75",
+      "payload_public_key_sha256": "e38c26f133fa88a72dbfc8e5cd73cecdb5d82131140b1d067bafbb4886a9aade",
+      "manifest": "name: \"com.android.adbd\"\nversion: 371899999\nprovideNativeLibs: \"libadb_pairing_auth.so\"\nprovideNativeLibs: \"libadb_pairing_connection.so\"\nprovideNativeLibs: \"libadb_pairing_server.so\"\nprovideNativeLibs: \"libadbconnection_client.so\"\nrequireNativeLibs: \"libadbd_auth.so\"\nrequireNativeLibs: \"libadbd_fs.so\"\nrequireNativeLibs: \"libc.so\"\nrequireNativeLibs: \"libdl.so\"\nrequireNativeLibs: \"liblog.so\"\nrequireNativeLibs: \"libm.so\"\nrequireNativeLibs: \"libselinux.so\"\n"
+    },
+    {
+      "component": "december4_runtime",
+      "filename": "com.android.runtime.apex",
+      "sha256": "b123cbcaf0ffe15494a4bd23cc8ea09afdf3857c9a9197de7db8152f3df3b8ab",
+      "payload_public_key_sha256": "309b3887f718ec1696a679e5aa1cf6ca405e11432bc588ccef31dd601f04395e",
+      "manifest": "name: \"com.android.runtime\"\nversion: 1\nrequireNativeLibs: \"libc.so\"\nrequireNativeLibs: \"libdexfile.so\"\nrequireNativeLibs: \"libdl.so\"\nrequireNativeLibs: \"libdl_android.so\"\nrequireNativeLibs: \"liblog.so\"\nrequireNativeLibs: \"libm.so\"\nrequireNativeLibs: \"libz.so\"\n"
+    }
+  ],
+  "limitations": [
+    "Public-key identity comparison does not validate payload signatures, container certificates, ABI compatibility, or runtime activation.",
+    "Dedicated PS4 APEX outputs are still compiling; the donor runtime inspected here is the preserved Cuttlefish output."
+  ],
+  "integration_requirements": [
+    "Preserve Candidate 011 crypto pair.",
+    "Review the existing com.google.android.adbd.apex package identity before staging the AOSP ADB APEX; avoid duplicate preinstalled APEX module identities.",
+    "Verify both APEX signing layers and any data-updated APEX selection in the new candidate."
+  ]
+}
