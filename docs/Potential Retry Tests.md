@@ -4,7 +4,7 @@ BOOT28 — Android 17 Ruby Googlebook on PS4. Updated 2026-12-02.
 
 ## Baseline
 
-The [experimental linear AMDGPU Minigbm backend](../patches/aosp17/0005-minigbm-amdgpu-linear-backend.patch) registers AMDGPU with the existing linear DRM dumb-buffer implementation, avoiding the obsolete private Mesa DRI interface. Commit [81ee8ba](https://github.com/theJetsetlife/chromeos-ps4/commit/81ee8bafb45f3095afdd7ae70387e7de003451c1) records 42/42 successful build actions for Jaguar. See [build evidence and hashes](BOOT28/validation/minigbm-amdgpu-linear-build.json).
+The [experimental linear AMDGPU Minigbm backend](../patches/aosp17/0005-minigbm-amdgpu-linear-backend.patch) registers AMDGPU with the existing linear DRM dumb-buffer implementation, avoiding the obsolete private Mesa DRI interface. Commit [81ee8ba](https://github.com/theJetsetlife/googlebook-android-ps4/commit/81ee8bafb45f3095afdd7ae70387e7de003451c1) records 42/42 successful build actions for Jaguar. See [build evidence and hashes](BOOT28/validation/minigbm-amdgpu-linear-build.json).
 
 Compilation is verified in the report; real DRM allocation, Mesa import, scanout and Android desktop operation are not. Preserve the current candidate and recovery probe.
 

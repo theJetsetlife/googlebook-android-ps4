@@ -1,5 +1,5 @@
 # ChromeOS for PS4
-[DOWNLOAD](https://github.com/theJetsetlife/chromeos-ps4/releases)
+[DOWNLOAD](https://github.com/theJetsetlife/googlebook-android-ps4/releases)
 
 > **Current target: Googlebook Android 17 on PS4.** See [Googlebook Android development](../googlebook/README.md) and the [BOOT28 task ledger](BOOT28-TASK-LEDGER.md). The release and implementation history below is archived and is not the active OS build.
 
@@ -19,8 +19,8 @@ few fixes.
 
 **Version 1.01 (pre-release):** ChromeOS Flex 16805.36.0, Strawberry PS4 Linux 7.3.3, Mesa 24.0.9 and updated Linux loader v25.3 targeting firmware 14.02.
 
-- [Download v1.01 (experimental)](https://github.com/theJetsetlife/chromeos-ps4/releases/tag/v1.01)
-- [Download v1.00 (stable)](https://github.com/theJetsetlife/chromeos-ps4/releases/tag/v1.00)
+- [Download v1.01 (experimental)](https://github.com/theJetsetlife/googlebook-android-ps4/releases/tag/v1.01)
+- [Download v1.00 (stable)](https://github.com/theJetsetlife/googlebook-android-ps4/releases/tag/v1.00)
 
 ## What's new in 1.01
 

@@ -20,9 +20,11 @@ Updated 2026-12-04. This ledger tracks the Android 17 Googlebook/PS4 target. It 
 
 ## Active
 
-- The independent `~/GB01/aosp17-clean` Repo workspace uses `android17-release` and blobless partial cloning; its build output is `~/GB01/aosp17-clean-out` through a relative `out` symlink. The prior incomplete 47 GiB directory is preserved separately and is not used by the build.
-- The clean Android 17 source workspace is partially synchronized with targeted dependencies `external/fmtlib`, `external/jsoncpp`, `external/rust/cxx`, `external/tinyxml2`, `system/update_engine`, `packages/modules/Gki`, `external/selinux` and `prebuilts/jdk/jdk21`. Rebuilds use the retained output directory and relative `out` symlink.
-- Project integration patches are saved in `patches/aosp17/`. The runtime APEX protobuf availability fix is a local AOSP patch included in the successful HWC3 dependency build; Android image/runtime validation remains outstanding.
+- The active Android 17 checkout is `/home/majorxghost/GB01/BOOT28-build-storage/aosp-source/android17-full` on the 1 TB HDD (`/dev/sdc1`, ext4). `repo list` enumerated 1,087 projects, matching the project count in the full pinned manifest. The manifest SHA-256 is `9c198bb3d1f42bad6ec813cd5660c75eafcfcbf6a4255fafceedfdd7d0afbadb`.
+- The active build output is `/home/majorxghost/GB01/aosp-out` on NVMe, reached through the checkout's `out` symlink. It must remain intact while the current compilation is running.
+- The selected product is `aosp_cf_x86_64_pc-cp2a-userdebug`, Android 17/API 37, x86_64 with `TARGET_ARCH_VARIANT=jaguar` and generic runtime CPU dispatch. This is a compile context; a PS4-specific Android product image is not yet established.
+- The targeted component batch is running with four jobs: HWC3 DRM service, Minigbm gralloc and GBM, `com.android.runtime`, `init`, `adbd`, `apexd`, and the nonsecure KeyMint service. The live action count is recorded in [`HANDOFF.md`](BOOT28/HANDOFF.md). No Android image or boot result follows from this build until it finishes and its outputs are inspected.
+- The complete 1,087-project pinned manifest and BOOT28 patch series are in the clean-room branch. HWC3, Jaguar build-variant, Cuttlefish compile-context, runtime-protobuf, Minigbm, and Jaguar-safe crypto changes are represented in `patches/aosp17/`; source-tree status and patch application must be checked before claiming a clean-room rebuild reproduces the active checkout exactly.
 
 ## Hardware validation pending
 
@@ -50,7 +52,9 @@ Updated 2026-12-04. This ledger tracks the Android 17 Googlebook/PS4 target. It 
 ## 2026-12-04 clean-room and build update
 
 - `m -j6 nothing` succeeded on the complete Android 17 checkout with `aosp_cf_x86_64_pc-cp2a-userdebug`, `TARGET_ARCH=x86_64`, `TARGET_ARCH_VARIANT=jaguar`, and generic runtime CPU dispatch. The product is still a Cuttlefish compile context, not the final PS4 product.
-- A consolidated targeted component build is running from `/home/majorxghost/GB01/BOOT28-build-storage/aosp-source/android17-full`, with output under `/home/majorxghost/GB01/aosp-out` through the relative `source/out` symlink. It was at 55% of its initial 17,539 actions at the last poll. No full image or Android boot is claimed.
+- The earlier `m -j6 nothing` completed for `aosp_cf_x86_64_pc-cp2a-userdebug` with Jaguar target arch and generic runtime CPU dispatch. The present targeted component build is a separate run; see `HANDOFF.md` for its latest observed action count. It remains incomplete, and no Android boot is claimed.
 - Added `docs/BOOT28/aosp/manifests/android17-full-pinned.xml`, exported from the full checkout with 1,087 pinned project revisions, plus `scripts/bootstrap-boot28-cleanroom.py` and the setup guide. The older 193-project graph manifest is retained and labeled partial.
 - Captured the current ACK 6.18.21 PS4 kernel source snapshot as `patches/kernel/boot28-ps4-ack-6.18.21.patch` against upstream tag `android17-6.18-2026-06_r52`; the generated `bzImage-build13` is excluded. Added the portable BOOT28 kernel config. Proprietary firmware remains local-only.
 - Still missing for full cross-machine BOOT28 image reproduction: exact Mesa 26.3.1 source provenance, a committed PS4 device-product definition, and operator-supplied Ruby assets and signing material. The clean-room source/build workflow does not claim to produce a complete bootable image yet.
+
+- The sole GitHub branch is `cleanroom`, now the default on `theJetsetlife/googlebook-android-ps4`. Its consolidation merge preserves the prior remote branch heads in history while retaining the clean-room tree. No AVB private keys or signing credentials belong in Git.

@@ -188,7 +188,7 @@ def main() -> int:
     workspace.mkdir(parents=True, exist_ok=True)
     output.parent.mkdir(parents=True, exist_ok=True)
     check_space(workspace, 250, "source workspace volume")
-    check_space(output.parent, 120, "build output volume")
+    check_space(output.parent, 150, "build output volume")
 
     source_existed = source.exists() and any(source.iterdir())
     if source_existed and not args.resume:
@@ -221,7 +221,7 @@ def main() -> int:
     print(f"cd {source}")
     print("set -gx OUT_DIR out")
     print(f"bash -c 'source build/envsetup.sh && lunch aosp_cf_x86_64_pc-cp2a-userdebug && m -j{args.jobs} nothing'")
-    print(f"bash -c 'source build/envsetup.sh && lunch aosp_cf_x86_64_pc-cp2a-userdebug && m -j{args.jobs} android.hardware.composer.hwc3-service.drm gralloc.minigbm libgbm com.android.runtime libc libm linker libcrypto libssl libz init adbd apexd android.hardware.security.keymint-service.nonsecure'")
+    print(f"bash -c 'source build/envsetup.sh && lunch aosp_cf_x86_64_pc-cp2a-userdebug && m -j{args.jobs} android.hardware.composer.hwc3-service.drm gralloc.minigbm libgbm com.android.runtime init adbd apexd android.hardware.security.keymint-service.nonsecure'")
     return 0
 
 

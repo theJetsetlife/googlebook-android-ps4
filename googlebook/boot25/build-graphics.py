@@ -236,7 +236,7 @@ def stage(v,mini,mesa,out,backend,provenance):
 # Portable orchestration. All paths are resolved from CLI arguments; neither the
 # kernel source nor the original BOOT25 package is required.
 VERSION='portable-1.1'
-PS4_REPO='https://github.com/theJetsetlife/chromeos-ps4.git'
+PS4_REPO='https://github.com/theJetsetlife/googlebook-android-ps4.git'
 PS4_PATCHES={'ps4-mesa.patch':'896e5203d77865e09ef8724af1cc1158096fd219',
              'ps4-vertex-fetch.patch':'9eb5e26199c368b4b3e6a6f906d67eb46f19cb5e'}
 PYTHON_PACKAGES={'meson':'1.12.1','mako':'1.4.3','pyyaml':'6.0.4','ply':'3.11','packaging':'26.4','markupsafe':'3.0.4'}
