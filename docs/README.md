@@ -10,7 +10,8 @@ Use this page to find current project status, setup instructions, and engineerin
 | [Task ledger](BOOT28-TASK-LEDGER.md) | Completed work, in-progress tasks, and open blockers |
 | [Clean-room build guide](BOOT28/CLEANROOM-BUILD.md) | Linux, Arch/CachyOS, Debian, WSL2, Fish, and Bash setup |
 | [Source lock](BOOT28/SOURCE-LOCK.md) | Pinned AOSP manifest, kernel base, patches, and local-only inputs |
-| [Build report](BOOT28/build-reports/targeted-components-2026-12-04.json) | Targeted build command, configuration, artifact hashes, and scope |
+| [Cuttlefish component build report](BOOT28/build-reports/targeted-components-2026-12-04.json) | Reference-product build, module resolution, artifact hashes, and scope |
+| [PS4 component build report](BOOT28/build-reports/ps4-targeted-components-2026-12-04.json) | Dedicated PS4 build command, artifact hashes, and validation limits |
 | [PS4 product graph report](BOOT28/reports/product-graph-2026-12-04.json) | Dedicated product lunch configuration, graph generation, and remaining package warning |
 | [Dependency inventory](BOOT28/DEPENDENCY-INVENTORY.md) | Runtime and product dependencies under investigation |
 
