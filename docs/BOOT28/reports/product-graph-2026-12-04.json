@@ -3,7 +3,7 @@
   "recorded_on": "2026-12-04",
   "result": "success",
   "validation_level": "graph-generated",
-  "command": "source build/envsetup.sh && lunch gb01_ps4-cp2a-userdebug && m -j6 nothing",
+  "command": "source build/envsetup.sh && lunch gb01_ps4-cp2a-userdebug && m -j2 nothing",
   "product": {
     "name": "gb01_ps4",
     "lunch_target": "gb01_ps4-cp2a-userdebug",
@@ -16,18 +16,28 @@
     "host_os": "linux"
   },
   "build": {
-    "jobs": 6,
-    "elapsed": "21:10",
+    "jobs": 2,
+    "elapsed": "27:07",
     "exit_status": 0,
-    "soong_graph_elapsed": "15:06",
-    "soong_graph_bytes": 398776609,
-    "combined_make_graph_bytes": 1289965494,
-    "siso_nothing_elapsed": "00:30.41",
+    "soong_bootstrap_steps": 291,
+    "soong_graph_elapsed": "21:54.41",
+    "soong_graph_bytes": 341682091,
+    "kati_graph_steps": 334,
+    "kati_graph_bytes": 1084694056,
+    "siso_nothing_elapsed": "00:18.78",
     "storage_root_env": "BOOT28_BUILD_ROOT",
     "storage_root_current_host": "/run/media/majorxghost/BOOT28_BUILD",
     "aosp_source": "/run/media/majorxghost/BOOT28_BUILD/aosp-source/android17-full",
     "aosp_source_relative_to_storage_root": "aosp-source/android17-full",
     "out_dir": "$HOME/GB01/aosp-out",
+    "out_dir_alias": "AOSP_ROOT/out -> /home/majorxghost/GB01/aosp-out",
+    "generated_configuration": {
+      "Soong_AdbKeys": "device/sony/ps4/adb_keys",
+      "PRODUCT_PRODUCT_PROPERTIES": [
+        "persist.adb.tcp.port=5555"
+      ],
+      "property_build_prop_compiled": false
+    },
     "generated_graphs": [
       "soong/build.gb01_ps4.ninja",
       "build-gb01_ps4.ninja",
@@ -35,6 +45,15 @@
       "build-gb01_ps4-package.ninja"
     ],
     "compiled_product_modules": []
+  },
+  "previous_successful_pass": {
+    "jobs": 6,
+    "elapsed": "21:10",
+    "exit_status": 0,
+    "soong_graph_elapsed": "15:06",
+    "soong_graph_bytes": 398776609,
+    "combined_make_graph_bytes": 1289965494,
+    "siso_nothing_elapsed": "00:30.41"
   },
   "warnings": [
     {

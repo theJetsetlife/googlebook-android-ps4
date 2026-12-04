@@ -283,17 +283,18 @@ def main():
 
     super_candidate = output / "super.img"
     clone_super_range(raw_candidate, super_candidate)
+    source_super = output / "source-super.img"
+    clone_super_range(args.source_image, source_super)
     gbvendor_readback = output / "GBVENDOR.img"
     gbvendor_readback.touch()
     copy_range(raw_candidate, gbvendor_readback, gbvendor_offset, 0, GBVENDOR_SIZE)
     run(["fsck.erofs", "-p", gbvendor_readback])
-    source_lpdump = run([args.lpdump, "-j", "/home/majorxghost/BOOT28-work/BOOT28/reports/super-hwc3.img"],
-                        capture=True)
+    source_lpdump = run([args.lpdump, "-j", source_super], capture=True)
     candidate_lpdump = run([args.lpdump, "-j", super_candidate], capture=True)
     source_metadata = json.loads(source_lpdump.stdout)
     candidate_metadata = json.loads(candidate_lpdump.stdout)
     if source_metadata != candidate_metadata:
-        raise SystemExit("LP metadata differs from the preserved HWC3 candidate")
+        raise SystemExit("LP metadata differs from the selected source image")
 
     unpacked = output / "partitions"
     unpacked.mkdir()
@@ -340,6 +341,8 @@ def main():
         "candidate_image_size_bytes": raw_candidate.stat().st_size,
         "candidate_super_image": str(super_candidate),
         "candidate_super_sha256": sha256(super_candidate),
+        "source_super_image": str(source_super),
+        "source_super_sha256": sha256(source_super),
         "bytes_outside_changed_system_vendor_gbvendor_init_boot_vbmeta_ranges_unchanged": True,
         "candidate_outside_ranges_sha256": candidate_outside_sha,
         "updated_partition_images": {

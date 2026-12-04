@@ -32,7 +32,7 @@ These are engineering targets, not a statement that each component is working in
 
 ### Dedicated PS4 product graph
 
-On 4 December, `gb01_ps4-cp2a-userdebug` completed `m -j6 nothing` with exit status 0 in 21:10. Soong generated the 398,776,609-byte product Ninja graph, Kati generated the combined product graph, and Siso completed the `nothing` target. The build used Android 17/API 37, `TARGET_ARCH=x86_64`, `TARGET_ARCH_VARIANT=jaguar`, and `TARGET_CPU_VARIANT=generic`. The graph report records the external-kernel OTA metadata warning. No product binaries were compiled by this validation.
+On 4 December, `gb01_ps4-cp2a-userdebug` completed its initial `m -j6 nothing` pass in 21:10. After adding authenticated ADB TCP, the graph regenerated with `m -j2 nothing` in 27:07 and exit status 0. The generated metadata confirms the local `adb_keys` source and `persist.adb.tcp.port=5555`. The build used Android 17/API 37, `TARGET_ARCH=x86_64`, `TARGET_ARCH_VARIANT=jaguar`, and `TARGET_CPU_VARIANT=generic`. The graph report records the external-kernel OTA metadata warning. No product binaries or product build.prop were compiled by this validation.
 
 See the [product graph report](docs/BOOT28/reports/product-graph-2026-12-04.json) and [PS4 product scaffold](device/sony/ps4/README.md).
 
