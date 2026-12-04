@@ -53,7 +53,7 @@ cros_check_hdd_key() {
 	fi
 	if [ ! -s "${k}" ]; then
 		eerror "No PS4 drive key: the Linux loader did not pass /key/eap_hdd_key.bin."
-		eerror "Use the loader payload for this firmware (ps4-chromeos-loader.bin supports 5.05-14.00)."
+		eerror "Use the loader payload for this firmware (ps4-chromeos-loader.bin supports 5.05-14.02)."
 		return 1
 	fi
 	if [ "$(stat -c %s "${k}")" != 32 ]; then

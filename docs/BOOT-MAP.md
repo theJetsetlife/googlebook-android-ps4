@@ -2,7 +2,7 @@
 
 Everything here is from source code or from logs on real consoles. Source paths are in
 `~/linux` (Strawberry 7.3.3, read-only for us), the loader
-(ps4-linux-loader v25.2) and our build tree.
+(ps4-linux-loader v25.3) and our build tree.
 Status marks: **[verified]** seen on a console, **[source]** read in code, **[open]** unknown.
 
 ## 1. Boot chain
@@ -10,7 +10,7 @@ Status marks: **[verified]** seen on a console, **[source]** read in code, **[op
 ```
 OrbisOS + GoldHEN
  └─ PKG app "ChromeOS for PS4" (pkg/installer)            copies files, sends payload to 127.0.0.1:9090
-     └─ GoldHEN BinLoader runs ps4-chromeos-loader.bin      = loader v25.2 linux-1024mb.bin (AIO firmware 5.05-14.00)
+     └─ GoldHEN BinLoader runs ps4-chromeos-loader.bin      = loader v25.3 linux-{vram}mb.bin (AIO firmware 5.05-14.02)
          ├─ reads bzImage, initramfs.cpio.gz                /mnt/usb0 > /mnt/usb1 > /data/linux/boot > /user/system/boot
          ├─ reads bootargs.txt (optional), vram.txt (optional)
          ├─ from OrbisOS kernel memory (per-FW offsets, fw_offsets.h):
