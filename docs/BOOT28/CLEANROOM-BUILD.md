@@ -19,6 +19,7 @@ The older [`clean-android17-release.xml`](aosp/manifests/clean-android17-release
 - Native Linux x86_64 with glibc 2.17 or newer. Debian, Ubuntu, and CachyOS are Linux host options; use the package manager for the selected distribution. The current BOOT28 build host is CachyOS. AOSP upstream publishes Ubuntu package names, so the list below gives Debian 12 (Bookworm) equivalents.
 - AOSP's current full-build guidance calls for 64 GiB RAM and 400 GiB free disk (about 250 GiB for source plus 150 GiB for output). A six-core host takes substantially longer than Google's large build machines. Keep source and build output on a Linux filesystem with enough free space; targeted builds may use less, but size a new clean-room host for the full-build guidance.
 - Use six build jobs initially on a six-core host, then reduce concurrency if memory or thermal limits require it. The active developer host is currently using four jobs.
+
 ### Arch Linux and CachyOS
 
 Enable the `multilib` repository in `/etc/pacman.conf` before installing the 32-bit host libraries. Then update and install the packages from Fish:

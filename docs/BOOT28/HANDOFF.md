@@ -18,6 +18,7 @@ Preserve the original Googlebook Ruby desktop and existing PS4 stack: ACK 6.18.2
 - Full Android source checkout: `/home/majorxghost/GB01/BOOT28-build-storage/aosp-source/android17-full` on the 1 TB HDD, mounted from `/dev/sdc1` as ext4.
 - Repo enumerated 1,087 projects in that checkout. The checked-in full manifest is `docs/BOOT28/aosp/manifests/android17-full-pinned.xml` (1,087 pinned projects; SHA-256 `9c198bb3d1f42bad6ec813cd5660c75eafcfcbf6a4255fafceedfdd7d0afbadb`).
 - Each of the nine patches in the `core` profile passed a reverse `git apply --check` against its corresponding active AOSP project, confirming that the current source contains those patch changes. This targeted check does not replace a full `repo status` or revision-by-revision manifest comparison.
+- A second Android tree and Candidate 011/QEMU artifacts are on the 640 GB Toshiba volume at `/run/media/majorxghost/276eaec5-e001-40ca-a909-7eab06b48e7b1`. Its `default.xml` lists 1,087 projects, but the saved `sync.log` reports `Cannot checkout platform/development`. Repo also failed to write its trace file there with `Read-only file system`. Treat this as a read-only historical source/evidence archive, not the verified active checkout; no repair or writes were made to it.
 - Active build output: `/home/majorxghost/GB01/aosp-out` on NVMe, linked into the source checkout as `out`. Do not remove or move it during an active build.
 - Product: `aosp_cf_x86_64_pc-cp2a-userdebug`, Android 17/API 37. `TARGET_ARCH=x86_64`, `TARGET_ARCH_VARIANT=jaguar`, `TARGET_CPU_VARIANT=generic`; target code uses Jaguar `btver2` while runtime dispatch remains generic. This is a Cuttlefish compile context, not a completed PS4 product definition.
 - AOSP `m nothing` previously completed successfully for this product configuration. The current targeted compilation is a separate run.
@@ -32,7 +33,7 @@ set -gx OUT_DIR /home/majorxghost/GB01/aosp-out
 bash -c 'source build/envsetup.sh && lunch aosp_cf_x86_64_pc-cp2a-userdebug && m -j4 android.hardware.composer.hwc3-service.drm gralloc.minigbm libgbm com.android.runtime init adbd apexd android.hardware.security.keymint-service.nonsecure'
 ```
 
-At the last direct poll on 2026-12-04, Soong reported 5,130 of 8,501 actions (60%). It was compiling HWC3, Minigbm, Android runtime, init, adbd, apexd, and nonsecure KeyMint dependencies. No terminal build result has been observed. Compiler warnings appeared; no fatal compile error had appeared in the captured output. The build is not a full system image build.
+At the last direct poll on 2026-12-04, Soong reported 5,911 of 8,495 actions (69%). It was compiling HWC3, Minigbm, Android runtime, init, adbd, apexd, and nonsecure KeyMint dependencies. No terminal build result has been observed. Compiler warnings appeared; no fatal compile error had appeared in the captured output. The build is not a full system image build.
 
 The NVMe had about 34 GiB free at that poll. Keep the live output directory. Move or remove other large workspaces only after their contents and archive copies are checked.
 
