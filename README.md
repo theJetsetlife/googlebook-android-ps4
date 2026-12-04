@@ -2,7 +2,7 @@
 
 This repository develops an Android 17 port for the PlayStation 4 while preserving the Googlebook Ruby desktop environment. Work combines Android platform integration with the existing PS4 kernel, graphics, input, audio, and boot support.
 
-**Development status — 4 December 2026:** The dedicated `gb01_ps4-cp2a-userdebug` product passed Soong graph generation and `m -j6 nothing`. This validates the Android 17 product configuration and generated build graph; it has not yet compiled the dedicated product's Android components or produced an image. The earlier 8,384-action component build was in the separate Cuttlefish compile context. No BOOT28 candidate has been assembled from it or booted. Ruby startup, physical HDMI scanout, and Liverpool acceleration remain unverified.
+**Development status — 4 December 2026:** The dedicated `gb01_ps4-cp2a-userdebug` product passed Soong graph generation and a targeted component build of 20,435 Ninja steps. The selected Android components compiled, but no complete image has been assembled or booted. The earlier 8,384-action build used the separate Cuttlefish compile context. Ruby startup, physical HDMI scanout, and Liverpool acceleration remain unverified.
 
 ## Start here
 
@@ -36,9 +36,11 @@ On 4 December, `gb01_ps4-cp2a-userdebug` completed `m -j6 nothing` with exit sta
 
 See the [product graph report](docs/BOOT28/reports/product-graph-2026-12-04.json) and [PS4 product scaffold](device/sony/ps4/README.md).
 
-The 4 December targeted Android build completed 8,384 Ninja actions with a successful Soong exit. It built the HWC3 service, Minigbm targets, Android runtime components, init, adbd, apexd, and nonsecure KeyMint for `aosp_cf_x86_64_pc-cp2a-userdebug`. The compile configuration uses `TARGET_ARCH_VARIANT=jaguar` and generic runtime CPU dispatch.
+The earlier Cuttlefish-reference build completed 8,384 Ninja actions with a successful Soong exit. It built HWC3, Minigbm, Android runtime components, apexd, and nonsecure KeyMint for `aosp_cf_x86_64_pc-cp2a-userdebug`. In that target list, `init` resolved to a FAKE package and `adbd` to a host executable, not device binaries. The build report records those module resolutions and artifact hashes.
 
-The output is a Cuttlefish compile-context build. It is not a PS4 image and has not been installed or booted. Artifact hashes and the source-manifest discrepancy are recorded in the [build report](docs/BOOT28/build-reports/targeted-components-2026-12-04.json).
+The output is a Cuttlefish compile-context build. It is not a PS4 image and has not been installed or booted. See the [Cuttlefish build report](docs/BOOT28/build-reports/targeted-components-2026-12-04.json).
+
+The dedicated PS4 component build then completed 20,435 Ninja steps in 1:30:26. It compiled device first- and second-stage init, device adbd and its APEX, runtime APEX, apexd, HWC3 DRM, Minigbm allocator/mapper, and log persistence for `gb01_ps4-cp2a-userdebug`. Artifact hashes and exact build targets are in the [PS4 build report](docs/BOOT28/build-reports/ps4-targeted-components-2026-12-04.json). Security HALs were not part of this PS4 batch. No complete image, QEMU boot, Ruby desktop startup, PS4 HDMI output, or Liverpool acceleration has been established.
 
 ## Engineering records
 

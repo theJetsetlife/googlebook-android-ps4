@@ -2,8 +2,9 @@
 
 This tree establishes a separate AOSP product identity for the PS4 while
 keeping the existing `aosp_cf_x86_64_pc` target available as an independent
-compile and virtualization reference. It has passed Soong graph generation and
-`m -j6 nothing`, but it is not yet a compiled or bootable PS4 product.
+compile and virtualization reference. The PS4 product passed Soong graph
+generation and `m -j6 nothing`; a later targeted build compiled selected PS4
+components. This is not a complete or boot-tested PS4 product image.
 
 ## Implemented in this scaffold
 
@@ -30,10 +31,11 @@ compile and virtualization reference. It has passed Soong graph generation and
 
 ## Not yet established
 
-- The HWC3 and Minigbm modules are now selected by the PS4 product, but no
-  dedicated PS4 product binaries have been compiled and no PS4 image has been
-  assembled. `m nothing` validated the earlier product graph only; the next
-  targeted build must regenerate the graph and compile these selections.
+- The targeted PS4 build compiled HWC3, the Minigbm AIDL allocator and
+  stable-C mapper, init, apexd, runtime/ADB APEX packages, device adbd, and
+  logpersist. Exact outputs and hashes are in the [build report](../../../docs/BOOT28/build-reports/ps4-targeted-components-2026-12-04.json).
+  No complete system/vendor/boot image has been assembled from these outputs,
+  and no PS4 runtime behavior is established.
 - Kati warned that OTA VINTF kernel requirements are enabled while this product
   supplies its kernel externally. Define verified prebuilt-kernel metadata or
   resolve the OTA requirement before image/package assembly.

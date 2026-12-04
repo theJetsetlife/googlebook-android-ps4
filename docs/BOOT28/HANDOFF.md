@@ -9,7 +9,7 @@ Preserve the original Googlebook Ruby desktop and existing PS4 stack: ACK 6.18.2
 ## GitHub repository
 
 - Canonical repository: <https://github.com/theJetsetlife/googlebook-android-ps4>
-- Default and only branch: `cleanroom`.
+- Default branch: `cleanroom`. Short-lived topic branches are used for reviewable pull requests.
 - The consolidation commit preserves the prior remote branch heads in its ancestry while keeping the clean-room source tree. The GitHub repository description identifies the project as Android 17 Googlebook/Ruby development for PS4.
 - Do not commit AVB private keys, signing credentials, proprietary Googlebook/Ruby images or firmware. The GitHub repo contains pinned manifests, source patches, scripts, build instructions, and validation notes.
 
@@ -23,6 +23,12 @@ Preserve the original Googlebook Ruby desktop and existing PS4 stack: ACK 6.18.2
 - Active build output: `$HOME/GB01/aosp-out` on NVMe, linked into the source checkout as `out`. Do not remove or move it before artifact review.
 - Dedicated product: `gb01_ps4-cp2a-userdebug`, Android 17/API 37. `TARGET_ARCH=x86_64`, `TARGET_ARCH_VARIANT=jaguar`, and `TARGET_CPU_VARIANT=generic`; target code uses Jaguar `btver2` while runtime dispatch remains generic. The Cuttlefish product remains an independent compile/virtualization reference.
 - Dedicated PS4 product graph validation completed successfully on 4 December. `m -j6 nothing` returned exit status 0 in 21:10. Soong generated `soong/build.gb01_ps4.ninja` (398,776,609 bytes); Kati generated `build-gb01_ps4.ninja` (1,289,965,494 bytes); Siso completed the `nothing` target. This validates product registration and graph generation only. The graph report is [`reports/product-graph-2026-12-04.json`](reports/product-graph-2026-12-04.json).
+
+### Dedicated PS4 product component build
+
+The later targeted `gb01_ps4-cp2a-userdebug` build completed on 4 December with six jobs, 20,435 Ninja steps, 1:30:26 elapsed, and exit status 0. It compiled first- and second-stage init, `apexd`, the runtime and ADB APEX packages, device `adbd`, HWC3 DRM, the Minigbm AIDL allocator/stable-C mapper, and `logpersist.start`. Exact command and output hashes are in [`build-reports/ps4-targeted-components-2026-12-04.json`](build-reports/ps4-targeted-components-2026-12-04.json).
+
+This is component compilation evidence only. It did not assemble an image, activate the APEXes, validate Ruby ABI compatibility, or establish ADB, SELinux, Android boot completion, desktop startup, or PS4 hardware behavior. KeyMint, Gatekeeper, SharedSecret, SecureClock, and Weaver were not included in this PS4 batch. The OTA VINTF warning for the externally supplied kernel remains unresolved before packaging.
 
 ### Preserved Cuttlefish-context component build
 
@@ -42,15 +48,15 @@ export OUT_DIR="$HOME/GB01/aosp-out"
 bash -c 'source build/envsetup.sh && lunch aosp_cf_x86_64_pc-cp2a-userdebug && m -j4 android.hardware.composer.hwc3-service.drm gralloc.minigbm libgbm com.android.runtime init adbd apexd android.hardware.security.keymint-service.nonsecure'
 ```
 
-The targeted build completed successfully on 2026-12-04. Soong/Ninja reported 8,384 completed actions, Soong returned success, and the elapsed build time was 54:01. The batch included HWC3, Minigbm, `com.android.runtime`, init, adbd, apexd, and nonsecure KeyMint. The selected artifacts are x86_64 Android 37 ELFs and an Android runtime APEX. This was a Cuttlefish compile-context build; it did not create or boot a PS4 image. Its outputs remain preserved separately from the dedicated PS4 product output directory.
+The Cuttlefish-reference build completed successfully on 2026-12-04. Soong/Ninja reported 8,384 completed actions and 54:01 elapsed. Its target list used the generic names `init` and `adbd`; the checked module inventory resolves those to a FAKE package and a host executable, respectively. Do not count those targets as device init or device ADB binaries. This build did not create or boot a PS4 image. Its outputs remain separate from the dedicated PS4 product output directory.
 
-Selected output hashes are recorded in [`build-reports/targeted-components-2026-12-04.json`](build-reports/targeted-components-2026-12-04.json). The output is under `$HOME/GB01/aosp-out`; the NVMe had about 33 GiB free immediately after the build. Keep this output until artifact review and the next build dependency decision are complete.
+The Cuttlefish build's artifact hashes are in [`build-reports/targeted-components-2026-12-04.json`](build-reports/targeted-components-2026-12-04.json). The module inventory clarifies that `init` was a FAKE package and `adbd` was a host executable. Do not treat either as a device binary. The output is under `$HOME/GB01/aosp-out`; the NVMe had about 33 GiB free immediately after that build. Keep these outputs until artifact review and the next build dependency decision are complete.
 
 ## Reproducible inputs and known limits
 
 - The clean-room bootstrap script, pinned full AOSP manifest, Jaguar/Android patches, PS4 ACK 6.18.21 source patch, and portable kernel config are tracked in this branch. Follow [`CLEANROOM-BUILD.md`](CLEANROOM-BUILD.md) for Fish or Bash on native Linux, Debian, Arch/CachyOS, or Debian under WSL2.
-- `scripts/boot28-build-deps.py` is included as an experimental static Ninja closure scanner. It passed Python syntax and `--help` checks; its analysis output has not yet been independently validated against the active build graph.
-- The dedicated PS4 product has passed graph generation but no dedicated PS4 product binaries have been compiled. Kati warned that OTA VINTF kernel requirements are enabled while the kernel is provided externally; resolve the prebuilt-kernel metadata or OTA requirement before package/image assembly.
+- An untracked `scripts/boot28-build-deps.py` exists in an older experimental worktree; it is not part of the cleanroom branch and its analysis output has not been validated against the active build graph.
+- Selected PS4 product components have been compiled as recorded above. The dedicated product still lacks a complete assembled image, first-stage storage integration, validated Ruby runtime inputs, and runtime-tested service configuration. Kati warned that OTA VINTF kernel requirements are enabled while the kernel is provided externally; resolve the prebuilt-kernel metadata or OTA requirement before package/image assembly.
 - Full image reproduction still requires validated PS4 partition integration and operator-supplied proprietary Ruby assets. Mesa 26.3.1 provenance and the API 37 build are recorded in [`MESA-PROVENANCE.md`](MESA-PROVENANCE.md). Private signing identities remain local-only.
 - A separate earlier raw HWC3 candidate passed host preflight. It predates the 4 December component build and does not contain the artifacts recorded in its build report.
 - The successful targeted build has not established a complete Android image, successful boot, permissive SELinux, root ADB, Ruby desktop startup, or hardware acceleration.
@@ -66,11 +72,10 @@ Selected output hashes are recorded in [`build-reports/targeted-components-2026-
 
 ## Next actions
 
-1. Confirm exact module names and outputs for the dedicated product, then compile the targeted Android components for `gb01_ps4-cp2a-userdebug`.
-2. Review the existing Cuttlefish build artifacts and dedicated product outputs for ELF dependencies, then record compatibility findings.
-3. Finish PS4 product, partition, and locally supplied Ruby asset integration without changing Candidate 011.
-4. Complete runtime, VINTF, SELinux, Jaguar ISA, and APEX compatibility checks before assembling an independent debug candidate with preserved metadata and hashes.
-5. Run strict Jaguar TCG and fast KVM profiles separately. Continue OpenCV runtime diagnostics with CPUID/XGETBV and instruction-execution probes.
-6. Test on PS4 only after host preflight. Record hardware results separately from QEMU results.
+1. Audit the completed PS4 component outputs for ELF dependency closure, Jaguar ISA, linker namespaces, APEX signatures/trust, and install ownership; record compatibility before staging.
+2. Resolve the external-kernel OTA VINTF warning and complete the missing security HAL, init/fstab, SELinux, and Ruby input decisions without changing Candidate 011.
+3. Assemble an independent debug candidate only after those compatibility checks pass; preserve partition metadata, labels, and recovery artifacts.
+4. Run strict Jaguar TCG and fast KVM profiles separately. Continue OpenCV runtime diagnostics with CPUID/XGETBV and instruction-execution probes.
+5. Test on PS4 only after host preflight. Record hardware results separately from QEMU results.
 
 Keep the original Ruby image, known-good BOOT26/BOOT27 recovery bundles, and development signing material intact. Never write the physical PS4 disk without explicit operator authorization.

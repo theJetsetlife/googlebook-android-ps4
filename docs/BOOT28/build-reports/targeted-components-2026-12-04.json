@@ -71,7 +71,19 @@
       "sha256": "3ac2558a0562933ce6a16ed9d808a3ff1e87bd08fe1c48188cccc2be15429baa"
     }
   ],
+  "module_target_resolution": {
+    "init": {
+      "resolved_class": "FAKE",
+      "device_init_binary": false
+    },
+    "adbd": {
+      "resolved_class": "EXECUTABLES",
+      "output": "$OUT_DIR/host/linux-x86/bin/adbd",
+      "device_adbd_binary": false
+    }
+  },
   "scope": [
+    "The module-info inventory resolves the requested init target to a FAKE package and adbd to a host executable; neither is evidence of device init or device adbd.",
     "The build completed in a Cuttlefish compile context; it is not a PS4 product image.",
     "ELF architecture and Android API level were inspected for HWC3, nonsecure KeyMint, and the runtime linker.",
     "No Android boot, APEX activation, SELinux policy validation on device, Ruby desktop startup, PS4 HDMI scanout, or Liverpool GPU validation is established by this report.",

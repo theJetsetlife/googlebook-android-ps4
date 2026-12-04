@@ -1,0 +1,68 @@
+{
+  "schema_version": 1,
+  "recorded_on": "2026-12-04",
+  "validation_level": "compiled",
+  "result": "success",
+  "product": {
+    "lunch_target": "gb01_ps4-cp2a-userdebug",
+    "android_release": "17",
+    "api_level": 37,
+    "build_variant": "userdebug",
+    "target_arch": "x86_64",
+    "target_arch_variant": "jaguar",
+    "target_cpu_variant": "generic"
+  },
+  "build": {
+    "command": "source build/envsetup.sh && lunch gb01_ps4-cp2a-userdebug && m -j6 android.hardware.composer.hwc3-service.drm android.hardware.graphics.allocator-service.minigbm mapper.minigbm com.android.runtime apexd init_first_stage init_second_stage adbd.com.android.adbd com.android.adbd logpersist.start",
+    "jobs": 6,
+    "ninja_steps": 20435,
+    "elapsed": "1:30:26",
+    "exit_status": 0,
+    "source_checkout": "$AOSP_SOURCE",
+    "out_dir": "$OUT_DIR"
+  },
+  "compiled_targets": [
+    "android.hardware.composer.hwc3-service.drm",
+    "android.hardware.graphics.allocator-service.minigbm",
+    "mapper.minigbm",
+    "com.android.runtime",
+    "apexd",
+    "init_first_stage",
+    "init_second_stage",
+    "adbd.com.android.adbd",
+    "com.android.adbd",
+    "logpersist.start"
+  ],
+  "artifact_sha256": {
+    "ramdisk/init": "a3ec329ab98ac9b15e64bf27f840514c6e28947cac9418ec20c4d47bd1f9cb46",
+    "system/bin/init": "5b05647e75972a8ba893da431cff6c78d0a980a1216d1bc2891171352e8f8b8b",
+    "system/bin/apexd": "6912deb3c5916498d834026ae407161904f8a11b2f4eb769cabcb6beac132035",
+    "system/apex/com.android.runtime.apex": "af5711cf2346eccebde1d3956f5dc45ea1ed7c23010a205bbb4515388e6ebb6a",
+    "apex/com.android.adbd/bin/adbd": "effa07670f305a34cd3af9f9ea0cffacdae5b886990fd63089df9a0a57e9804c",
+    "system/apex/com.android.adbd.capex": "890fee92fcc846e0eb8f0f7dde3db2bbfc0f1fd89ead15d45c589d62b70e3c24",
+    "system/vendor/bin/hw/android.hardware.composer.hwc3-service.drm": "a4bf2a058b2a5a45fb5a17687a41099a747d8e4d605d580c046218beeb33e853",
+    "system/vendor/bin/hw/android.hardware.graphics.allocator-service.minigbm": "7bd2eec0818f6c440532ad0589ed9f33f825e43371c7869ef7adb2bfdd303958",
+    "system/vendor/lib64/hw/mapper.minigbm.so": "a5f588b7ff4ad5bdeb1a7944f9e8c2430c0eef8bd1807ab14d3de6a90e552f97",
+    "system/bin/logpersist.start": "a1d5005da60a997b5875b656fcab28449e3c47fa5c3f1a18fba1d52e63776d0a"
+  },
+  "known_build_warning": {
+    "source": "build/make/core/Makefile:5645",
+    "message": "PRODUCT_OTA_ENFORCE_VINTF_KERNEL_REQUIREMENTS is true while neither INSTALLED_KERNEL_TARGET nor INSTALLED_BOOTIMAGE_TARGET is defined.",
+    "status": "non-fatal for component compilation; resolve before package or image assembly"
+  },
+  "not_included_in_this_batch": [
+    "android.hardware.security.keymint-service.nonsecure",
+    "com.android.hardware.keymint.rust_nonsecure",
+    "Gatekeeper",
+    "SharedSecret",
+    "SecureClock",
+    "Weaver"
+  ],
+  "not_established": [
+    "No complete system, vendor, boot, or raw partition image was assembled from these outputs.",
+    "The compiled APEX packages have not been activated or runtime-tested with the Ruby framework.",
+    "Runtime ABI, linker namespace, symbol-version, APEX signing/trust, and filesystem metadata compatibility remain unvalidated as an integrated candidate.",
+    "SELinux behavior, authenticated root ADB, log persistence, Zygote, SystemServer, SurfaceFlinger, and Ruby desktop startup have not been demonstrated in QEMU or on PS4 hardware.",
+    "HWC3 legacy-KMS presentation, Minigbm buffer allocation, RadeonSI acceleration, physical HDMI scanout, and 1080p60 performance remain untested on PS4 hardware."
+  ]
+}
