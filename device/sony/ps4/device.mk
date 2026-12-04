@@ -3,6 +3,11 @@
 
 $(call inherit-product-if-exists, vendor/gb01/ruby/ruby.mk)
 
+# Install the operator-supplied ADB public key on debuggable builds. The key is
+# staged locally as device/sony/ps4/adb_keys and is never part of this source
+# repository. build/make clears PRODUCT_ADB_KEYS for non-debuggable variants.
+PRODUCT_ADB_KEYS := device/sony/ps4/adb_keys
+
 # AOSP logpersist.start provides its own init service and bounded log rotation.
 # It stores logs under /data/misc/logd after /data is mounted, including the
 # all-buffer log stream used to retain AVC diagnostics during development.
@@ -26,3 +31,8 @@ PRODUCT_SYSTEM_PROPERTIES += \
     persist.logd.logpersistd.buffer=all \
     persist.logd.logpersistd.size=32 \
     persist.logd.logpersistd.rotate_kbytes=4096
+
+# This product is userdebug-only. ADB remains key-authenticated, while QEMU's
+# restricted user network forwards the service only through a host loopback port.
+PRODUCT_PRODUCT_PROPERTIES += \
+    persist.adb.tcp.port=5555

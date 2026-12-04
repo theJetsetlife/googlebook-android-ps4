@@ -23,7 +23,10 @@
     "soong_graph_bytes": 398776609,
     "combined_make_graph_bytes": 1289965494,
     "siso_nothing_elapsed": "00:30.41",
-    "aosp_source": "$HOME/GB01/BOOT28-build-storage/aosp-source/android17-full",
+    "storage_root_env": "BOOT28_BUILD_ROOT",
+    "storage_root_current_host": "/run/media/majorxghost/BOOT28_BUILD",
+    "aosp_source": "/run/media/majorxghost/BOOT28_BUILD/aosp-source/android17-full",
+    "aosp_source_relative_to_storage_root": "aosp-source/android17-full",
     "out_dir": "$HOME/GB01/aosp-out",
     "generated_graphs": [
       "soong/build.gb01_ps4.ninja",

@@ -1,6 +1,8 @@
+import base64
 import importlib.util
 import json
 from pathlib import Path
+import struct
 import tempfile
 import unittest
 
@@ -11,6 +13,17 @@ SPEC = importlib.util.spec_from_file_location("stage_boot28_ps4_product", SCRIPT
 PRODUCT = importlib.util.module_from_spec(SPEC)
 assert SPEC.loader is not None
 SPEC.loader.exec_module(PRODUCT)
+
+
+def make_adb_public_key(path: Path) -> Path:
+    payload = bytearray(524)
+    struct.pack_into("<I", payload, 0, 64)
+    struct.pack_into("<I", payload, 4, 1)
+    payload[8:264] = b"\x01" * 256
+    payload[264:520] = b"\x02" * 256
+    struct.pack_into("<I", payload, 520, 65537)
+    path.write_text(base64.b64encode(payload).decode("ascii") + " test-key\n", encoding="ascii")
+    return path
 
 
 def make_local_inputs(root: Path) -> dict:
@@ -125,6 +138,10 @@ class ProductScaffoldTests(unittest.TestCase):
         self.assertNotIn("aosp_cf", product_mk)
         self.assertNotIn("cuttlefish", product_mk.lower())
         self.assertNotIn("aosp_cf", board)
+        self.assertIn("PRODUCT_ADB_KEYS := device/sony/ps4/adb_keys",
+                      (product / "device.mk").read_text(encoding="utf-8"))
+        self.assertIn("persist.adb.tcp.port=5555",
+                      (product / "device.mk").read_text(encoding="utf-8"))
 
     def test_manifest_makes_no_hal_claims(self):
         manifest = PRODUCT.ET.parse(PRODUCT.PRODUCT_ROOT / "vintf/manifest.xml").getroot()
@@ -184,21 +201,129 @@ class ProductScaffoldTests(unittest.TestCase):
     def test_check_only_does_not_mutate_and_apply_is_idempotent(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = make_aosp_workspace(Path(temporary) / "aosp")
-            plan = PRODUCT.stage_product(root, apply=False)
+            key = make_adb_public_key(Path(temporary) / "adbkey.pub")
+            plan = PRODUCT.stage_product(root, adb_public_key=key, apply=False)
             destination = root / PRODUCT.PRODUCT_AOSP_RELATIVE
             self.assertEqual(plan["status"], "check_passed")
             self.assertFalse(destination.exists())
 
-            result = PRODUCT.stage_product(root, apply=True)
+            result = PRODUCT.stage_product(root, adb_public_key=key, apply=True)
             self.assertEqual(result["status"], "staged")
             self.assertTrue((destination / "AndroidProducts.mk").is_file())
+            self.assertEqual((destination / "adb_keys").read_bytes(),
+                             PRODUCT.read_adb_public_key(key))
 
-            repeat = PRODUCT.stage_product(root, apply=True)
+            repeat = PRODUCT.stage_product(root, adb_public_key=key, apply=True)
             self.assertEqual(repeat["status"], "already_staged")
+
+    def test_userdebug_staging_requires_valid_local_android_key(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = make_aosp_workspace(Path(temporary) / "aosp")
+            invalid_key = Path(temporary) / "invalid.pub"
+            invalid_key.write_text("ssh-rsa AAAA example\n", encoding="ascii")
+            with self.assertRaisesRegex(PRODUCT.ProductStageError, "OpenSSH-formatted"):
+                PRODUCT.stage_product(root, adb_public_key=invalid_key, apply=True)
+            self.assertFalse((root / PRODUCT.PRODUCT_AOSP_RELATIVE).exists())
+
+    def test_android_key_rejects_non_android_rsa_payload(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            invalid_key = Path(temporary) / "adbkey.pub"
+            invalid_key.write_text(base64.b64encode(b"not an Android RSA key").decode("ascii")
+                                   + " test-key\n", encoding="ascii")
+            with self.assertRaisesRegex(PRODUCT.ProductStageError, "524-byte"):
+                PRODUCT.read_adb_public_key(invalid_key)
+
+    def test_existing_scaffold_without_adb_key_line_is_replaced_reversibly(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = make_aosp_workspace(Path(temporary) / "aosp")
+            destination = root / PRODUCT.PRODUCT_AOSP_RELATIVE
+            old_files: dict[str, bytes] = {}
+            for source, relative in PRODUCT.collect_product_files():
+                contents = source.read_bytes()
+                if relative.as_posix() == "device.mk":
+                    contents = contents.replace(PRODUCT.ADB_KEY_PRODUCT_BLOCK, b"\n")
+                target = destination / relative
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.write_bytes(contents)
+                old_files[relative.as_posix()] = contents
+
+            key = make_adb_public_key(Path(temporary) / "adbkey.pub")
+            with self.assertRaisesRegex(PRODUCT.ProductStageError, "Refusing to overwrite"):
+                PRODUCT.stage_product(root, adb_public_key=key, apply=True)
+            plan = PRODUCT.stage_product(root, adb_public_key=key,
+                                         replace_managed_scaffold=True)
+            self.assertEqual(plan["status"], "replacement_ready")
+            result = PRODUCT.stage_product(root, adb_public_key=key,
+                                           replace_managed_scaffold=True, apply=True)
+            backup = Path(result["backup"])
+            self.assertEqual(result["status"], "replaced")
+            self.assertTrue(PRODUCT._directory_matches(backup, old_files))
+            self.assertEqual((destination / "adb_keys").read_bytes(),
+                             PRODUCT.read_adb_public_key(key))
+
+    def test_qemu_adb_property_upgrade_preserves_current_keyed_scaffold(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = make_aosp_workspace(Path(temporary) / "aosp")
+            destination = root / PRODUCT.PRODUCT_AOSP_RELATIVE
+            key = make_adb_public_key(Path(temporary) / "adbkey.pub")
+            public_key = PRODUCT.read_adb_public_key(key)
+            for source, relative in PRODUCT.collect_product_files():
+                contents = source.read_bytes()
+                if relative.as_posix() == "device.mk":
+                    contents = contents.replace(PRODUCT.ADB_TCP_PRODUCT_BLOCK, b"")
+                    contents = contents.replace(
+                        PRODUCT.ADB_KEY_PRODUCT_BLOCK,
+                        PRODUCT.LEGACY_ADB_KEY_PRODUCT_BLOCK,
+                    )
+                target = destination / relative
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.write_bytes(contents)
+            (destination / "adb_keys").write_bytes(public_key)
+
+            plan = PRODUCT.stage_product(root, adb_public_key=key,
+                                         replace_managed_scaffold=True)
+            self.assertEqual(plan["status"], "replacement_ready")
+            result = PRODUCT.stage_product(root, adb_public_key=key,
+                                           replace_managed_scaffold=True, apply=True)
+            self.assertEqual(result["status"], "replaced")
+            self.assertTrue(Path(result["backup"]).is_dir())
+            self.assertIn("persist.adb.tcp.port=5555",
+                          (destination / "device.mk").read_text(encoding="utf-8"))
+            self.assertEqual((destination / "adb_keys").read_bytes(), public_key)
+
+    def test_legacy_sibling_backup_is_moved_out_of_product_discovery(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = make_aosp_workspace(Path(temporary) / "aosp")
+            destination = root / PRODUCT.PRODUCT_AOSP_RELATIVE
+            legacy_backup = root / PRODUCT.LEGACY_BACKUP_RELATIVE
+            keyless_files: dict[str, bytes] = {}
+            for directory in (destination, legacy_backup):
+                for source, relative in PRODUCT.collect_product_files():
+                    contents = source.read_bytes()
+                    if relative.as_posix() == "device.mk":
+                        contents = contents.replace(PRODUCT.ADB_KEY_PRODUCT_BLOCK, b"\n")
+                    target = directory / relative
+                    target.parent.mkdir(parents=True, exist_ok=True)
+                    target.write_bytes(contents)
+                    keyless_files[relative.as_posix()] = contents
+
+            key = make_adb_public_key(Path(temporary) / "adbkey.pub")
+            plan = PRODUCT.stage_product(root, adb_public_key=key,
+                                         replace_managed_scaffold=True)
+            self.assertEqual(plan["status"], "replacement_ready")
+            result = PRODUCT.stage_product(root, adb_public_key=key,
+                                           replace_managed_scaffold=True, apply=True)
+            relocated = Path(result["legacy_backup_destination"])
+            self.assertTrue(PRODUCT._directory_matches(relocated, keyless_files))
+            self.assertFalse(legacy_backup.exists())
+            self.assertTrue((destination / "adb_keys").is_file())
+            self.assertFalse((root / "device/sony/ps4.boot28-pre-adbkeys/AndroidProducts.mk").exists())
+            self.assertTrue(Path(result["backup"]).is_dir())
 
     def test_explicit_replacement_preserves_exact_previous_scaffold(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = make_aosp_workspace(Path(temporary) / "aosp")
+            key = make_adb_public_key(Path(temporary) / "adbkey.pub")
             destination = root / PRODUCT.PRODUCT_AOSP_RELATIVE
             previous_files: dict[str, bytes] = {}
             for source, relative in PRODUCT.collect_product_files():
@@ -214,9 +339,10 @@ class ProductScaffoldTests(unittest.TestCase):
                 previous_files[relative.as_posix()] = contents
 
             with self.assertRaisesRegex(PRODUCT.ProductStageError, "Refusing to overwrite"):
-                PRODUCT.stage_product(root, apply=True)
+                PRODUCT.stage_product(root, adb_public_key=key, apply=True)
 
-            plan = PRODUCT.stage_product(root, replace_managed_scaffold=True)
+            plan = PRODUCT.stage_product(root, adb_public_key=key,
+                                         replace_managed_scaffold=True)
             self.assertEqual(plan["status"], "replacement_ready")
             self.assertEqual(
                 {path.relative_to(destination).as_posix(): path.read_bytes()
@@ -225,15 +351,17 @@ class ProductScaffoldTests(unittest.TestCase):
             )
 
             result = PRODUCT.stage_product(
-                root, apply=True, replace_managed_scaffold=True
+                root, adb_public_key=key, apply=True, replace_managed_scaffold=True
             )
             backup = Path(result["backup"])
             self.assertEqual(result["status"], "replaced")
             self.assertTrue(backup.is_dir())
             self.assertTrue(PRODUCT._directory_matches(backup, previous_files))
-            self.assertTrue(PRODUCT._destination_matches(destination, PRODUCT.collect_product_files()))
+            self.assertTrue(PRODUCT._destination_matches(
+                destination, PRODUCT.collect_product_files(), PRODUCT.read_adb_public_key(key)))
             self.assertEqual(
-                PRODUCT.stage_product(root, apply=True, replace_managed_scaffold=True)["status"],
+                PRODUCT.stage_product(root, adb_public_key=key, apply=True,
+                                      replace_managed_scaffold=True)["status"],
                 "already_staged",
             )
 
@@ -243,8 +371,9 @@ class ProductScaffoldTests(unittest.TestCase):
             destination = root / PRODUCT.PRODUCT_AOSP_RELATIVE
             destination.mkdir(parents=True)
             (destination / "operator-file.txt").write_text("preserve\n", encoding="utf-8")
+            key = make_adb_public_key(Path(temporary) / "adbkey.pub")
             with self.assertRaisesRegex(PRODUCT.ProductStageError, "Refusing to overwrite"):
-                PRODUCT.stage_product(root, apply=True)
+                PRODUCT.stage_product(root, adb_public_key=key, apply=True)
             self.assertEqual((destination / "operator-file.txt").read_text(encoding="utf-8"), "preserve\n")
 
 

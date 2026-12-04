@@ -8,6 +8,8 @@ Jaguar compatibility evidence.
 """
 
 import argparse
+import base64
+import binascii
 import hashlib
 import json
 import os
@@ -64,15 +66,35 @@ def qemu_version(binary):
 
 
 def read_adb_key(path):
-    fields = path.read_text().strip().split()
-    if not fields:
+    lines = [line.strip() for line in path.read_text(encoding="ascii").splitlines()
+             if line.strip()]
+    if not lines:
         raise ValueError("ADB public-key file is empty")
-    # Android adbkey.pub is a single base64 token plus an optional comment.
-    # Accept an OpenSSH wrapper too, but pass only the payload Android expects.
-    payload = fields[1] if fields[0].startswith("ssh-") and len(fields) > 1 else fields[0]
-    if not re.fullmatch(r"[A-Za-z0-9+/=_-]+", payload):
-        raise ValueError("ADB public-key body contains invalid characters")
+    if len(lines) != 1:
+        raise ValueError("ADB public-key file must contain exactly one key")
+    fields = lines[0].split()
+    # Android adbkey.pub uses Android's RSAPublicKey encoding. OpenSSH's
+    # ssh-rsa payload is a different format and cannot authorize adbd.
+    payload = fields[0]
+    if payload.startswith("ssh-") or not re.fullmatch(r"[A-Za-z0-9+/=]+", payload):
+        raise ValueError("expected an Android adbkey.pub base64 payload")
+    try:
+        decoded = base64.b64decode(payload, validate=True)
+    except (binascii.Error, ValueError) as error:
+        raise ValueError("ADB public-key payload is not valid base64") from error
+    # Match AOSP's Android RSAPublicKey format and adbd's RSA-2048 decoder.
+    if len(decoded) != 524 or struct.unpack_from("<I", decoded)[0] != 64:
+        raise ValueError("ADB public-key payload is not a 2048-bit Android RSA key")
+    if struct.unpack_from("<I", decoded, 520)[0] not in (3, 65537):
+        raise ValueError("ADB public-key payload has an unsupported RSA exponent")
     return payload
+
+
+def adb_client_environment(private_key):
+    """Select the local private key paired with the public key staged in the guest."""
+    environment = os.environ.copy()
+    environment["ADB_VENDOR_KEYS"] = str(private_key)
+    return environment
 
 
 def collect_qmp_snapshot(sock_path, process, profile):
@@ -128,13 +150,14 @@ def collect_qmp_snapshot(sock_path, process, profile):
     raise RuntimeError(f"Could not collect QMP CPU/runtime report: {last_error}")
 
 
-def adb_monitor(binary, host_port, stop_event, output_dir):
+def adb_monitor(binary, host_port, private_key, stop_event, output_dir):
     status_path = output_dir / "adb-status.json"
     log_path = output_dir / "adb-monitor.log"
     observations_path = output_dir / "android-observations.jsonl"
     serial = f"127.0.0.1:{host_port}"
     result = {"enabled": True, "serial": serial, "authorized": False,
               "root": False, "boot_completed": False, "observations": 0}
+    adb_env = adb_client_environment(private_key)
     log = log_path.open("w")
     logcat = None
     seen_tombstones = set()
@@ -142,14 +165,14 @@ def adb_monitor(binary, host_port, stop_event, output_dir):
     def adb(*args, timeout=8):
         return subprocess.run([binary, "-s", serial, *args], text=True,
                               stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-                              timeout=timeout, check=False)
+                              timeout=timeout, check=False, env=adb_env)
 
     try:
         while not stop_event.is_set():
             try:
                 connect = subprocess.run([binary, "connect", serial], text=True,
                                          stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-                                         timeout=8, check=False)
+                                         timeout=8, check=False, env=adb_env)
                 print(connect.stdout.strip(), file=log, flush=True)
                 state = adb("get-state", timeout=5)
                 if state.returncode == 0 and state.stdout.strip() == "device":
@@ -238,7 +261,7 @@ def main():
     parser.add_argument("--gdb-port", type=int,
                         help="pause the guest and expose the GDB stub on 127.0.0.1")
     parser.add_argument("--adb-public-key", type=Path,
-                        help="authorized host adb public key; enables loopback-only forwarding")
+                        help="Android adbkey.pub already staged in the guest; selects its matching local private key and enables loopback-only forwarding")
     parser.add_argument("--adb-host-port", type=int, default=5555)
     parser.add_argument("--adb-guest-port", type=int, default=5555)
     parser.add_argument("--virtio-gpu", action="store_true",
@@ -280,10 +303,19 @@ def main():
     for path in (raw, vbmeta, args.kernel, args.initramfs, args.bootargs, args.avbtool):
         if not path.is_file():
             parser.error(f"Expected regular file: {path}")
-    adb_key = None
+    adb_private_key = None
     if args.adb_public_key:
         try:
-            adb_key = read_adb_key(args.adb_public_key.resolve(strict=True))
+            public_key_path = args.adb_public_key.resolve(strict=True)
+            read_adb_key(public_key_path)
+            if public_key_path.suffix != ".pub":
+                raise ValueError("ADB public-key path must end in .pub to locate its private-key pair")
+            adb_private_key = public_key_path.with_suffix("")
+            private_stat = adb_private_key.stat()
+            if not adb_private_key.is_file():
+                raise ValueError("matching ADB private key is missing beside the .pub file")
+            if private_stat.st_mode & 0o077:
+                raise ValueError("matching ADB private key must not be accessible by group or other users")
         except (OSError, ValueError) as error:
             parser.error(f"Invalid --adb-public-key: {error}")
     if args.gdb_port is not None:
@@ -317,8 +349,6 @@ def main():
     words.extend(f"{key}={value}" for key, value in replacements.items())
     if "console=ttyS0,115200" not in words:
         words.append("console=ttyS0,115200")
-    if adb_key:
-        words.append(f"androidboot.qemu.adb.pubkey={adb_key}")
     command_line = " ".join(words)
     if len(command_line.encode()) > 2047:
         parser.error("Boot arguments exceed BOOT28 kernel command-line limit")
@@ -400,6 +430,8 @@ def main():
         "adb_forwarding": (f"127.0.0.1:{args.adb_host_port} -> guest:{args.adb_guest_port}"
                            if args.adb_public_key else None),
         "adb_public_key_supplied": bool(args.adb_public_key),
+        "adb_public_key_injected_as_kernel_argument": False,
+        "adb_vendor_private_key_selected": bool(adb_private_key),
         "adb_public_key_authorized": None,  # Requires guest authentication evidence.
         "gdb_stub": f"127.0.0.1:{args.gdb_port}" if args.gdb_port is not None else None,
         "graphics_backend": ("virglrenderer via host GPU (not PS4 Liverpool)" if args.virtio_gpu_gl
@@ -425,7 +457,8 @@ def main():
         adb = shutil.which("adb")
         if adb:
             adb_thread = threading.Thread(target=adb_monitor,
-                                          args=(adb, args.adb_host_port, adb_stop, output),
+                                          args=(adb, args.adb_host_port, adb_private_key,
+                                                adb_stop, output),
                                           daemon=True)
             adb_thread.start()
         else:

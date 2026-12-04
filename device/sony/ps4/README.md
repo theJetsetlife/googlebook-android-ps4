@@ -24,6 +24,10 @@ components. This is not a complete or boot-tested PS4 product image.
   buffers. HWC3 overlays are disabled and linear scanout is selected.
 - Provides a development-only SELinux permissive boot-argument fragment and a
   minimal `GBLOG` mount action based on the existing staged integration.
+- Stages a local Android-format ADB public key through `PRODUCT_ADB_KEYS`; the
+  `adb_keys` module compiled and its product-partition output matches the staged
+  source. The userdebug product config requests authenticated ADB TCP on 5555;
+  the QEMU harness restricts host forwarding to loopback.
 - Provides an empty VINTF device manifest with the observed Ruby target level.
   It makes no HAL claims.
 - Provides a hash-checked local Ruby input-manifest workflow. Proprietary files
@@ -47,7 +51,12 @@ components. This is not a complete or boot-tested PS4 product image.
   on the PS4 candidate.
 - The permissive boot-argument fragment is not wired into the existing PS4
   boot-bundle assembler. `userdebug` product registration does not by itself
-  prove root ADB, permissive SELinux, or persistent AVC collection.
+  prove root ADB, permissive SELinux, or persistent AVC collection. The TCP
+  property was added after the `adb_keys` module build and still needs the
+  next product graph/image build.
+- Neither ADB authentication nor root access has been tested in a booted QEMU
+  or PS4 guest. The public key stays local; no private ADB key is copied or
+  committed.
 - Audio, networking, USB, KeyMint, Gatekeeper, SharedSecret, SecureClock, and
   Weaver integration remains pending. HWC3 and Minigbm are selected with their
   upstream module-provided init and VINTF fragments; runtime registration and
@@ -84,35 +93,42 @@ configuration file has a documented compatibility decision.
 
 The staging script requires a Repo checkout with the Android build tree and
 Cuttlefish reference product, validates the local input manifest, and refuses
-to replace a different existing `device/sony/ps4` directory. `--apply` is the
-only mode that writes to AOSP:
+to replace a different existing `device/sony/ps4` directory. Supply the local
+Android-format public key from `adbkey.pub`; the script installs only that
+public key as `device/sony/ps4/adb_keys`, which AOSP places at
+`/product/etc/security/adb_keys` for `userdebug`. The matching private key stays
+on the host. Neither key is committed. `--apply` is the only mode that writes
+to AOSP:
 
 ```fish
 set -gx AOSP_ROOT /path/to/android17-full
-python3 scripts/stage-boot28-ps4-product.py --aosp-root $AOSP_ROOT
-python3 scripts/stage-boot28-ps4-product.py --aosp-root $AOSP_ROOT --apply
+python3 scripts/stage-boot28-ps4-product.py --aosp-root $AOSP_ROOT --adb-public-key $HOME/.android/adbkey.pub
+python3 scripts/stage-boot28-ps4-product.py --aosp-root $AOSP_ROOT --adb-public-key $HOME/.android/adbkey.pub --apply
 ```
 
 ```bash
 export AOSP_ROOT=/path/to/android17-full
-python3 scripts/stage-boot28-ps4-product.py --aosp-root "$AOSP_ROOT"
-python3 scripts/stage-boot28-ps4-product.py --aosp-root "$AOSP_ROOT" --apply
+python3 scripts/stage-boot28-ps4-product.py --aosp-root "$AOSP_ROOT" --adb-public-key "$HOME/.android/adbkey.pub"
+python3 scripts/stage-boot28-ps4-product.py --aosp-root "$AOSP_ROOT" --adb-public-key "$HOME/.android/adbkey.pub" --apply
 ```
 
-The first command performs checks and prints the plan. The second stages only
-the product makefiles, board settings, fstab/init/VINTF source, boot-argument
-fragment. It does not stage proprietary assets, README files, or other
-documentation, and it does not alter Cuttlefish files. The product graph is
-available for module discovery and targeted compilation; graph success does not
-resolve the remaining integration items above.
+The first command performs checks and prints the plan. The second stages the
+product makefiles, board settings, fstab/init/VINTF source, boot-argument
+fragment, and supplied public ADB key. It does not stage proprietary assets,
+README files, or other documentation, and it does not alter Cuttlefish files.
+The ADB key is excluded from the Git tree and is never copied from the host's
+private-key file. The product graph is available for module discovery and
+targeted compilation; graph success does not establish ADB authentication until
+the resulting image is booted and the host key is accepted.
 
 Set `AOSP_ROOT` to the existing Android 17 Repo checkout. The script checks
 for the build system and independent Cuttlefish PC reference before it accepts
 the workspace.
 
-To upgrade the exact earlier scaffold, first use `--replace-managed-scaffold`
-without `--apply` to check that the existing AOSP tree differs only in the old
-`gb01_ps4-userdebug` lunch choice. Then repeat with both
-`--replace-managed-scaffold` and `--apply`. The old tree is retained as
-`device/sony/ps4.boot28-pre-cp2a` beside the new product directory; the script
-refuses to overwrite that backup or replace any other existing content.
+To upgrade a recognized earlier scaffold, first use
+`--replace-managed-scaffold` without `--apply` to check the exact prior tree.
+Then repeat with both `--replace-managed-scaffold` and `--apply`. Backups are
+stored under `.boot28-local-backups/` at the AOSP root, outside Android product
+discovery. The staging tool recognizes and relocates its earlier sibling
+backup from `device/sony/ps4.boot28-pre-adbkeys`; it refuses to move an
+unrecognized tree or overwrite an existing backup.

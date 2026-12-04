@@ -1,0 +1,58 @@
+{
+  "schema_version": 1,
+  "date": "2026-12-04",
+  "product": "gb01_ps4-cp2a-userdebug",
+  "android_release": "Android 17 / API 37",
+  "status": "adb_keys_module_compiled; guest_authentication_pending",
+  "product_configuration": {
+    "PRODUCT_ADB_KEYS": "device/sony/ps4/adb_keys",
+    "adb_public_key_staged_locally": true,
+    "adb_public_key_format_validation": {
+      "status": "host-tested",
+      "format": "AOSP Android RSAPublicKey, 2048-bit",
+      "checks": [
+        "one nonempty key line",
+        "valid base64 payload",
+        "524-byte decoded payload",
+        "64 modulus words",
+        "RSA exponent 3 or 65537"
+      ],
+      "source_reference": "system/core/libcrypto_utils/android_pubkey.cpp",
+      "key_material_or_fingerprint_recorded": false
+    },
+    "adb_private_key_copied": false,
+    "key_material_or_fingerprint_recorded": false,
+    "keys_committed_to_git": false,
+    "persist_adb_tcp_port": 5555,
+    "tcp_property_added_after_recorded_module_build": true
+  },
+  "staging": {
+    "status": "idempotent",
+    "staging_tests_passed": 20,
+    "backup_location": ".boot28-local-backups/ at AOSP root",
+    "backup_outside_product_discovery": true
+  },
+  "build": {
+    "command": "source build/envsetup.sh && lunch gb01_ps4-cp2a-userdebug && m -j2 adb_keys",
+    "exit_code": 0,
+    "elapsed": "13:23",
+    "target_ninja_steps": 3,
+    "soong_and_make_graph_regeneration": "completed",
+    "soong_AdbKeys_points_to_PS4_source": true,
+    "output_relative_to_OUT_DIR": "target/product/ps4/system/product/etc/security/adb_keys",
+    "output_bytes": 727,
+    "output_matches_staged_public_key": true,
+    "output_hash_recorded": false
+  },
+  "qemu": {
+    "adb_vendor_private_key_selection_implemented": true,
+    "adb_key_format_validation_host_tested": true,
+    "adb_tcp_port": 5555,
+    "host_forward_bind": "127.0.0.1",
+    "restricted_user_network": true,
+    "guest_key_authorization_tested": false,
+    "android_boot_completed": false,
+    "candidate_image_available": false
+  },
+  "physical_storage_written": false
+}

@@ -1,0 +1,3 @@
+# Local Android adbd authorization key. The staging tool copies this public
+# input into AOSP; neither public nor private adb keys belong in the repository.
+/adb_keys

@@ -10,11 +10,14 @@ empty until individual assets pass compatibility review.
 from __future__ import annotations
 
 import argparse
+import base64
+import binascii
 import hashlib
 import json
 import os
 from pathlib import Path
 import shutil
+import struct
 import tempfile
 import xml.etree.ElementTree as ET
 
@@ -26,7 +29,25 @@ LOCAL_MANIFEST_PATH = PRODUCT_ROOT / "local-imports.json"
 PRODUCT_AOSP_RELATIVE = Path("device/sony/ps4")
 PRODUCT_LUNCH_CHOICE = "gb01_ps4-cp2a-userdebug"
 PREVIOUS_PRODUCT_LUNCH_CHOICE = "gb01_ps4-userdebug"
-MANAGED_BACKUP_NAME = "ps4.boot28-pre-cp2a"
+MANAGED_BACKUP_RELATIVE = Path(".boot28-local-backups/sony-ps4-pre-qemu-adb")
+LEGACY_BACKUP_RELATIVE = Path("device/sony/ps4.boot28-pre-adbkeys")
+LEGACY_BACKUP_DEST_RELATIVE = Path(".boot28-local-backups/sony-ps4-original-scaffold")
+ADB_KEY_PRODUCT_BLOCK = (
+    b"\n# Install the operator-supplied ADB public key on debuggable builds. The key is\n"
+    b"# staged locally as device/sony/ps4/adb_keys and is never part of this source\n"
+    b"# repository. build/make clears PRODUCT_ADB_KEYS for non-debuggable variants.\n"
+    b"PRODUCT_ADB_KEYS := device/sony/ps4/adb_keys\n\n"
+)
+ADB_TCP_PRODUCT_BLOCK = (
+    b"\n# This product is userdebug-only. ADB remains key-authenticated, while QEMU's\n"
+    b"# restricted user network forwards the service only through a host loopback port.\n"
+    b"PRODUCT_PRODUCT_PROPERTIES += \\\n"
+    b"    persist.adb.tcp.port=5555\n"
+)
+LEGACY_ADB_KEY_PRODUCT_BLOCK = ADB_KEY_PRODUCT_BLOCK.replace(
+    b"PRODUCT_ADB_KEYS := device/sony/ps4/adb_keys",
+    b"PRODUCT_ADB_KEYS := $(LOCAL_PATH)/adb_keys",
+)
 
 
 class ProductStageError(RuntimeError):
@@ -39,6 +60,49 @@ def sha256_file(path: Path) -> str:
         for block in iter(lambda: stream.read(1024 * 1024), b""):
             digest.update(block)
     return digest.hexdigest()
+
+
+def read_adb_public_key(path: Path) -> bytes:
+    """Validate and normalize one Android-format ADB public key line."""
+    if path.is_symlink():
+        raise ProductStageError(f"Refusing symlink for ADB public key: {path}")
+    try:
+        resolved = path.resolve(strict=True)
+        if not resolved.is_file():
+            raise ProductStageError(f"ADB public key is not a regular file: {path}")
+        lines = [line.strip() for line in resolved.read_text(encoding="ascii").splitlines()
+                 if line.strip()]
+    except ProductStageError:
+        raise
+    except (OSError, UnicodeError) as error:
+        raise ProductStageError(f"Cannot read Android ADB public key {path}: {error}") from error
+    if not lines:
+        raise ProductStageError(f"ADB public key is empty: {path}")
+    if len(lines) != 1:
+        raise ProductStageError(f"ADB public key file must contain exactly one key: {path}")
+    fields = lines[0].split()
+    if fields[0].startswith("ssh-"):
+        raise ProductStageError(
+            "OpenSSH-formatted keys are not Android adbd keys; supply adbkey.pub"
+        )
+    try:
+        decoded = base64.b64decode(fields[0], validate=True)
+    except (binascii.Error, ValueError) as error:
+        raise ProductStageError(f"ADB public key has an invalid base64 payload: {path}") from error
+    # AOSP's android_pubkey_decode() expects a 2048-bit Android RSAPublicKey:
+    # 64 modulus words, n0inv, modulus[256], rr[256], exponent.
+    if len(decoded) != 524:
+        raise ProductStageError(
+            f"ADB public key payload must be a 524-byte Android RSA-2048 key: {path}"
+        )
+    if struct.unpack_from("<I", decoded)[0] != 64:
+        raise ProductStageError(f"ADB public key has an invalid RSA modulus size: {path}")
+    if struct.unpack_from("<I", decoded, 520)[0] not in (3, 65537):
+        raise ProductStageError(f"ADB public key has an unsupported RSA exponent: {path}")
+    line = fields[0]
+    if len(fields) > 1:
+        line += " " + " ".join(fields[1:])
+    return (line + "\n").encode("ascii")
 
 
 def _read_json(path: Path) -> dict:
@@ -261,35 +325,82 @@ def _directory_matches(destination: Path, expected: dict[str, bytes]) -> bool:
     return True
 
 
-def _expected_product_bytes(files: list[tuple[Path, Path]]) -> dict[str, bytes]:
-    return {relative.as_posix(): source.read_bytes() for source, relative in files}
+def _expected_product_bytes(
+    files: list[tuple[Path, Path]], adb_keys: bytes | None = None
+) -> dict[str, bytes]:
+    expected = {relative.as_posix(): source.read_bytes() for source, relative in files}
+    if adb_keys is not None:
+        expected["adb_keys"] = adb_keys
+    return expected
 
 
-def _destination_matches(destination: Path, files: list[tuple[Path, Path]]) -> bool:
-    return _directory_matches(destination, _expected_product_bytes(files))
+def _destination_matches(
+    destination: Path, files: list[tuple[Path, Path]], adb_keys: bytes | None = None
+) -> bool:
+    return _directory_matches(destination, _expected_product_bytes(files, adb_keys))
 
 
-def _destination_matches_previous_scaffold(destination: Path, files: list[tuple[Path, Path]]) -> bool:
-    """Recognize only the prior scaffold, whose sole change is the lunch name."""
+def _destination_matches_previous_scaffold(
+    destination: Path,
+    files: list[tuple[Path, Path]],
+    adb_keys: bytes | None = None,
+) -> bool:
+    """Recognize only the known earlier scaffold variants for safe replacement."""
     expected = _expected_product_bytes(files)
-    registration_path = Path("AndroidProducts.mk").as_posix()
-    registration = expected.get(registration_path)
-    current = PRODUCT_LUNCH_CHOICE.encode("ascii")
-    previous = PREVIOUS_PRODUCT_LUNCH_CHOICE.encode("ascii")
-    if registration is None or registration.count(current) != 1 or previous in registration:
-        return False
-    expected[registration_path] = registration.replace(current, previous, 1)
-    return _directory_matches(destination, expected)
+    variants = [expected]
+    device_mk_path = Path("device.mk").as_posix()
+    device_mk = expected.get(device_mk_path)
+    if device_mk is not None and device_mk.count(ADB_TCP_PRODUCT_BLOCK) == 1:
+        old_without_tcp = dict(expected)
+        old_without_tcp[device_mk_path] = device_mk.replace(ADB_TCP_PRODUCT_BLOCK, b"", 1)
+        variants.append(old_without_tcp)
+
+    for base in tuple(variants):
+        device_mk = base.get(device_mk_path)
+        if device_mk is None or device_mk.count(ADB_KEY_PRODUCT_BLOCK) != 1:
+            continue
+        for product_block in (ADB_KEY_PRODUCT_BLOCK, LEGACY_ADB_KEY_PRODUCT_BLOCK):
+            old_with_key_line = dict(base)
+            old_with_key_line[device_mk_path] = device_mk.replace(
+                ADB_KEY_PRODUCT_BLOCK, product_block, 1
+            )
+            variants.append(old_with_key_line)
+            old_keyless = dict(old_with_key_line)
+            old_keyless[device_mk_path] = old_keyless[device_mk_path].replace(
+                product_block, b"\n", 1
+            )
+            variants.append(old_keyless)
+            if adb_keys is not None:
+                old_with_staged_key = dict(old_with_key_line)
+                old_with_staged_key["adb_keys"] = adb_keys
+                variants.append(old_with_staged_key)
+
+    # Also recognize the older lunch-name spelling for the exact same files.
+    for variant in tuple(variants):
+        registration_path = Path("AndroidProducts.mk").as_posix()
+        old_registration = variant.get(registration_path)
+        current = PRODUCT_LUNCH_CHOICE.encode("ascii")
+        previous = PREVIOUS_PRODUCT_LUNCH_CHOICE.encode("ascii")
+        if (old_registration is not None and old_registration.count(current) == 1
+                and previous not in old_registration):
+            old_lunch = dict(variant)
+            old_lunch[registration_path] = old_registration.replace(current, previous, 1)
+            variants.append(old_lunch)
+
+    return any(_directory_matches(destination, variant) for variant in variants)
 
 
-def _copy_to_staging_dir(parent: Path, files: list[tuple[Path, Path]]) -> tuple[Path, Path]:
+def _copy_to_staging_dir(
+    parent: Path, files: list[tuple[Path, Path]], adb_keys: bytes
+) -> tuple[Path, Path]:
     temporary_parent = Path(tempfile.mkdtemp(prefix=".boot28-ps4-product-", dir=parent))
     staged = temporary_parent / "ps4"
     for source, relative in files:
         target = staged / relative
         target.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(source, target)
-    if not _destination_matches(staged, files):
+    (staged / "adb_keys").write_bytes(adb_keys)
+    if not _destination_matches(staged, files, adb_keys):
         shutil.rmtree(temporary_parent, ignore_errors=True)
         raise ProductStageError("Staged product tree failed byte-for-byte source comparison")
     return temporary_parent, staged
@@ -298,21 +409,56 @@ def _copy_to_staging_dir(parent: Path, files: list[tuple[Path, Path]]) -> tuple[
 def stage_product(
     aosp_root: Path,
     *,
+    adb_public_key: Path,
     apply: bool = False,
     replace_managed_scaffold: bool = False,
 ) -> dict:
     """Plan or stage the product, with a reversible opt-in managed replacement."""
     root = validate_aosp_workspace(aosp_root)
     files = collect_product_files()
+    adb_keys = read_adb_public_key(adb_public_key)
     destination = root / PRODUCT_AOSP_RELATIVE
+    legacy_backup = root / LEGACY_BACKUP_RELATIVE
+    legacy_backup_destination = root / LEGACY_BACKUP_DEST_RELATIVE
+    migrate_legacy_backup = legacy_backup.exists() or legacy_backup.is_symlink()
+    if migrate_legacy_backup:
+        if legacy_backup.is_symlink() or not _destination_matches_previous_scaffold(
+            legacy_backup, files, adb_keys
+        ):
+            raise ProductStageError(
+                f"Refusing to move unrecognized product-discovery backup: {legacy_backup}"
+            )
+        if legacy_backup_destination.exists() or legacy_backup_destination.is_symlink():
+            raise ProductStageError(
+                f"Refusing to overwrite existing backup destination: {legacy_backup_destination}"
+            )
+
+    def move_legacy_backup() -> None:
+        if migrate_legacy_backup:
+            legacy_backup_destination.parent.mkdir(parents=True, exist_ok=True)
+            os.rename(legacy_backup, legacy_backup_destination)
+
     if destination.exists() or destination.is_symlink():
-        if _destination_matches(destination, files):
-            return {"status": "already_staged", "destination": str(destination), "files": len(files)}
-        if not replace_managed_scaffold or not _destination_matches_previous_scaffold(destination, files):
+        if _destination_matches(destination, files, adb_keys):
+            if migrate_legacy_backup and not apply:
+                return {
+                    "status": "legacy_backup_move_ready",
+                    "destination": str(destination),
+                    "legacy_backup": str(legacy_backup),
+                    "legacy_backup_destination": str(legacy_backup_destination),
+                    "files": len(files) + 1,
+                    "adb_public_key_staged": True,
+                }
+            move_legacy_backup()
+            return {"status": "already_staged", "destination": str(destination),
+                    "files": len(files) + 1, "adb_public_key_staged": True,
+                    "legacy_backup_relocated": migrate_legacy_backup}
+        if (not replace_managed_scaffold or not _destination_matches_previous_scaffold(
+                destination, files, adb_keys)):
             raise ProductStageError(
                 f"Refusing to overwrite or merge an existing product tree: {destination}"
             )
-        backup = destination.with_name(MANAGED_BACKUP_NAME)
+        backup = root / MANAGED_BACKUP_RELATIVE
         if backup.exists() or backup.is_symlink():
             raise ProductStageError(f"Refusing to overwrite existing scaffold backup: {backup}")
         if not apply:
@@ -320,10 +466,15 @@ def stage_product(
                 "status": "replacement_ready",
                 "destination": str(destination),
                 "backup": str(backup),
-                "files": len(files),
+                "legacy_backup": str(legacy_backup) if migrate_legacy_backup else None,
+                "legacy_backup_destination": str(legacy_backup_destination)
+                if migrate_legacy_backup else None,
+                "files": len(files) + 1,
             }
-        temporary_parent, staged = _copy_to_staging_dir(destination.parent, files)
+        temporary_parent, staged = _copy_to_staging_dir(destination.parent, files, adb_keys)
         try:
+            backup.parent.mkdir(parents=True, exist_ok=True)
+            move_legacy_backup()
             os.rename(destination, backup)
             try:
                 os.rename(staged, destination)
@@ -336,18 +487,29 @@ def stage_product(
             "status": "replaced",
             "destination": str(destination),
             "backup": str(backup),
-            "files": len(files),
+            "files": len(files) + 1,
+            "adb_public_key_staged": True,
+            "legacy_backup_relocated": migrate_legacy_backup,
+            "legacy_backup_destination": str(legacy_backup_destination)
+            if migrate_legacy_backup else None,
         }
     if not apply:
-        return {"status": "check_passed", "destination": str(destination), "files": len(files)}
+        return {"status": "check_passed", "destination": str(destination),
+                "files": len(files) + 1, "adb_public_key_validated": True,
+                "legacy_backup": str(legacy_backup) if migrate_legacy_backup else None,
+                "legacy_backup_destination": str(legacy_backup_destination)
+                if migrate_legacy_backup else None}
 
     destination.parent.mkdir(parents=True, exist_ok=True)
-    temporary_parent, staged = _copy_to_staging_dir(destination.parent, files)
+    temporary_parent, staged = _copy_to_staging_dir(destination.parent, files, adb_keys)
     try:
+        move_legacy_backup()
         os.rename(staged, destination)
     finally:
         shutil.rmtree(temporary_parent, ignore_errors=True)
-    return {"status": "staged", "destination": str(destination), "files": len(files)}
+    return {"status": "staged", "destination": str(destination),
+            "files": len(files) + 1, "adb_public_key_staged": True,
+            "legacy_backup_relocated": migrate_legacy_backup}
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -357,6 +519,8 @@ def main(argv: list[str] | None = None) -> int:
                         help="Local root containing the Ruby donor inputs; defaults to the configured environment variable")
     parser.add_argument("--manifest", type=Path, default=LOCAL_MANIFEST_PATH,
                         help=f"Local ignored manifest (default: {LOCAL_MANIFEST_PATH})")
+    parser.add_argument("--adb-public-key", type=Path,
+                        help="local Android adbkey.pub to stage as product/etc/security/adb_keys; never committed")
     parser.add_argument("--write-local-manifest", action="store_true",
                         help="Create the ignored manifest with current local hashes; never stages files")
     parser.add_argument("--apply", action="store_true",
@@ -379,9 +543,14 @@ def main(argv: list[str] | None = None) -> int:
             return 0
         if args.aosp_root is None:
             raise ProductStageError("--aosp-root is required unless --write-local-manifest is used")
+        if args.adb_public_key is None:
+            raise ProductStageError(
+                "--adb-public-key is required to stage the userdebug product's authenticated ADB key"
+            )
         report = validate_local_manifest(args.manifest, ruby_root)
         stage = stage_product(
             args.aosp_root,
+            adb_public_key=args.adb_public_key,
             apply=args.apply,
             replace_managed_scaffold=args.replace_managed_scaffold,
         )

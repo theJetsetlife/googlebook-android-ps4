@@ -85,7 +85,7 @@ The r30 archive installed on the project HDD is 738,633,529 bytes, SHA-1 `5107f8
 
 The pinned builder accepts an explicit `--api-level 37 --ndk <r30-path>` pair. API 35 remains the default. API 37 uses a separate `portable-v1-api37/native` build directory and a distinct `candidate-api37` output, so it does not reuse or replace the historical API 35 result. The dedicated wrapper is [`scripts/build-boot28-mesa-api37.sh`](../../scripts/build-boot28-mesa-api37.sh); it verifies the NDK archive hashes, r30 revision, API 37 metadata, wrapper, sysroot, and patch snapshots before starting.
 
-The API 37 build completed successfully with exit code 0 and 1,589/1,589 Ninja actions using two jobs. The workspace is `/home/majorxghost/GB01/BOOT28-build-storage/builds/mesa-api37`; the normalized candidate is `/home/majorxghost/GB01/BOOT28-build-storage/candidates/mesa-api37`. Both paths resolve to `/dev/sdc1`, ext4, mounted at `/home/majorxghost/GB01/BOOT28-build-storage`. The project HDD had 476 GiB available before compilation. The candidate has 11 files totaling 49,129,013 bytes, including its manifest and local Ruby `build.prop`. Its `manifest.json` SHA-256 is `57fc1190cfe2af3237519c9d6246c0085c435f6dac4c0ca6f19f4ae3421eff37`; the build log at `/home/majorxghost/GB01/BOOT28-build-storage/reports/mesa-api37-build.log` has SHA-256 `e5ff2b2fc09cb5ba9fc43106397558a5cafcdea5a906dedd2e3e5a97c6343455`. Mesa sources, dependencies, and compiled artifacts are kept under this API 37 workspace; the AOSP source tree and historical API 35 output are separate.
+The API 37 build completed successfully with exit code 0 and 1,589/1,589 Ninja actions using two jobs. On the current host, the workspace is `$BOOT28_BUILD_ROOT/builds/mesa-api37`, the normalized candidate is `$BOOT28_BUILD_ROOT/candidates/mesa-api37`, and the build log is `$BOOT28_BUILD_ROOT/reports/mesa-api37-build.log`. `BOOT28_BUILD_ROOT` currently resolves to `/run/media/majorxghost/BOOT28_BUILD` on `/dev/sdc1` (ext4); the project HDD had 476 GiB available before compilation. The candidate has 11 files totaling 49,129,013 bytes, including its manifest and local Ruby `build.prop`. Its `manifest.json` SHA-256 is `57fc1190cfe2af3237519c9d6246c0085c435f6dac4c0ca6f19f4ae3421eff37`; the build log SHA-256 is `e5ff2b2fc09cb5ba9fc43106397558a5cafcdea5a906dedd2e3e5a97c6343455`. Mesa sources, dependencies, and compiled artifacts are kept under this API 37 workspace; the AOSP source tree and historical API 35 output are separate.
 
 Meson records `platform-sdk-version=37`, `ANDROID_API_LEVEL=37`, `x86_64-linux-android37-clang`, release mode, and the pinned Jaguar target flags in both C and C++ options. The configuration builds Gallium `radeonsi,softpipe` and Vulkan `amd` (RADV), with LLVM disabled for the Mesa drivers. The exact options and direct ELF dependencies are also preserved in the output `manifest.json`. The profile keeps the prior conservative `-mno-bmi` setting, which disables BMI1 even though Jaguar supports it; treat it as a conservative compile profile, not a performance-tuned final profile.
 
@@ -155,9 +155,10 @@ For the API 37 profile, point at the verified r30 install and set fresh HDD work
 
 ```fish
 set -gx PROJECT_ROOT (git rev-parse --show-toplevel)
-set -gx BOOT28_MESA_API37_WORK /path/on/project-hdd/builds/mesa-api37
+set -gx BOOT28_BUILD_ROOT /path/to/project-hdd/BOOT28_BUILD
+set -gx BOOT28_MESA_API37_WORK $BOOT28_BUILD_ROOT/builds/mesa-api37
 set -gx BOOT28_MESA_API37_VENDOR /path/to/local/ruby-16452207/vendor
-set -gx BOOT28_MESA_API37_OUT /path/on/project-hdd/candidates/mesa-api37
+set -gx BOOT28_MESA_API37_OUT $BOOT28_BUILD_ROOT/candidates/mesa-api37
 set -gx BOOT28_MESA_API37_NDK /path/to/android-ndk-r30
 set -gx BOOT28_MESA_API37_NDK_ARCHIVE /path/to/android-ndk-r30-linux.zip
 set -gx BOOT28_MESA_API37_JOBS 2
@@ -167,11 +168,12 @@ bash "$PROJECT_ROOT/scripts/build-boot28-mesa-api37.sh"
 The recorded API 37 run used these paths on the project HDD:
 
 ```fish
-set -gx BOOT28_MESA_API37_WORK /home/majorxghost/GB01/BOOT28-build-storage/builds/mesa-api37
+set -gx BOOT28_BUILD_ROOT /run/media/majorxghost/BOOT28_BUILD
+set -gx BOOT28_MESA_API37_WORK $BOOT28_BUILD_ROOT/builds/mesa-api37
 set -gx BOOT28_MESA_API37_VENDOR /home/majorxghost/GB01/desktop25/vendor-build
-set -gx BOOT28_MESA_API37_OUT /home/majorxghost/GB01/BOOT28-build-storage/candidates/mesa-api37
-set -gx BOOT28_MESA_API37_NDK /home/majorxghost/GB01/BOOT28-build-storage/toolchains/android-ndk-r30
-set -gx BOOT28_MESA_API37_NDK_ARCHIVE /home/majorxghost/GB01/BOOT28-build-storage/toolchains/android-ndk-r30-linux.zip
+set -gx BOOT28_MESA_API37_OUT $BOOT28_BUILD_ROOT/candidates/mesa-api37
+set -gx BOOT28_MESA_API37_NDK $BOOT28_BUILD_ROOT/toolchains/android-ndk-r30
+set -gx BOOT28_MESA_API37_NDK_ARCHIVE $BOOT28_BUILD_ROOT/toolchains/android-ndk-r30-linux.zip
 set -gx BOOT28_MESA_API37_JOBS 2
 bash "$PROJECT_ROOT/scripts/build-boot28-mesa-api37.sh"
 ```
