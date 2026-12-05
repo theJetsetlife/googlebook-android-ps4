@@ -7,6 +7,7 @@ resulting image is development-signed, not production trusted.
 """
 import argparse
 import hashlib
+from importlib.machinery import SourceFileLoader
 import importlib.util
 import json
 import os
@@ -33,7 +34,10 @@ def run(args):
 
 
 def load_avbtool(path):
-    spec = importlib.util.spec_from_file_location("boot28_avbtool", path)
+    # Android installs avbtool as an extensionless Python script; the default
+    # spec loader cannot infer a loader from that filename.
+    loader = SourceFileLoader("boot28_avbtool", str(path))
+    spec = importlib.util.spec_from_loader(loader.name, loader)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
