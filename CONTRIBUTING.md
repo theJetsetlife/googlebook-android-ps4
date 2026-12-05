@@ -6,13 +6,17 @@ Contributions should preserve the Googlebook Ruby desktop target and the existin
 
 Use the [clean-room build guide](docs/BOOT28/CLEANROOM-BUILD.md) to prepare the pinned Android 17 source. It supports Fish and Bash on native Linux, Arch/CachyOS, Debian, and Debian under WSL2. Keep the full AOSP checkout and build output outside the Git repository.
 
-Base proposed changes on `cleanroom` and submit a focused pull request to that branch. The repository keeps `cleanroom` as its only long-lived branch; contributors can use forks or temporary topic branches for review.
+This is a private GitHub repository. Work from `cleanroom` or a temporary topic branch after access has been granted; submit focused changes to `cleanroom`. Do not mirror this repository or its assets to a public fork or public hosting service.
+
+## Private Ruby image inputs
+
+Authorized contributors need access to the private repository to download the required image bundle. Fetch the pinned release with `gh release download`, then run the `verify` and `restore` commands in the [clean-room build guide](docs/BOOT28/CLEANROOM-BUILD.md). The checked-in lock records every raw chunk and partition hash. Do not substitute another Ruby image set or add image blobs to a source commit.
 
 ## Change requirements
 
 1. Keep Android source revisions in the checked-in pinned manifest. Place AOSP modifications in `patches/aosp17/` and document the affected upstream project, base revision, and application method.
 2. Preserve original images and recovery bundles. Build candidates in separate output paths. Do not format, repartition, or write to physical PS4 storage as part of a source change.
-3. Keep AVB private keys, signing credentials, Googlebook/Ruby images, user data, PS4 firmware, and generated disk images out of Git.
+3. Keep AVB private keys, signing credentials, user data, PS4 firmware, and generated candidate images out of Git and release assets. The original Googlebook/Ruby base disk and partition images are intentionally included as versioned assets in the private GitHub release, not as ordinary Git files. Do not copy them to public hosting or a public repository.
 4. Record reproducible commands, artifact hashes, source revisions, and validation limits in the relevant topic document. Do not report compilation as runtime or hardware validation.
 5. Keep changes focused. Update the root README or documentation index when navigation or current project status changes.
 

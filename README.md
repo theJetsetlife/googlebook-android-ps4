@@ -2,7 +2,7 @@
 
 This repository develops an Android 17 port for the PlayStation 4 while preserving the Googlebook Ruby desktop environment. Work combines Android platform integration with the existing PS4 kernel, graphics, input, audio, and boot support.
 
-**Development status — 4 December 2026:** The dedicated `gb01_ps4-cp2a-userdebug` product passed Soong graph generation and a targeted component build of 20,435 Ninja steps. System, product, vendor, and `init_boot` partition candidates have been rebuilt; filesystem metadata checks passed, the product/vendor/init_boot footer checks passed, and the development top-level `vbmeta` verified. Candidate 012 is being assembled from Candidate 011; QEMU boot and Ruby startup are still pending. Physical HDMI scanout and Liverpool acceleration remain unverified.
+**Development status — 5 December 2026:** Candidate 016 passed APEX bootstrap in strict Jaguar TCG after the 128-bit VAES emulation fix, then stopped later when `prng_seeder` could not resolve a Rust symbol. Android boot completion, authenticated ADB, and Ruby startup remain unverified. The five system ELF consumers sharing the affected Abseil hash code were rebuilt as one Jaguar-targeted group; their static ISA audit found no unsupported or undecoded instructions. Candidate 017 is the next runtime check. Physical HDMI scanout and Liverpool acceleration remain unverified.
 
 ## Start here
 
@@ -60,9 +60,11 @@ The clean-room guide supports Fish and Bash on native Linux, including Arch/Cach
 
 QEMU `Virtio` and host-GPU runs validate Android userspace paths. They do not validate Liverpool graphics or PS4 display hardware; strict TCG and KVM results are recorded separately.
 
-## Local inputs and security
+## Proprietary Googlebook/Ruby image inputs
 
-Do not commit AVB private keys, signing credentials, proprietary Googlebook/Ruby images, user data, PS4 firmware, or generated disk images. These assets must be supplied locally. The project documents hashes and interfaces where possible without publishing restricted inputs.
+This GitHub repository and its releases are private. The original Googlebook/Ruby raw disk, `GBVENDOR`, and all source partition images are included as assets in the private release [`boot28-ruby-base-candidate016-2026-12-05`](https://github.com/theJetsetlife/googlebook-android-ps4/releases/tag/boot28-ruby-base-candidate016-2026-12-05). Access is limited to authorized repository collaborators. The images are versioned release assets, not ordinary Git files; their sizes and SHA-256 hashes are pinned in [`docs/BOOT28/ruby-image-bundle-candidate016-2026-12-05.json`](docs/BOOT28/ruby-image-bundle-candidate016-2026-12-05.json). Use the download, verify, and restore steps in the [clean-room guide](docs/BOOT28/CLEANROOM-BUILD.md) before assembling a candidate.
+
+Keep AVB private keys, signing credentials, user data, PS4 firmware, and generated candidate images out of Git and out of release assets. Developers still provide their own local signing keys and userdebug ADB public key.
 
 ## Repository history
 

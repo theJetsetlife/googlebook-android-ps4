@@ -30,8 +30,10 @@ components. This is not a complete or boot-tested PS4 product image.
   the QEMU harness restricts host forwarding to loopback.
 - Provides an empty VINTF device manifest with the observed Ruby target level.
   It makes no HAL claims.
-- Provides a hash-checked local Ruby input-manifest workflow. Proprietary files
-  and images stay outside Git; no AVB keys are part of the manifest.
+- Provides a hash-checked local Ruby configuration-input manifest. Signing keys
+  stay local. The original Ruby base disk and partition images are distributed
+  separately as versioned assets of the private GitHub release, outside normal
+  Git commits.
 
 ## Not yet established
 
@@ -61,9 +63,11 @@ components. This is not a complete or boot-tested PS4 product image.
   Weaver integration remains pending. HWC3 and Minigbm are selected with their
   upstream module-provided init and VINTF fragments; runtime registration and
   policy compatibility remain unverified.
-- No Ruby binaries, system apps, firmware, proprietary libraries, or signing
-  keys are copied by this scaffold. The optional `vendor/gb01/ruby/ruby.mk`
-  hook has no implementation until its inputs and ABI are reviewed.
+- This product scaffold does not itself stage Ruby system/app/library payloads,
+  firmware, or signing keys. The required Googlebook/Ruby base disk and source
+  partitions are included in the private release bundle described below. The
+  optional `vendor/gb01/ruby/ruby.mk` hook has no implementation until its
+  inputs and ABI are reviewed.
 - `checkvintf`, `secilc`, init validation, and hardware behavior have not been
   tested against this product.
 
@@ -89,9 +93,10 @@ only the required configuration files; it does not copy them or the donor image
 into AOSP. The `imports` list must remain empty until each proposed binary or
 configuration file has a documented compatibility decision.
 
-The complete Googlebook/Ruby system, product, vendor, boot, and GBVENDOR image
-inputs are required separately from this three-file reference manifest. Their
-actual bytes are in the hash-locked private release bundle documented in
+The complete Googlebook/Ruby raw disk, system/product/vendor/boot partition
+images, and physical GBVENDOR image are required separately from this three-file
+reference manifest. Their actual bytes are included in the private GitHub
+release bundle documented in
 [`docs/BOOT28/CLEANROOM-BUILD.md`](../../../docs/BOOT28/CLEANROOM-BUILD.md).
 Restore and verify that bundle before image-candidate assembly; do not treat an
 empty `imports` list as permission to omit the base images.
