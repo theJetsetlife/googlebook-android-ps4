@@ -1,0 +1,38 @@
+{
+  "upstream": "https://github.com/qemu/qemu.git",
+  "tag": "v11.1.3",
+  "commit": "005c61c0ef6f6ae615283440b4bb7be51b2c6ddd",
+  "patch": "docs/BOOT28/qemu/qemu-11.1.3-osxsave.patch",
+  "patch_sha256": "efed59ce0ffe6003ff180b0396299e1f3e3e29db24419cb1ed295943f50817ae",
+  "patch_author": "Matthew Leach",
+  "patch_reference": "https://lore-kernel.gnuweeb.org/qemu-devel/20261201-cr4-xsave-feature-flag-fix-v1-1-0c08005af893@collabora.com/",
+  "configure": [
+    "./configure",
+    "--target-list=x86_64-softmmu",
+    "--disable-docs",
+    "--disable-werror",
+    "--disable-gtk",
+    "--disable-sdl",
+    "--enable-kvm",
+    "--enable-tcg"
+  ],
+  "build": [
+    "ninja",
+    "-C",
+    "build",
+    "-j6",
+    "qemu-system-x86_64"
+  ],
+  "status": "compiled in isolated source checkout; tiny OSXSAVE guest regression passed; Android strict profile not yet retested",
+  "compiled_binary_sha256": "f0d3dacf8d1f0caeb3428b1124791e7663697bbfaf7465c1b4bca82085ff7408",
+  "regression": {
+    "command": "python3 scripts/test-qemu-osxsave.py --qemu PATH --report OUTPUT.json",
+    "fixture_sha256": "6da12701aad4fb1c164a833ce8f5066540ba7d25c2651ff701fd871383548015",
+    "system_qemu_sha256": "c43e631d642ba63a5af8f02a555fc679c30d38bdda8d4cd08897c3ca1dfa233a",
+    "system_qemu_result": "timeout after printing B before CR4.OSXSAVE completed",
+    "patched_qemu_result": "exit code 33 and debug output BP within 15 seconds",
+    "scope": "tiny TCG guest only; no Android or PS4 boot acceptance"
+  },
+  "purpose": "Correct CR4.OSXSAVE reserved-bit check for XSAVE without extended XSAVE feature flags; preserve strict CPU exclusions",
+  "install_policy": "isolated binary; system QEMU unchanged"
+}
