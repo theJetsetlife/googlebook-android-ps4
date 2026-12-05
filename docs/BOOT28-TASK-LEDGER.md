@@ -1,5 +1,12 @@
 # BOOT28 task ledger
 
+## December 5 Candidate 017 runtime update
+
+- Completed: assembled Candidate 017 from the hash-verified Ruby base, replaced all five affected system ELF consumers together, and regenerated development vbmeta. AVB verification, logical partition readback, GBVENDOR EROFS readback, preserved LP metadata, and unchanged-range checks passed.
+- QEMU-tested: two valid strict Jaguar TCG runs reached Android first-stage init, mounted system/vendor/product, and scanned 46 APEXes. Both then observed `apexd-bootstrap` exit with SIGSEGV, followed by the configured `bootstrap-apexd-failed` reboot. The reboot is a consequence, not an independent cause.
+- Classified: one run logged ext4 rescuer creation failure (`-EINTR`) and loop38 mount failure; the second did not reproduce those messages. Neither run logged an unhandled Jaguar instruction, init SIGILL, or kernel panic. The direct crash cause remains unresolved without a process backtrace.
+- Evidence: [Candidate 017 runtime report](BOOT28/reports/candidate017-jaguar-runtime-2026-12-05.json), [consumer build report](BOOT28/reports/ps4-jaguar-isa-consumer-build-2026-12-05.json). Android boot completion, authorized ADB, Ruby startup, and PS4 hardware acceptance remain unverified.
+
 ## December 4 evening runtime update
 
 - Completed: Candidate 012 assembly and recorded AVB/partition readback checks; direct EROFS crypto-pair parity against Candidate 011.
@@ -17,7 +24,7 @@
 - Evidence: [partition candidate pipeline](BOOT28/validation/partition-candidate-pipeline.md), [Candidate 014 assembly report](BOOT28/reports/candidate014-gbvendor-assembly-2026-12-04.json).
 
 
-Status as of 4 December 2026. The [engineering handoff](BOOT28/HANDOFF.md) is the source of truth for active host paths and detailed build evidence. This ledger summarizes delivery state without treating compile success as boot or hardware acceptance.
+Status as of 5 December 2026. The [engineering handoff](BOOT28/HANDOFF.md) is the source of truth for active host paths and detailed build evidence. This ledger summarizes delivery state without treating compile success as boot or hardware acceptance; the dated December 4 notes below are historical.
 
 ## Completed
 
@@ -34,18 +41,18 @@ Status as of 4 December 2026. The [engineering handoff](BOOT28/HANDOFF.md) is th
 - Captured the ACK 6.18.21 PS4 source snapshot, portable kernel configuration, and kernel-only BOOT28 probe bundle. The probe has not established a PS4 Android userspace boot.
 - Assembled an earlier separate raw HWC3 candidate and completed host image preflight. It is not assembled from the 4 December targeted build outputs and has not been booted on PS4; see the [development image candidate](BOOT28/validation/development-image-candidate.md) and [host preflight](BOOT28/validation/host-preflight.md).
 - Recorded host VINTF and SELinux policy checks for the earlier HWC3 candidate. Those checks apply to their identified artifacts and do not establish current-candidate runtime behavior.
-- Updated the public documentation for Fish and Bash workflows on native Linux, Arch/CachyOS, Debian, and Debian under WSL2. Added a project navigation index and contribution guide.
+- Updated the repository documentation for Fish and Bash workflows on native Linux, Arch/CachyOS, Debian, and Debian under WSL2. Added a project navigation index and contribution guide.
 
 ## In progress
 
-- Module discovery is complete; see [module inventory](BOOT28/reports/module-inventory-2026-12-04.json). The six-job PS4 build is complete and recorded above. Its module selection does not establish APEX activation, boot behavior, Ruby compatibility, or hardware composition. No image is assembled yet. KeyMint, Gatekeeper, SharedSecret, SecureClock, and Weaver were not part of this PS4 target batch.
+- Module discovery is complete; see [module inventory](BOOT28/reports/module-inventory-2026-12-04.json). Candidate 017 is assembled and its strict-TCG result is recorded above; it does not establish Android boot completion, Ruby compatibility, or hardware composition. KeyMint, Gatekeeper, SharedSecret, SecureClock, and Weaver were not part of the earlier PS4 component batch.
 - Establish the minimum compatible Android runtime replacement set, including linker, Bionic, crypto, compression, APEX signing, linker namespaces, symbol versions, and Ruby framework compatibility.
 - Complete PS4 Android product integration while preserving the existing Ruby desktop and PS4 boot, kernel, and graphics stack. The current product tree remains a scaffold; it has not selected a first-stage fstab or integrated Ruby runtime assets.
 - Generated Ninja settings confirm `ALLOW_PERMISSIVE_SELINUX=1` for Jaguar first-stage init and libinit; see [compiler-setting evidence](BOOT28/reports/init-debug-flags-2026-12-04.json). Integrate and runtime-test the development `userdebug` configuration, permissive SELinux boot behavior, authenticated root ADB, and persistent AVC/logcat collection. The key input is now staged in the active source tree, but component compilation does not establish these behaviors in a booted image.
 - Validate KeyMint, Gatekeeper, SharedSecret, SecureClock, and any supported Weaver implementation. Do not represent software HALs as hardware-backed security.
 - Complete VINTF and SELinux integration for the assembled candidate, including init service declarations, contexts, permissions, and permissive development logging.
 - Resolve the Candidate 011 OpenCV AVX-baseline rejection with Jaguar CPUID, XCR0, and instruction-execution evidence.
-- Finish reproducible strict-TCG and KVM QEMU profiles, including the separation of Virtio graphics results from PS4 Liverpool validation. No new assembled raw candidate currently exists on the active 1 TB HDD. Candidate 011 is available on the mounted 640 GB archive at `/run/media/majorxghost/276eaec5-e001-40ca-a909-7eab06b48e7b1/BOOT28-assembled-candidate-011/BOOT28-development.raw` with its partition readbacks and prior QEMU runs; its reported SHA-256 is `0d8bfafc9b29f48f0b8f14161c611834b82d9c2b0c5fa94476abedb8a1805ed9`. Preserve it as the runtime recovery baseline. Read-only EROFS inspection shows Candidate 011 is not a debug candidate: `/system/build.prop` says `ro.build.type=user`, `ro.debuggable=0`, and its product partition lacks `/etc/security/adb_keys`; it also ran SELinux enforcing. The image assembler now extracts source `super` metadata from the selected source image instead of relying on a prior worktree path. The next QEMU run needs a new candidate with the PS4 userdebug init, authenticated ADB key/property and updated AVB product descriptor. The graph-only validation did not produce that image.
+- Continue strict-TCG and fast-KVM QEMU profiles separately, including the separation of Virtio graphics results from PS4 Liverpool validation. Candidate 011 remains the older recovery baseline; Candidate 017 is the current strict-TCG candidate and is not boot-accepted. Capture a process-level backtrace for its APEX bootstrap SIGSEGV before attributing the failure to CPU features or dispatch.
 - Resolve the Kati warning about OTA VINTF kernel requirements and the external prebuilt PS4 kernel before image/package assembly.
 
 ## Physical PS4 acceptance pending

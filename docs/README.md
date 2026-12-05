@@ -10,6 +10,8 @@ Use this page to find current project status, setup instructions, and engineerin
 | [Task ledger](BOOT28-TASK-LEDGER.md) | Completed work, in-progress tasks, and open blockers |
 | [Clean-room build guide](BOOT28/CLEANROOM-BUILD.md) | Linux, Arch/CachyOS, Debian, WSL2, Fish, and Bash setup |
 | [Source lock](BOOT28/SOURCE-LOCK.md) | Pinned AOSP manifest, kernel base, patches, and local-only inputs |
+| [Candidate 017 runtime report](BOOT28/reports/candidate017-jaguar-runtime-2026-12-05.json) | Strict Jaguar TCG runs, APEX bootstrap failure, and causal classification |
+| [Jaguar consumer build report](BOOT28/reports/ps4-jaguar-isa-consumer-build-2026-12-05.json) | Coordinated five-consumer build, ELF hashes, Build IDs, and static ISA audit |
 | [Cuttlefish component build report](BOOT28/build-reports/targeted-components-2026-12-04.json) | Reference-product build, module resolution, artifact hashes, and scope |
 | [PS4 component build report](BOOT28/build-reports/ps4-targeted-components-2026-12-04.json) | Dedicated PS4 build command, artifact hashes, and validation limits |
 | [Compiled AOSP artifact bundle](../artifacts/boot28-cp2a-userdebug-2026-12-04/) | Selected PS4 userdebug binaries, hashes, build report, and Ninja action journal; excludes keys and disk images |

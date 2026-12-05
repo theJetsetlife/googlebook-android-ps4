@@ -1,0 +1,112 @@
+{
+  "schema": "BOOT28-Candidate-QEMU-Runtime-v1",
+  "date": "2026-12-05",
+  "purpose": "Record strict Jaguar TCG results for Candidate 017 after the coordinated five-consumer rebuild.",
+  "candidate": {
+    "id": "Candidate 017",
+    "image": "$BOOT28_BUILD_ROOT/candidates/candidate017-jaguar-aes-consumers/assembled/BOOT28-development.raw",
+    "sha256": "3101ae150bda2d0865ce3cd4cc209fdf337cf26d27d5070b9b5c9ec83f3255d2",
+    "source_candidate": "Candidate 016 Ruby base restored from the hash-verified private release bundle",
+    "source_sha256": "78e8538113a34d767fec2744980134e0d4472dcc4017e83471c7568105a1c302",
+    "assembly": {
+      "avb_descriptors_and_signature": "passed with the local development signing key",
+      "logical_partition_readback": "passed",
+      "gbvendor_erofs_readback": "passed",
+      "lp_metadata_preserved": true,
+      "unchanged_ranges_verified": true,
+      "physical_storage_written": false
+    },
+    "system_partition_sha256": "6bf1280106a02658572470dafde9d035c57d10e11c1c73d9d688782f8dc13214",
+    "vbmeta_partition_sha256": "dd142154369d8f66f14cb7e69e9f1a9b5ed24bdc9c4e0c9d3d261c0c87282c2b"
+  },
+  "build": {
+    "consumer_report": "ps4-jaguar-isa-consumer-build-2026-12-05.json",
+    "targets": [
+      "libprotobuf-cpp-full",
+      "libprotobuf-cpp-lite",
+      "pbtombstone",
+      "service.incremental",
+      "libGLESv2_angle"
+    ],
+    "ninja_actions": 4828,
+    "exit_code": 0,
+    "static_isa_audit": {
+      "binary_count": 5,
+      "unsupported_instructions": 0,
+      "unverified_instructions": 0,
+      "decode_errors": 0,
+      "runtime_faults": []
+    }
+  },
+  "qemu": {
+    "version": "11.1.3",
+    "binary_sha256": "ba953f95df416a4e6de9c33cf232c656ddf09afb9bed5fe82a64cae9f9b1e0b4",
+    "profile": "strict-jaguar-tcg",
+    "cpu_identity": "AMD family 22, model 17, stepping 3 from one Aeolia PS4 sample",
+    "vcpus": 8,
+    "memory_mib": 8192,
+    "candidate_backing_read_only": true,
+    "disposable_qcow2_overlay": true,
+    "bootargs_sha256": "501c820688f04499629db14c4d4c34029fb3fab2009c068fb5b51b73d75d8978",
+    "adb_key_selection": "local paired userdebug key selected; guest authorization was not observed"
+  },
+  "runs": [
+    {
+      "id": "candidate017-consumers-strict-tcg-001",
+      "result": "$BOOT28_BUILD_ROOT/qemu/candidate017-consumers-strict-tcg-001/result.json",
+      "serial_log": "$BOOT28_BUILD_ROOT/qemu/candidate017-consumers-strict-tcg-001/serial.log",
+      "qemu_exit_code": 0,
+      "timed_out": false,
+      "first_stage_init": true,
+      "system_vendor_product_mounted": true,
+      "preinstalled_apexes_scanned": 46,
+      "apexd_bootstrap_exit": "SIGSEGV",
+      "ext4_workqueue_failure": "workqueue rescuer creation for ext4-rsv-conversion returned -EINTR; loop38 mount failed",
+      "configured_reboot_reason": "bootstrap-apexd-failed",
+      "unhandled_jaguar_instruction": false,
+      "init_sigill": false,
+      "kernel_panic": false,
+      "android_boot_completed": false,
+      "adb_authorized": false,
+      "ruby_desktop_started": false
+    },
+    {
+      "id": "candidate017-consumers-strict-tcg-003",
+      "result": "$BOOT28_BUILD_ROOT/qemu/candidate017-consumers-strict-tcg-003/result.json",
+      "serial_log": "$BOOT28_BUILD_ROOT/qemu/candidate017-consumers-strict-tcg-003/serial.log",
+      "qemu_exit_code": 0,
+      "timed_out": false,
+      "first_stage_init": true,
+      "system_vendor_product_mounted": true,
+      "preinstalled_apexes_scanned": 46,
+      "apexd_bootstrap_exit": "SIGSEGV",
+      "ext4_workqueue_failure": "not observed",
+      "configured_reboot_reason": "bootstrap-apexd-failed",
+      "unhandled_jaguar_instruction": false,
+      "init_sigill": false,
+      "kernel_panic": false,
+      "android_boot_completed": false,
+      "adb_authorized": false,
+      "ruby_desktop_started": false
+    }
+  ],
+  "excluded_attempts": [
+    {
+      "id": "candidate017-consumers-strict-tcg-002",
+      "status": "excluded from candidate evidence",
+      "reason": "The PS4 userdebug argument fragment was supplied instead of the full generated bootargs file. Its comment words reached the kernel command line and caused an early 'Too many boot init vars' panic before Android init. The guest was stopped and no candidate compatibility conclusion is drawn from this attempt.",
+      "candidate_backing_read_only": true
+    }
+  ],
+  "causal_classification": {
+    "earliest_repeatable_runtime_failure": "apexd-bootstrap receives SIGSEGV during APEX activation/mount processing after scanning 46 preinstalled APEXes",
+    "configured_reboot": "consequence of apexd-bootstrap failure, not an independent root cause",
+    "ext4_workqueue_rescuer_failure": "observed in run 001 only; not reproduced in run 003 and not established as the SIGSEGV cause",
+    "unsupported_jaguar_instruction": "not observed in either valid run",
+    "incorrect_qemu_cpu_feature_configuration": "not indicated by the available logs; strict TCG models one Aeolia sample and does not establish exact physical-CPU equivalence",
+    "defective_runtime_cpu_dispatch": "not identified; static audit found no unsupported instruction in the five rebuilt consumers, but the SIGSEGV has no captured process backtrace",
+    "missing_instruction_in_kernel_isa_emulation": "not observed; no unhandled-instruction or init-SIGILL marker was recorded",
+    "root_cause": "unresolved; preserve the full logs and obtain a crash backtrace or equivalent process-level evidence before attributing the SIGSEGV"
+  },
+  "conclusion": "The grouped consumer build and static Jaguar ISA audit passed, and both valid strict-TCG runs reached first-stage init, mounted system/vendor/product, and scanned 46 APEXes. APEX bootstrap then reproducibly exited with SIGSEGV. Android boot acceptance, authorized ADB, Ruby startup, and physical PS4 behavior remain unverified."
+}
