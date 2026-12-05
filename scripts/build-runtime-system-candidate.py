@@ -2,6 +2,7 @@
 """Rebuild Ruby system_a with the Android 17 runtime APEX and Jaguar linker.
 
 Run as root so fsck.erofs can preserve Android uid/gid, mode and SELinux xattrs.
+For unprivileged cleanroom hosts, run under fakeroot and pass --allow-fakeroot.
 The script only writes to a new output directory and never touches block devices.
 """
 import argparse
@@ -152,6 +153,8 @@ def main():
     parser.add_argument("--fsck-erofs", default="fsck.erofs")
     parser.add_argument("--resume", action="store_true",
                         help="reuse a completed tree and EROFS image after an AVB-tool failure")
+    parser.add_argument("--allow-fakeroot", action="store_true",
+                        help="allow fakeroot metadata emulation when FAKEROOTKEY is set")
     args = parser.parse_args()
 
     if not any((args.runtime_apex, args.bootstrap_linker, args.bootstrap_lib_dir,
@@ -159,8 +162,11 @@ def main():
                 args.add_file, args.add_symlink)):
         parser.error("Specify at least one replacement")
 
-    if os.geteuid() != 0:
-        raise SystemExit("Run this script through sudo to preserve Android ownership and SELinux xattrs")
+    fakeroot_active = bool(os.environ.get("FAKEROOTKEY"))
+    if os.geteuid() != 0 and not (args.allow_fakeroot and fakeroot_active):
+        raise SystemExit(
+            "Run this script through sudo, or use fakeroot with --allow-fakeroot"
+        )
     for name in ("system_partition", "runtime_apex", "bootstrap_linker", "system_build_prop", "avbtool"):
         if getattr(args, name) is None:
             continue
@@ -470,6 +476,7 @@ def main():
         "format": "BOOT28-Ruby-system-a-development-candidate",
         "signed_or_avb_verified": False,
         "physical_storage_written": False,
+        "metadata_execution_mode": "fakeroot" if fakeroot_active else "root",
         "source_system_partition": str(args.system_partition),
         "source_system_partition_sha256": sha256(args.system_partition),
         "filesystem_uuid": fs_uuid,

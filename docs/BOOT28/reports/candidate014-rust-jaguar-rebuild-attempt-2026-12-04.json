@@ -60,7 +60,15 @@
       "libmemchr.dylib.so": 211,
       "libregex_automata.dylib.so": 2
     },
-    "avx2_disposition": "unclassified; static report requires source-backed runtime-dispatch review before integration",
+    "avx2_disposition": "all findings symbolized and source-classified as guarded CPU-dispatched optimization paths; the actual candidate run under the Jaguar CPUID profile was interrupted by host thermal protection before Android userspace",
+    "classification_sources": {
+      "rust_jaguar_flags": "build/soong/rust/config/x86_64_device.go:32-37 sets target-cpu=btver2 and disables aes,pclmulqdq,avx2,bmi2,fma,tbm",
+      "keystore2_rand_chacha": "external/rust/android-crates-io/crates/ppv-lite86/src/x86_64/mod.rs:258-299; refill_wide::impl_avx2 is reached after is_x86_feature_detected!(\"avx2\")",
+      "aho_corasick": "external/rust/android-crates-io/crates/aho-corasick/src/packed/teddy/builder.rs:124-143,690-710; AVX2 Teddy builders require is_available_avx2, which uses is_x86_feature_detected!(\"avx2\")",
+      "memchr_and_regex_automata": "external/rust/android-crates-io/crates/memchr/src/arch/x86_64/avx2/memchr.rs:86-108 and avx2/packedpair.rs; AVX2 implementation availability uses is_x86_feature_detected!(\"avx2\")"
+    },
+    "classification_map_external": "/run/media/majorxghost/BOOT28_BUILD/reports/rust-jaguar-classifications-2026-12-04.json",
+    "symbolized_report_external": "/run/media/majorxghost/BOOT28_BUILD/reports/rust-jaguar-isa-audit-classified-2026-12-04.json",
     "full_report_external": "/run/media/majorxghost/BOOT28_BUILD/reports/rust-jaguar-isa-audit-2026-12-04.json",
     "summary_external": "/run/media/majorxghost/BOOT28_BUILD/reports/rust-jaguar-isa-audit-2026-12-04.md"
   },
@@ -70,18 +78,53 @@
     "retained_log_external": "/home/majorxghost/BOOT28-work/BOOT28/reports/keystore2-jaguar-build-2026-12-04.log"
   },
   "integration": {
-    "candidate_created": false,
-    "reason": "The targeted build removes the previously observed GFNI instruction from aconfigd-system and its rebuilt libstd, but the mandatory ISA scan still reports 571 AVX2 sites without source-backed dispatch classifications.",
+    "candidate_created": true,
+    "candidate_name": "candidate015-rust-jaguar-assembled",
+    "candidate_image": "/run/media/majorxghost/BOOT28_BUILD/candidates/candidate015-rust-jaguar-assembled/BOOT28-development.raw",
+    "candidate_image_sha256": "339dcd2c5672b935a1a7d64ad16860ddad186aaa15546deeba36c7e2b4594a09",
+    "system_image": "/run/media/majorxghost/BOOT28_BUILD/candidates/candidate015-rust-jaguar/system/system-a-avb.img",
+    "system_image_sha256": "90c0a9fb417916c8a8a1e0180b93203e6e9d7f4e2e8d34fbcb2e105101c23771",
+    "system_build_report_external": "/run/media/majorxghost/BOOT28_BUILD/candidates/candidate015-rust-jaguar/system/candidate.json",
+    "system_builder_metadata_mode": "fakeroot",
+    "vbmeta_image": "/run/media/majorxghost/BOOT28_BUILD/candidates/candidate015-rust-jaguar/vbmeta/vbmeta-a-development.img",
+    "vbmeta_image_sha256": "9cb706767ada66e47fa1d8d543a207014570a61c7a2be3ed5f4a5b5e4aec4287",
+    "assembly_report_external": "/run/media/majorxghost/BOOT28_BUILD/candidates/candidate015-rust-jaguar-assembled/candidate.json",
+    "changed_files": 52,
+    "changed_rust_shared_libraries": 50,
+    "system_metadata_roundtrip": "passed for content, uid, gid, mode, mtime, and SELinux xattrs",
+    "candidate_assembly": "passed AVB verification with new system descriptor; logical partition readbacks and unchanged partition ranges verified",
+    "development_avb_public_key_sha256": "c2ee92a4d811f12febb45043f55b2c78b63a3668c7c7020271c1b7c0a2d918d1",
+    "adb_key": "Candidate 014 product partition retained unchanged; runner supplied /home/majorxghost/.android/adbkey.pub and selected its matching local private key",
+    "candidate014_unchanged": true,
     "physical_storage_written": false,
-    "adb_authorization_private_key_accessed": false,
+    "reason": "Static source review classifies all 571 AVX2 sites as runtime-dispatched and Jaguar baseline Rust flags disable AVX2. Strict Jaguar TCG runs were stopped after host temperature exceeded 90 C, before Android userspace or the new Rust consumers could be observed.",
+    "adb_authorization_private_key_selected_by_runner": true,
     "development_avb_private_key_committed": false
   },
   "runtime_validation": {
-    "qemu_run_performed": false,
+    "qemu_run_performed": true,
+    "profile": "strict-jaguar-tcg",
+    "candidate_sha256": "339dcd2c5672b935a1a7d64ad16860ddad186aaa15546deeba36c7e2b4594a09",
+    "temperature_stop_threshold_c": 90,
+    "attempts": [
+      {
+        "report_external": "/run/media/majorxghost/BOOT28_BUILD/qemu/candidate015-strict-jaguar-tcg-001/result.json",
+        "interrupted": "SIGINT after Tctl reached 97.8 C; guest stopped",
+        "kernel_boot_log_captured": true,
+        "android_userspace_started": false
+      },
+      {
+        "report_external": "/run/media/majorxghost/BOOT28_BUILD/qemu/candidate015-strict-jaguar-tcg-002/result.json",
+        "interrupted": "SIGINT after Tctl reached 99.5 C; guest stopped",
+        "qemu_affinity": "single host CPU via taskset",
+        "kernel_boot_log_captured": true,
+        "android_userspace_started": false
+      }
+    ],
     "physical_ps4_run_performed": false,
     "boot_completion": "not established",
     "adb_authorization": "not reached",
     "ruby_desktop": "not reached"
   },
-  "next_action": "Trace every AVX2 site in the rebuilt boot consumers to Rust crate runtime-dispatch guards and verify Jaguar CPUID behavior; then audit dependency closure against Candidate 014, integrate the compatible Rust artifact set into a new development-signed candidate, and run bounded Jaguar-profile QEMU validation."
+  "next_action": "After the host cools, run one bounded strict Jaguar TCG probe with active temperature monitoring. Confirm the rebuilt aconfigd-system and keystore2 start without SIGILL and capture the Jaguar guest CPUID/feature-dispatch behavior. Continue Android boot investigation if the guest passes the prior Rust blocker."
 }

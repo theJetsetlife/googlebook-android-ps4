@@ -7,8 +7,11 @@ It does not open or write a PS4 block device.
 
 The source Ruby images, AOSP build output, and signing key are operator inputs
 and stay outside Git. Run the EROFS builders as root so file ownership and
-SELinux metadata can be preserved. Keep each output directory unique; the
-builders refuse to overwrite an existing candidate.
+SELinux metadata can be preserved. The system builder also supports unprivileged
+cleanroom hosts through `fakeroot -- ... --allow-fakeroot`; it requires the
+`FAKEROOTKEY` environment provided by fakeroot and still checks the full EROFS
+metadata round trip. Keep each output directory unique; the builders refuse to
+overwrite an existing candidate.
 
 ## Inputs and signing keys
 
@@ -63,6 +66,28 @@ sudo python3 "$REPO/scripts/build-runtime-system-candidate.py" \
   --add-symlink "system/bin/logpersist.cat=logpersist.start,0,0,u:object_r:system_file:s0" \
   --add-symlink "system/bin/logpersist.stop=logpersist.start,0,0,u:object_r:system_file:s0" \
   --output "$BUILD/candidates/system-userdebug-001" \
+  --avbtool "$(command -v avbtool)" --fec "$(command -v fec)"
+
+# On a cleanroom host without sudo access, use the same system-builder
+# arguments through fakeroot and add --allow-fakeroot. This loop stages every
+# Rust shared library produced by the build that already exists in the source
+# system image, keeping the Rust ABI set together.
+replace_args=(
+  --replace-file "system/bin/aconfigd-system=$AOSP_OUT/system/bin/aconfigd-system"
+  --replace-file "system/bin/keystore2=$AOSP_OUT/system/bin/keystore2"
+)
+for library in "$AOSP_OUT"/system/lib64/*.dylib.so; do
+  name=${library##*/}
+  if dump.erofs --path="system/lib64/$name" "$BASE/partitions/system_a.img" 2>&1 \
+      | rg -q '^Path : /system/lib64/'; then
+    replace_args+=(--replace-file "system/lib64/$name=$library")
+  fi
+done
+fakeroot -- python3 "$REPO/scripts/build-runtime-system-candidate.py" \
+  --allow-fakeroot \
+  --system-partition "$BASE/partitions/system_a.img" \
+  "${replace_args[@]}" \
+  --output "$BUILD/candidates/system-rust-jaguar-001" \
   --avbtool "$(command -v avbtool)" --fec "$(command -v fec)"
 
 sudo python3 "$REPO/scripts/build-product-partition-candidate.py" \
