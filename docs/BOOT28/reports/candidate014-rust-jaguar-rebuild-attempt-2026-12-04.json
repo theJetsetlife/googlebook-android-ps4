@@ -1,0 +1,87 @@
+{
+  "format": "BOOT28-Rust-Jaguar-remediation-build",
+  "date": "2026-12-04",
+  "scope": "Rebuild Candidate 014 Rust boot consumers from the complete Android 17 PS4 userdebug source tree and gate integration on Jaguar ISA review",
+  "base_candidate": {
+    "name": "candidate014",
+    "sha256": "73b2809d9453c2a2de3c1ba4136cc93fdb3f982f47e38e066caa9d43810ff7fb",
+    "modified": false
+  },
+  "build": {
+    "source": "/run/media/majorxghost/BOOT28_BUILD/aosp-source/android17-full",
+    "output": "/home/majorxghost/GB01/aosp-out",
+    "product": "gb01_ps4",
+    "android_release": "17",
+    "build_variant": "userdebug",
+    "target_arch": "x86_64",
+    "target_arch_variant": "jaguar",
+    "target_cpu_variant": "generic",
+    "rust_toolchain": "1.93.1",
+    "command": "source build/envsetup.sh && lunch gb01_ps4-cp2a-userdebug && m -j4 aconfigd-system keystore2",
+    "result": "success",
+    "soong_actions": 5189,
+    "elapsed": "21m28s",
+    "log_external": "/run/media/majorxghost/BOOT28_BUILD/reports/rust-jaguar-targeted-build-2026-12-04.log"
+  },
+  "artifacts": {
+    "aconfigd-system": {
+      "path": "/run/media/majorxghost/BOOT28_BUILD/aosp-source/android17-full/out/target/product/ps4/system/bin/aconfigd-system",
+      "sha256": "7b3c9ee6ac81f1557a831adbbeda8443f5fa37d3e372b3450b9c94f1d0cdad1c",
+      "build_id": "c9080463a3568e4f832dc2102f650878",
+      "dynamic_libstd": true,
+      "gfni_instructions": 0,
+      "unsupported_or_unclassified_instructions": 0
+    },
+    "keystore2": {
+      "path": "/run/media/majorxghost/BOOT28_BUILD/aosp-source/android17-full/out/target/product/ps4/system/bin/keystore2",
+      "sha256": "e2b0b3bb1fbcc3caf964eaaa7d0ad493c1a9a8d53dbe701940eb6ff5b1fcc983",
+      "build_id": "af7d96cd8940e3d477d6bb15442481d1",
+      "rust_statically_linked": true,
+      "gfni_instructions": 0
+    },
+    "libstd": {
+      "path": "/run/media/majorxghost/BOOT28_BUILD/aosp-source/android17-full/out/target/product/ps4/system/lib64/libstd.dylib.so",
+      "sha256": "4fa07c85aa0f361dc01feb8f3413c08e01d9817e427188ea7419662e4f743073",
+      "build_id": "ab474127226ea4eb8e12295faa64aa27",
+      "soname": "libstd.dylib.so",
+      "gfni_instructions": 0
+    }
+  },
+  "isa_audit": {
+    "tool": "scripts/boot28-isa-audit.py",
+    "capstone_version": "5.0.9",
+    "artifacts_scanned": 52,
+    "decode_issues": 0,
+    "gfni_findings": 0,
+    "avx2_findings": 571,
+    "avx2_by_file": {
+      "keystore2": 100,
+      "libaho_corasick.dylib.so": 258,
+      "libmemchr.dylib.so": 211,
+      "libregex_automata.dylib.so": 2
+    },
+    "avx2_disposition": "unclassified; static report requires source-backed runtime-dispatch review before integration",
+    "full_report_external": "/run/media/majorxghost/BOOT28_BUILD/reports/rust-jaguar-isa-audit-2026-12-04.json",
+    "summary_external": "/run/media/majorxghost/BOOT28_BUILD/reports/rust-jaguar-isa-audit-2026-12-04.md"
+  },
+  "previous_legacy_checkout_attempt": {
+    "source": "/home/majorxghost/GB01/aosp17-clean",
+    "disposition": "superseded diagnostic; this partial checkout failed Soong graph resolution and is not the canonical build source",
+    "retained_log_external": "/home/majorxghost/BOOT28-work/BOOT28/reports/keystore2-jaguar-build-2026-12-04.log"
+  },
+  "integration": {
+    "candidate_created": false,
+    "reason": "The targeted build removes the previously observed GFNI instruction from aconfigd-system and its rebuilt libstd, but the mandatory ISA scan still reports 571 AVX2 sites without source-backed dispatch classifications.",
+    "physical_storage_written": false,
+    "adb_authorization_private_key_accessed": false,
+    "development_avb_private_key_committed": false
+  },
+  "runtime_validation": {
+    "qemu_run_performed": false,
+    "physical_ps4_run_performed": false,
+    "boot_completion": "not established",
+    "adb_authorization": "not reached",
+    "ruby_desktop": "not reached"
+  },
+  "next_action": "Trace every AVX2 site in the rebuilt boot consumers to Rust crate runtime-dispatch guards and verify Jaguar CPUID behavior; then audit dependency closure against Candidate 014, integrate the compatible Rust artifact set into a new development-signed candidate, and run bounded Jaguar-profile QEMU validation."
+}
