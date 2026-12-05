@@ -63,11 +63,24 @@
     "physical_storage_written": false
   },
   "candidate014_runtime": {
-    "status": "pending",
-    "profile_planned": "fast-kvm",
-    "reason": "Host thermal cooldown required before the bounded runtime probe",
+    "run_id": "candidate014-fast-kvm-001",
+    "status": "QEMU-tested; timed out without Android boot acceptance",
+    "profile": "fast-kvm",
+    "qemu_version": "11.1.3",
+    "qemu_exit_code": 0,
+    "timed_out": true,
+    "serial_log_sha256": "596f768310f18a9388448343229b6509240da266c65e3b95754c61bb22f39f22",
+    "kernel_sha256": "9c8c267a068a3235560811e1253dd3e366d634979d9917741d766aefa5968b1c",
+    "initramfs_sha256": "6a07862f0d16c67a8a7fc3ad6f5be88eb48bafea981157c5fd024d4dc87251eb",
+    "android_init_first_stage_started": true,
+    "system_vendor_product_mounted": true,
+    "gbvendor_boringssl_self_tests": "Both vendor and system BoringSSL self-test services exited with status 0",
+    "aconfigd_system": "SIGILL persists in early and post-fs platform init; faulting artifact remains /system/bin/aconfigd-system",
+    "keystore2": "repeated SIGILL service restarts observed",
+    "adb_authorized": false,
+    "boot_completed": false,
+    "ruby_desktop_started": false,
     "adb_key_source": "operator's authorized ~/.android/adbkey.pub; private key remains local",
-    "android_boot_completed": "not tested",
     "physical_ps4_tested": false
   },
   "userdebug_adb_key": {
@@ -86,7 +99,8 @@
     "git_diff_check": "passed"
   },
   "limitations": [
-    "Candidate 014 runtime behavior remains untested until the bounded QEMU probe completes.",
+    "Candidate 014 reached Android first-stage and mounted its filesystems, but did not reach boot completion.",
+    "The root cause of aconfigd-system and keystore2 SIGILL remains unresolved.",
     "Candidate 013 host-KVM behavior does not establish Jaguar ISA compatibility.",
     "The separate GFNI SIGILL observed in aconfigd-system remains unresolved for Jaguar.",
     "No ADB authorization, Android boot completion, Ruby desktop, accelerated graphics, or physical PS4 acceptance is established."

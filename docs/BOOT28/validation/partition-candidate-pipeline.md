@@ -188,10 +188,14 @@ That evidence corrected the vendor replacement path.
 Candidate 014 was assembled from Candidate 013 with the replacement in
 GBVENDOR. Its raw image SHA-256 is
 `73b2809d9453c2a2de3c1ba4136cc93fdb3f982f47e38e066caa9d43810ff7fb`; vbmeta
-verification and all logical partition readbacks passed. The KVM runtime probe
-and its result are recorded separately in the current handoff when available.
-No Android boot completion, desktop, GPU acceleration, or physical PS4 result
-is inferred from offline assembly.
+verification and all logical partition readbacks passed. The bounded
+`candidate014-fast-kvm-001` run reached first-stage init and mounted all three
+filesystems. Both BoringSSL self-tests exited successfully, while
+`aconfigd-system` and `keystore2` still SIGILLed. The run timed out without
+boot completion, ADB authorization, or Ruby startup. Its serial hash and exact
+observations are in the [Candidate 014 report](../reports/candidate014-gbvendor-assembly-2026-12-04.json).
+This host-KVM result does not establish Jaguar compatibility, graphics
+acceleration, or physical PS4 behavior.
 
 The current host unit and syntax checks are:
 

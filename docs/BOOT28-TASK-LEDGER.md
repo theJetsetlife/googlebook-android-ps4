@@ -12,7 +12,8 @@
 
 - QEMU-tested: Candidate 013 mounted physical `GBVENDOR` at `/vendor`; the earlier Candidate 013 `vendor_a` library replacement therefore did not change the BoringSSL library used by the failing vendor service.
 - Implemented and host-validated: added a raw GBVENDOR EROFS replacement path with ownership, mode, timestamp, and SELinux-xattr round-trip verification. Candidate 014 contains that image and passes vbmeta verification, logical-partition readback, and GBVENDOR EROFS checks.
-- Pending: bounded Candidate 014 KVM runtime probe after host thermal cooldown. No Android boot, ADB, desktop, graphics, or physical PS4 acceptance is claimed.
+- QEMU-tested: bounded Candidate 014 KVM run passed both BoringSSL self-tests after the GBVENDOR correction, but `aconfigd-system` and `keystore2` still SIGILLed; the run timed out without boot completion or authorized ADB.
+- Remaining: identify and fix the earliest Jaguar-incompatible userspace instruction path. No Ruby desktop, graphics, or physical PS4 acceptance is claimed.
 - Evidence: [partition candidate pipeline](BOOT28/validation/partition-candidate-pipeline.md), [Candidate 014 assembly report](BOOT28/reports/candidate014-gbvendor-assembly-2026-12-04.json).
 
 
