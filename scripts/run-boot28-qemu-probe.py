@@ -16,6 +16,7 @@ import os
 from pathlib import Path
 import re
 import shutil
+import signal
 import socket
 import struct
 import subprocess
@@ -25,26 +26,36 @@ import time
 
 QEMU_VERSION_PIN = "11.1.3"
 STRICT_CPU = (
-    "Opteron_G5,vendor=AuthenticAMD,family=22,model=0,stepping=1,"
+    "qemu64,vendor=AuthenticAMD,family=22,model=0,stepping=1,"
     "model-id=AMD Jaguar Family 16h synthetic profile,"
-    "+bmi1,-bmi2,-fma,-fma4,-xop,-tbm,-l3-cache,-misalignsse,-svm,"
-    "-aes,-pclmulqdq,-avx2,-rdrand,-rdseed,-movbe,-adx,-vaes,-gfni,"
-    "-vpclmulqdq,-avx512f,-avx512vl,-sha-ni,+avx,+f16c,+xsave,"
-    "-xsaveopt,-xsavec,-xsaves"
+    "+sse3,+ssse3,+sse4.1,+sse4.2,+popcnt,+sse4a,+abm,+bmi1,+movbe,+rdrand,"
+    "+avx,+f16c,+xsave,"
+    "-avx2,-bmi2,-fma,-fma4,-xop,-tbm,-adx,-rdseed,"
+    "-aes,-pclmulqdq,-vaes,-gfni,-vpclmulqdq,-avx512f,-avx512vl,-sha-ni,"
+    "-fsgsbase,-invpcid,-xgetbv1,-clflushopt,-smap,-smep,"
+    "-xsaveopt,-xsavec,-xsaves,-fxsr-opt,-osvw,-topoext,-3dnowprefetch,"
+    "-l3-cache,-misalignsse,-svm,-hypervisor,-kvm,-tcg-cpuid,-vmware-cpuid-freq"
 )
 SMP_TOPOLOGY = "cpus=8,sockets=1,dies=1,clusters=1,modules=2,cores=4,threads=1"
 CPU_FLAG_REPORT = {
+    "classification": "conservative synthetic family-16 ISA allowlist; not a PS4 SKU dump",
+    "source": "AMD BKDG 52740 Rev 3.06, Family 16h Models 30h-3Fh CPUID tables",
     "enabled_by_profile": [
-        "sse4.1", "sse4.2", "popcnt", "sse4a", "abm", "bmi1", "avx", "f16c", "xsave"
+        "x86-64", "sse", "sse2", "sse3", "ssse3", "sse4.1", "sse4.2",
+        "popcnt", "sse4a", "abm", "cx16", "bmi1", "movbe", "rdrand",
+        "avx", "f16c", "xsave"
     ],
     "disabled_by_profile": [
-        "avx2", "bmi2", "fma", "fma4", "xop", "tbm", "adx", "rdrand", "rdseed",
-        "movbe", "vaes", "gfni", "vpclmulqdq", "avx512f", "avx512vl", "sha-ni",
-        "misalignsse", "svm", "l3-cache", "xsaveopt", "xsavec", "xsaves", "aes",
-        "pclmulqdq"
+        "avx2", "bmi2", "fma", "fma4", "xop", "tbm", "adx", "rdseed",
+        "aes", "pclmulqdq", "vaes", "gfni", "vpclmulqdq", "avx512f",
+        "avx512vl", "sha-ni", "fsgsbase", "invpcid", "xgetbv1",
+        "clflushopt", "smap", "smep", "misalignsse", "svm", "l3-cache",
+        "xsaveopt", "xsavec", "xsaves", "fxsr-opt", "osvw", "topoext",
+        "3dnowprefetch", "hypervisor", "kvm", "tcg-cpuid", "vmware-cpuid-freq"
     ],
     "unknown_on_physical_ps4_pending_cpuid_dump": [
-        "model", "stepping", "aes", "pclmulqdq", "xcr0", "per-sku topology"
+        "model", "stepping", "aes", "pclmulqdq", "xcr0", "physical address width",
+        "per-sku topology", "firmware CPUID overrides and full CPUID leaf values"
     ],
 }
 
@@ -55,6 +66,55 @@ def sha256_file(path):
         for block in iter(lambda: stream.read(1024 * 1024), b""):
             digest.update(block)
     return digest.hexdigest()
+
+
+def sha256_file_cached(path):
+    """Reuse a prior candidate digest only while its inode and change times match."""
+    resolved = path.resolve(strict=True)
+    stat = resolved.stat()
+    identity = {
+        "device": stat.st_dev,
+        "inode": stat.st_ino,
+        "size": stat.st_size,
+        "mtime_ns": stat.st_mtime_ns,
+        "ctime_ns": stat.st_ctime_ns,
+    }
+    cache_root = Path(os.environ.get("XDG_CACHE_HOME", Path.home() / ".cache"))
+    cache_path = cache_root / "boot28" / "qemu-candidate-sha256-cache.json"
+    try:
+        cache = json.loads(cache_path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        cache = {}
+    if not isinstance(cache, dict):
+        cache = {}
+    key = str(resolved)
+    entry = cache.get(key, {})
+    if not isinstance(entry, dict):
+        entry = {}
+    digest = entry.get("sha256")
+    if (entry.get("identity") == identity and isinstance(digest, str)
+            and re.fullmatch(r"[0-9a-f]{64}", digest)):
+        return digest, "stat-validated-cache"
+
+    digest = sha256_file(resolved)
+    after = resolved.stat()
+    if (after.st_dev, after.st_ino, after.st_size, after.st_mtime_ns, after.st_ctime_ns) != (
+            stat.st_dev, stat.st_ino, stat.st_size, stat.st_mtime_ns, stat.st_ctime_ns):
+        raise RuntimeError("Candidate changed while computing its digest")
+    cache[key] = {"identity": identity, "sha256": digest}
+    try:
+        cache_path.parent.mkdir(parents=True, exist_ok=True)
+        temporary = cache_path.with_suffix(cache_path.suffix + ".tmp")
+        temporary.write_text(json.dumps(cache, indent=2) + "\n", encoding="utf-8")
+        temporary.chmod(0o600)
+        temporary.replace(cache_path)
+    except OSError:
+        return digest, "computed-cache-write-unavailable"
+    return digest, "computed-and-cached"
+
+
+def handle_shutdown_signal(signum, _frame):
+    raise InterruptedError(f"QEMU probe interrupted by {signal.Signals(signum).name}")
 
 
 def qemu_version(binary):
@@ -123,16 +183,29 @@ def collect_qmp_snapshot(sock_path, process, profile):
                         if "error" in response:
                             return {"error": response["error"]}
                         return response.get("return")
-            cpu_model = "host" if profile == "fast-kvm" else "Opteron_G5"
+            cpu_model = "host" if profile == "fast-kvm" else "qemu64"
             expanded_model = {"name": cpu_model}
             if profile == "strict-jaguar-tcg":
                 expanded_model["props"] = {
                     "vendor": "AuthenticAMD", "family": 22, "model": 0, "stepping": 1,
-                    "bmi1": True, "bmi2": False, "fma": False, "fma4": False,
+                    "model-id": "AMD Jaguar Family 16h synthetic profile",
+                    "sse3": True, "ssse3": True, "sse4.1": True, "sse4.2": True,
+                    "popcnt": True, "sse4a": True, "abm": True, "bmi1": True,
+                    "movbe": True,
+                    "rdrand": True, "bmi2": False,
+                    "fma": False, "fma4": False,
                     "xop": False, "tbm": False, "l3-cache": False, "misalignsse": False,
                     "svm": False, "aes": False, "pclmulqdq": False, "avx2": False,
                     "avx": True, "f16c": True, "xsave": True, "xsaveopt": False,
-                    "xsavec": False, "xsaves": False,
+                    "xsavec": False, "xsaves": False, "rdseed": False,
+                    "adx": False, "vaes": False, "gfni": False,
+                    "vpclmulqdq": False, "avx512f": False, "avx512vl": False,
+                    "sha-ni": False, "fxsr-opt": False, "osvw": False,
+                    "topoext": False, "3dnowprefetch": False,
+                    "fsgsbase": False, "invpcid": False, "xgetbv1": False,
+                    "clflushopt": False, "smap": False, "smep": False,
+                    "hypervisor": False, "kvm": False, "tcg-cpuid": False,
+                    "vmware-cpuid-freq": False,
                 }
             snapshot = {
                 "greeting": greeting,
@@ -270,6 +343,8 @@ def main():
                         help="attach VirGL and render through the host GPU; not Liverpool validation")
     parser.add_argument("--display", choices=("none", "gtk"), default="none")
     args = parser.parse_args()
+    signal.signal(signal.SIGTERM, handle_shutdown_signal)
+    signal.signal(signal.SIGINT, handle_shutdown_signal)
 
     if args.timeout <= 0:
         parser.error("--timeout must be positive")
@@ -361,6 +436,19 @@ def main():
     overlay = output / "scratch.qcow2"
     subprocess.run(["qemu-img", "create", "-f", "qcow2", "-F", "raw",
                     "-b", str(raw), str(overlay)], check=True)
+    backing_chain = json.loads(subprocess.check_output(
+        ["qemu-img", "info", "--backing-chain", "--output=json", str(overlay)],
+        text=True))
+    overlay_info = backing_chain[0] if backing_chain else {}
+    backing_file = overlay_info.get("backing-filename")
+    if (overlay_info.get("format") != "qcow2"
+            or overlay_info.get("backing-filename-format") != "raw"
+            or not backing_file
+            or Path(backing_file).resolve(strict=True) != raw
+            or len(backing_chain) < 2
+            or backing_chain[-1].get("format") != "raw"
+            or Path(backing_chain[-1].get("filename", "")).resolve(strict=True) != raw):
+        parser.error("Disposable QCOW2 overlay does not resolve to the requested raw candidate")
     machine = "pc-q35-11.1"
     accelerator = "tcg,thread=multi" if args.profile == "strict-jaguar-tcg" else "kvm"
     cpu = STRICT_CPU if args.profile == "strict-jaguar-tcg" else "host"
@@ -390,7 +478,7 @@ def main():
 
     if args.profile == "strict-jaguar-tcg":
         profile_details = {
-            "qemu_cpu_model": "Opteron_G5 with explicit Jaguar-family overrides",
+            "qemu_cpu_model": "qemu64 TCG template with explicit Family 16h allowlist",
             "cpu_model_identity": "synthetic family 22/model 0/stepping 1; not a verified SKU dump",
             "cpu_family_decimal": 22,
             "cpu_model_and_stepping_are_physical_evidence": False,
@@ -424,6 +512,14 @@ def main():
         "command": command,
         "vbmeta_digest": digest,
         "vbmeta_size": vbmeta_size,
+        "disk_overlay": {
+            "path": str(overlay),
+            "format": overlay_info.get("format"),
+            "backing_image": str(raw),
+            "backing_format": overlay_info.get("backing-filename-format"),
+            "backing_chain_verified": True,
+            "candidate_backing_is_read_only_by_qcow2_semantics": True,
+        },
         "raw_backing_opened_read_only_by_qemu": True,
         "physical_storage_written": False,
         "boot_acceptance_established": False,
@@ -441,7 +537,11 @@ def main():
     }
     for label, path in [("kernel", args.kernel), ("initramfs", args.initramfs),
                         ("candidate", raw), ("vbmeta", vbmeta)]:
-        report[f"{label}_sha256"] = sha256_file(path)
+        if label == "candidate":
+            report[f"{label}_sha256"], report["candidate_hash_source"] = \
+                sha256_file_cached(path)
+        else:
+            report[f"{label}_sha256"] = sha256_file(path)
     try:
         report["host_gpu"] = subprocess.check_output(
             ["glxinfo", "-B"], text=True, stderr=subprocess.DEVNULL, timeout=5)
@@ -491,7 +591,14 @@ def main():
         report["qemu_exit_code"] = qemu.returncode
         report["timed_out"] = timed_out
     except Exception as error:
-        report["launch_error"] = str(error)
+        if isinstance(error, InterruptedError):
+            report["interrupted"] = str(error)
+        else:
+            report["launch_error"] = str(error)
+    finally:
+        # Let cleanup finish even if the operator repeats Ctrl-C or SIGTERM.
+        signal.signal(signal.SIGTERM, signal.SIG_IGN)
+        signal.signal(signal.SIGINT, signal.SIG_IGN)
         if qemu is not None and qemu.poll() is None:
             qemu.terminate()
             try:
@@ -499,7 +606,6 @@ def main():
             except subprocess.TimeoutExpired:
                 qemu.kill()
                 qemu.wait()
-    finally:
         adb_stop.set()
         if adb_thread:
             adb_thread.join(timeout=15)
@@ -510,6 +616,33 @@ def main():
             report["adb_observation"] = json.loads(status.read_text())
         except (OSError, json.JSONDecodeError):
             report["adb_observation"] = {"error": "could not parse adb-status.json"}
+    serial_text = (serial_path.read_text(encoding="utf-8", errors="replace")
+                   if serial_path.exists() else "")
+    serial_observations = {
+        "kernel_reached_probe_userspace": "Run /gb01-probe/entry-j7 as init process" in serial_text,
+        "android_init_first_stage_started": "init: init first stage started!" in serial_text,
+        "system_mounted": bool(re.search(r"target=/system,type=erofs\)=0", serial_text)),
+        "vendor_mounted": bool(re.search(r"target=/vendor,type=erofs\)=0", serial_text)),
+        "product_mounted": bool(re.search(r"target=/product,type=erofs\)=0", serial_text)),
+        "jaguar_isa_unhandled_instruction": "jaguar_isa: unhandled" in serial_text,
+        "init_sigill": bool(re.search(r"(?:traps: init\[1\].*invalid opcode|Fatal signal 4.*tid 1 \(init\))", serial_text)),
+        "kernel_panic": "Kernel panic - not syncing:" in serial_text,
+        "surfaceflinger_log_marker": "SurfaceFlinger" in serial_text,
+        "ruby_desktop_log_marker": "Ruby" in serial_text,
+    }
+    report["serial_observations"] = serial_observations
+    if report.get("adb_observation", {}).get("boot_completed"):
+        report["run_interpretation"] = "android_boot_completed"
+    elif report.get("interrupted"):
+        report["run_interpretation"] = "runner_interrupted_and_guest_stopped"
+    elif serial_observations["kernel_panic"] and serial_observations["init_sigill"]:
+        report["run_interpretation"] = "pid1_sigill_kernel_panic"
+    elif report.get("timed_out"):
+        report["run_interpretation"] = "qemu_timeout_without_boot_acceptance"
+    elif report.get("launch_error"):
+        report["run_interpretation"] = "qemu_launch_error"
+    else:
+        report["run_interpretation"] = "qemu_exited_without_android_boot_acceptance"
     report["qmp_socket_collected"] = (output / "qmp-snapshot.json").is_file()
     (output / "result.json").write_text(json.dumps(report, indent=2) + "\n")
     print(f"QEMU observation finished; inspect {serial_path}. "
