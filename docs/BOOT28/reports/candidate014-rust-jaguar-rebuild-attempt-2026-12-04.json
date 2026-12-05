@@ -69,7 +69,7 @@
     },
     "classification_map_external": "/run/media/majorxghost/BOOT28_BUILD/reports/rust-jaguar-classifications-2026-12-04.json",
     "symbolized_report_external": "/run/media/majorxghost/BOOT28_BUILD/reports/rust-jaguar-isa-audit-classified-2026-12-04.json",
-    "full_report_external": "/run/media/majorxghost/BOOT28_BUILD/reports/rust-jaguar-isa-audit-2026-12-04.json",
+    "full_report_external": "/run/media/majorxghost/BOOT28_BUILD/reports/rust-jaguar-isa-audit-classified-2026-12-04.json",
     "summary_external": "/run/media/majorxghost/BOOT28_BUILD/reports/rust-jaguar-isa-audit-2026-12-04.md"
   },
   "previous_legacy_checkout_attempt": {
@@ -97,7 +97,7 @@
     "adb_key": "Candidate 014 product partition retained unchanged; runner supplied /home/majorxghost/.android/adbkey.pub and selected its matching local private key",
     "candidate014_unchanged": true,
     "physical_storage_written": false,
-    "reason": "Static source review classifies all 571 AVX2 sites as runtime-dispatched and Jaguar baseline Rust flags disable AVX2. Strict Jaguar TCG runs were stopped after host temperature exceeded 90 C, before Android userspace or the new Rust consumers could be observed.",
+    "reason": "Static source review classifies all 571 AVX2 sites as runtime-dispatched and Jaguar baseline Rust flags disable AVX2. Strict Jaguar TCG runs were stopped at or near the 90 C host thermal limit, before Android userspace or the new Rust consumers could be observed; further attempts on this workstation are deferred.",
     "adb_authorization_private_key_selected_by_runner": true,
     "development_avb_private_key_committed": false
   },
@@ -119,6 +119,13 @@
         "qemu_affinity": "single host CPU via taskset",
         "kernel_boot_log_captured": true,
         "android_userspace_started": false
+      },
+      {
+        "report_external": "/run/media/majorxghost/BOOT28_BUILD/qemu/candidate015-strict-jaguar-tcg-003/result.json",
+        "interrupted": "SIGINT at Tctl 89 C, before 90 C threshold",
+        "qemu_affinity": "single host CPU with systemd CPUQuota=25%",
+        "kernel_boot_log_captured": true,
+        "android_userspace_started": false
       }
     ],
     "physical_ps4_run_performed": false,
@@ -126,5 +133,5 @@
     "adb_authorization": "not reached",
     "ruby_desktop": "not reached"
   },
-  "next_action": "After the host cools, run one bounded strict Jaguar TCG probe with active temperature monitoring. Confirm the rebuilt aconfigd-system and keystore2 start without SIGILL and capture the Jaguar guest CPUID/feature-dispatch behavior. Continue Android boot investigation if the guest passes the prior Rust blocker."
+  "next_action": "Run the candidate under strict Jaguar TCG on a host with adequate cooling or thermal headroom. Confirm the rebuilt aconfigd-system and keystore2 start without SIGILL and capture guest CPUID/feature-dispatch behavior. Continue Android boot investigation if the guest passes the prior Rust blocker."
 }
