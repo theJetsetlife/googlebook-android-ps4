@@ -1,0 +1,94 @@
+{
+  "format": "BOOT28-candidate-runtime-and-assembly-evidence",
+  "date": "2026-12-04",
+  "scope": "Offline image assembly and bounded QEMU diagnostic evidence; not PS4 hardware acceptance",
+  "candidate013_runtime": {
+    "run_id": "candidate013-fast-kvm-001",
+    "candidate_image_sha256": "c7afeb48f02ee23e169e7b9e34b056963e02985e786d2d9c78c01096bb1534b7",
+    "qemu_version": "11.1.3",
+    "profile": "fast-kvm",
+    "cpu_profile": "host CPU; not Jaguar or Liverpool validation",
+    "kernel_sha256": "9c8c267a068a3235560811e1253dd3e366d634979d9917741d766aefa5968b1c",
+    "initramfs_sha256": "6a07862f0d16c67a8a7fc3ad6f5be88eb48bafea981157c5fd024d4dc87251eb",
+    "qemu_exit_code": 0,
+    "serial_log_sha256": "037a6853e110835d59f3a0de21c9dadb04253d77771d7e538276504ec45528c9",
+    "android_init_first_stage_started": true,
+    "mounted_system": true,
+    "mounted_vendor_from": "/dev/block/by-name/GBVENDOR",
+    "mounted_product": true,
+    "vendor_boringssl_self_test": "SIGILL at gcm_init_vpclmulqdq_avx2+98; reboot requested",
+    "aconfigd_system": "SIGILL at vgf2p8affineqb in /system/lib64/libstd.dylib.so",
+    "adb_authorized": false,
+    "boot_completed": false,
+    "ruby_desktop_started": false,
+    "interpretation": "Candidate 013 changed logical vendor_a, which is not the partition mounted at /vendor. It did not test a replacement of the library loaded by the failing vendor self-test."
+  },
+  "candidate014_assembly": {
+    "source_candidate_sha256": "c7afeb48f02ee23e169e7b9e34b056963e02985e786d2d9c78c01096bb1534b7",
+    "candidate_image_sha256": "73b2809d9453c2a2de3c1ba4136cc93fdb3f982f47e38e066caa9d43810ff7fb",
+    "candidate_image_bytes": 19786646016,
+    "development_avb_public_key_fingerprint": "c2ee92a4d811f12febb45043f55b2c78b63a3668c7c7020271c1b7c0a2d918d1",
+    "avb_verify_image": "passed; vbmeta signature and changed plus retained descriptors verified",
+    "logical_partition_unpack_readback": "passed",
+    "gbvendor_erofs_readback_fsck": "passed",
+    "bytes_outside_declared_changed_partition_ranges_unchanged": true,
+    "candidate_super_sha256": "d67f9f083604e1880cefc808f14f8a9e7f17ca6f565d838a0406ce19123dbe17",
+    "unchanged_boot_and_firmware_images": true,
+    "updated_partitions": {
+      "system_a": "d1a019a3f968069bf55855b1acd981ae02ef32dfbe9fb42d7943bd706bd9da88",
+      "vendor_a": "871114788bc3d49403c52a75b8268cffa87a925bea0b9cc4ff5cd46a6967beb2",
+      "product_a": "5003b5b52d47b12016e8e1f78292e2fbb9a330ae1b2d705d98b8ccdedb8e8e4b",
+      "GBVENDOR_erofs_payload": "1ce967a122757afc96d330fbeb1c61f65d185f4469d89e9ecdcede46a2c0d0ee",
+      "GBVENDOR_partition_readback": "4f1f19ac8d9f4a620a66c92662b16ab2c5834c9088b7b6ad3fa2a4bd74a10b79",
+      "init_boot_a": "c5ca940d7482b000cbb0788310cf6cc850eaf07af3460b51e5423c013af23793",
+      "vbmeta_a": "e9a54d0a021a25f4b171d3500ee5d1db663ac35e7a33063d915ae672bd89a949"
+    },
+    "outside_changed_ranges_sha256": "8e77b85a65c23178810a7e39f105e289bbf11b7b22b653bf4f014f8c9c919ecb",
+    "gbvendor_replacements": {
+      "/vendor/lib64/libcrypto.so": {
+        "sha256": "a2a00a9cc24cf5adc5abed1152aa8872045f618693fe289ac269821f9b6cfede",
+        "selinux_label": "u:object_r:vendor_file:s0",
+        "uid": 0,
+        "gid": 0,
+        "mode": "0644"
+      },
+      "/vendor/lib64/libssl.so": {
+        "sha256": "7f7530bbf905fb2c3c2f2d4157bbc5a1985ee781bad013e4382b91528a6331ee",
+        "selinux_label": "u:object_r:vendor_file:s0",
+        "uid": 0,
+        "gid": 0,
+        "mode": "0644"
+      }
+    },
+    "physical_storage_written": false
+  },
+  "candidate014_runtime": {
+    "status": "pending",
+    "profile_planned": "fast-kvm",
+    "reason": "Host thermal cooldown required before the bounded runtime probe",
+    "adb_key_source": "operator's authorized ~/.android/adbkey.pub; private key remains local",
+    "android_boot_completed": "not tested",
+    "physical_ps4_tested": false
+  },
+  "userdebug_adb_key": {
+    "compiled_product_adb_keys_sha256": "2dff49631c2a8a742e601fd4fd10de24e3a5c1c144e5469305d7b5eba4a08c29",
+    "matched_operator_public_key": true,
+    "product_properties": {
+      "persist.adb.tcp.port": "5555",
+      "ro.build.type": "userdebug"
+    },
+    "adb_keys_selinux_label": "u:object_r:adb_keys_file:s0",
+    "key_material_committed": false
+  },
+  "host_validation": {
+    "python_syntax": "passed",
+    "focused_unit_tests": "24 passed: tests.test_boot28_product_partition and tests.test_boot28_qemu_bundle",
+    "git_diff_check": "passed"
+  },
+  "limitations": [
+    "Candidate 014 runtime behavior remains untested until the bounded QEMU probe completes.",
+    "Candidate 013 host-KVM behavior does not establish Jaguar ISA compatibility.",
+    "The separate GFNI SIGILL observed in aconfigd-system remains unresolved for Jaguar.",
+    "No ADB authorization, Android boot completion, Ruby desktop, accelerated graphics, or physical PS4 acceptance is established."
+  ]
+}

@@ -1,0 +1,161 @@
+{
+  "partition_mapping_correction_2026-12-05": {
+    "evidence_run": "candidate013-fast-kvm-001",
+    "serial_log_sha256": "037a6853e110835d59f3a0de21c9dadb04253d77771d7e538276504ec45528c9",
+    "candidate_image_sha256": "c7afeb48f02ee23e169e7b9e34b056963e02985e786d2d9c78c01096bb1534b7",
+    "guest_mount": "GBVENDOR GPT partition is mounted at /vendor",
+    "serial_evidence": "init: [libfs_mgr] __mount(source=/dev/block/by-name/GBVENDOR,target=/vendor,type=erofs)=0",
+    "candidate013_vendor_a_replacement": "contained system libcrypto Build ID c92d40b4ec85b5a80feec076369e7d30",
+    "runtime_libcrypto_build_id": "22766d58e8e84766e354380dfd455560",
+    "interpretation": "The earlier vendor_a/libcrypto parity entries concern a logical partition that is not the mounted /vendor source. Candidate 013 therefore did not test replacing the library involved in the /vendor self-test. A GBVENDOR EROFS candidate is being assembled separately."
+  },
+  "vendor_a.img:/lib64/libcrypto.so": {
+    "candidate011": "70cc371baf9925d5f1f857d03177d5193caf60bb13bb2012b4336657adcf48e7",
+    "candidate012": "70cc371baf9925d5f1f857d03177d5193caf60bb13bb2012b4336657adcf48e7",
+    "identical": true
+  },
+  "vendor_a.img:/lib64/libssl.so": {
+    "candidate011": "1c5acc83c2618eb4d0d5640b981c7a48185214f8a93ad71dd801b60529096b05",
+    "candidate012": "1c5acc83c2618eb4d0d5640b981c7a48185214f8a93ad71dd801b60529096b05",
+    "identical": true
+  },
+  "system_a.img:/system/lib64/libcrypto.so": {
+    "candidate011": "a2a00a9cc24cf5adc5abed1152aa8872045f618693fe289ac269821f9b6cfede",
+    "candidate012": "a2a00a9cc24cf5adc5abed1152aa8872045f618693fe289ac269821f9b6cfede",
+    "identical": true
+  },
+  "system_a.img:/system/lib64/libssl.so": {
+    "candidate011": "7f7530bbf905fb2c3c2f2d4157bbc5a1985ee781bad013e4382b91528a6331ee",
+    "candidate012": "7f7530bbf905fb2c3c2f2d4157bbc5a1985ee781bad013e4382b91528a6331ee",
+    "identical": true
+  },
+  "candidate011_cpu": "max,vendor=AuthenticAMD,family=22,model=0,stepping=1,-avx2,-bmi2,-fma,-vpclmulqdq,-gfni,-vaes,-avx512f,-avx512vl,-sha-ni,-adx",
+  "historical_run_confounders": {
+    "kernel_sha256": {
+      "candidate011_run": "9c8c267a068a3235560811e1253dd3e366d634979d9917741d766aefa5968b1c",
+      "candidate012_run": "2ba069cebb1b0c1c5c6d853fbce563ad6aced8e2be0d9e9677b3c4f3cc3622ac",
+      "same": false
+    },
+    "initramfs_sha256": {
+      "candidate011_run": "90f20a765b386775d4cc6466170aad9ffad091fb9b60e2e413c998bca0478fe9",
+      "candidate012_run": "6a07862f0d16c67a8a7fc3ad6f5be88eb48bafea981157c5fd024d4dc87251eb",
+      "same": false
+    },
+    "candidate011_vendor_self_test_passed": true,
+    "candidate011_serial_sha256": "07693f10df521e754b49066836c90b54cb4e0dcf4fd12c33b85fc727504a78ee",
+    "interpretation": "Self-test already ran successfully in Candidate 011. CPU, kernel, initramfs and image all changed between historical runs; CPU-only comparison is insufficient."
+  },
+  "corrected_qemu_bundle": {
+    "path": "/run/media/majorxghost/BOOT28_BUILD/candidates/candidate012-qemu-boot-002",
+    "metadata": {
+      "format": "BOOT28-QEMU-boot-bundle",
+      "source_bundle": "existing BOOT27 PS4 boot bundle",
+      "source_bundle_sha256sum_entries_verified": 5,
+      "source_kernel_sha256": "2ba069cebb1b0c1c5c6d853fbce563ad6aced8e2be0d9e9677b3c4f3cc3622ac",
+      "qemu_kernel_sha256": "9c8c267a068a3235560811e1253dd3e366d634979d9917741d766aefa5968b1c",
+      "qemu_kernel_config_sha256": "288c223f455fd71feb954298104c38e145b4cd49b26fdd89208111cec0b0a4ed",
+      "qemu_kernel_override": true,
+      "kernel_config_pairing": "operator-supplied build pair; runtime verification required",
+      "compiled_init_sha256": "a3ec329ab98ac9b15e64bf27f840514c6e28947cac9418ec20c4d47bd1f9cb46",
+      "compiled_init_elf_machine": "x86_64",
+      "original_ramdisk_init_sha256": "35bc298da302727cc886f335829950815060c814f2280a0f76bb5c8046f29507",
+      "original_ramdisk_init_mode": "0o100750",
+      "original_ramdisk_init_uid": 0,
+      "original_ramdisk_init_gid": 0,
+      "qemu_initramfs_sha256": "6a07862f0d16c67a8a7fc3ad6f5be88eb48bafea981157c5fd024d4dc87251eb",
+      "source_initramfs_sha256": "9caf09fd32fcaea0ceac557ae937a853dfd9b0c2c74fb861f7c5b12cee7fa78e",
+      "source_bootargs_sha256": "84457d9cb52c19a6262f2e9d677470ae8a72db8ae648f82f31ebf9b6363a782d",
+      "qemu_bootargs_sha256": "62ff75c4fb8c57d672e11cfc4642568263b06b6d8774aac93c8f25e11a355051",
+      "bootarg_changes": [
+        "androidboot.selinux=permissive added for development"
+      ],
+      "original_bundle_unchanged": true,
+      "physical_storage_written": false
+    },
+    "checksums": "all seven entries passed",
+    "historical_candidate011_initramfs": "Original /tmp path absent; no exact replay claimed",
+    "runtime_run": "candidate012-fast-kvm-003",
+    "runtime_status": "completed: vendor BoringSSL self-test SIGILL and requested reboot",
+    "runtime_result": {
+      "qemu_exit_code": 0,
+      "adb_observation": {
+        "enabled": true,
+        "serial": "127.0.0.1:5556",
+        "authorized": false,
+        "root": false,
+        "boot_completed": false,
+        "observations": 0
+      },
+      "serial_observations": {
+        "kernel_reached_probe_userspace": true,
+        "android_init_first_stage_started": true,
+        "system_mounted": true,
+        "vendor_mounted": true,
+        "product_mounted": true,
+        "jaguar_isa_unhandled_instruction": false,
+        "init_sigill": false,
+        "kernel_panic": false,
+        "surfaceflinger_log_marker": false,
+        "ruby_desktop_log_marker": false
+      },
+      "kernel_sha256": "9c8c267a068a3235560811e1253dd3e366d634979d9917741d766aefa5968b1c",
+      "initramfs_sha256": "6a07862f0d16c67a8a7fc3ad6f5be88eb48bafea981157c5fd024d4dc87251eb"
+    }
+  },
+  "kvm_emulator_gate": {
+    "source": "qemu-virtio-validation-010/kernel/arch/x86/kernel/fpu/isa_emu.c:367-369,432-433",
+    "condition": "AMD vendor and family 0x16 required; userspace 64-bit only",
+    "kvm_host_family": "0x17",
+    "conclusion": "The source handler rejects the KVM host identity; newer kernel alone cannot enable this fallback under -cpu host",
+    "runtime_fault": "vendor libcrypto gcm_init_vpclmulqdq_avx2+98, pc 0x128f82",
+    "next_run": "candidate012-strict-tcg-005, corrected kernel with conservative synthetic family16 profile"
+  },
+  "strict_tcg_005_result": {
+    "run_interpretation": "qemu_timeout_without_boot_acceptance",
+    "timed_out": true,
+    "serial_observations": {
+      "kernel_reached_probe_userspace": false,
+      "android_init_first_stage_started": false,
+      "system_mounted": false,
+      "vendor_mounted": false,
+      "product_mounted": false,
+      "jaguar_isa_unhandled_instruction": false,
+      "init_sigill": false,
+      "kernel_panic": false,
+      "surfaceflinger_log_marker": false,
+      "ruby_desktop_log_marker": false
+    },
+    "adb_observation": {
+      "enabled": true,
+      "serial": "127.0.0.1:5556",
+      "authorized": false,
+      "root": false,
+      "boot_completed": false,
+      "observations": 0
+    },
+    "candidate_hash_source": "stat-validated-cache"
+  },
+  "strict_stall_register_capture": {
+    "run": "candidate012-strict-tcg-006",
+    "rip": "ffffffff8125d822",
+    "symbol": "native_write_cr4",
+    "instruction": "mov %rdi,%cr4",
+    "requested_cr4": "0x406f0",
+    "observed_cr4": "0x6f0",
+    "difference": "OSXSAVE bit 18",
+    "qmp_expansion": {
+      "level": 13,
+      "xsave": true,
+      "avx": true
+    },
+    "interpretation": "Captured during OSXSAVE enablement; cause of stalled CR4 write remains unresolved. QMP expansion alone does not prove actual guest CPUID or XSTATE behavior.",
+    "upstream_match": {
+      "url": "https://lore-kernel.gnuweeb.org/qemu-devel/20261201-cr4-xsave-feature-flag-fix-v1-1-0c08005af893@collabora.com/",
+      "author": "Matthew Leach",
+      "date": "2026-12-01",
+      "subject": "target/i386: fix CR4.OSXSAVE reserved mask for pure xsave CPU",
+      "cause": "cr4_reserved_bits tests FEAT_XSAVE extended features rather than FEAT_1_ECX CPUID_EXT_XSAVE",
+      "local_status": "Isolated v11.1.3 build compiled and tiny OSXSAVE guest regression passed; Android strict-profile runtime not yet verified"
+    }
+  }
+}

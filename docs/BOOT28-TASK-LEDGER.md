@@ -1,5 +1,21 @@
 # BOOT28 task ledger
 
+## December 4 evening runtime update
+
+- Completed: Candidate 012 assembly and recorded AVB/partition readback checks; direct EROFS crypto-pair parity against Candidate 011.
+- Completed: identified older QEMU kernel selection; assembled and checksum-checked bundle 002 with Candidate 011's Virtio-capable kernel and compiled debug init.
+- QEMU-tested: bounded KVM run `candidate012-fast-kvm-003` reached Android first-stage and mounts, then vendor BoringSSL SIGILL triggered reboot; root ADB and boot completion remain false. Historical runs differ in CPU, kernel and initramfs, and cannot isolate an image regression.
+- Remaining: root ADB, boot completion, Ruby desktop, process-visible CPUID/XSTATE, strict-profile validation, OpenCV diagnosis and physical PS4 acceptance.
+- Evidence: [current handoff](BOOT28/HANDOFF.md), [crypto parity](BOOT28/reports/candidate012-crypto-parity-2026-12-04.json), [QEMU audit](BOOT28/reports/qemu-environment-audit-2026-12-04.json). This update supersedes older candidate-availability statements below.
+
+## December 4 partition correction and candidate update
+
+- QEMU-tested: Candidate 013 mounted physical `GBVENDOR` at `/vendor`; the earlier Candidate 013 `vendor_a` library replacement therefore did not change the BoringSSL library used by the failing vendor service.
+- Implemented and host-validated: added a raw GBVENDOR EROFS replacement path with ownership, mode, timestamp, and SELinux-xattr round-trip verification. Candidate 014 contains that image and passes vbmeta verification, logical-partition readback, and GBVENDOR EROFS checks.
+- Pending: bounded Candidate 014 KVM runtime probe after host thermal cooldown. No Android boot, ADB, desktop, graphics, or physical PS4 acceptance is claimed.
+- Evidence: [partition candidate pipeline](BOOT28/validation/partition-candidate-pipeline.md), [Candidate 014 assembly report](BOOT28/reports/candidate014-gbvendor-assembly-2026-12-04.json).
+
+
 Status as of 4 December 2026. The [engineering handoff](BOOT28/HANDOFF.md) is the source of truth for active host paths and detailed build evidence. This ledger summarizes delivery state without treating compile success as boot or hardware acceptance.
 
 ## Completed

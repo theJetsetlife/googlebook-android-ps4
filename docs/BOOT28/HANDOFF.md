@@ -2,6 +2,22 @@
 
 Updated 2026-12-04. This is the current engineering handoff for Android 17 and the Googlebook Ruby desktop on PlayStation 4. It supersedes older status notes where they conflict.
 
+## Latest runtime evidence — December 4 evening
+
+Candidate 012 is assembled on the active HDD at `$BOOT28_BUILD_ROOT/candidates/candidate012/BOOT28-development.raw`. Its assembly records report AVB verification and partition readbacks passing. Earlier statements below that no new raw candidate exists are superseded by this entry. Android boot completion, authenticated root ADB and Ruby startup remain unverified.
+
+Both system and vendor BoringSSL pairs match Candidate 011 byte-for-byte. Candidate 011 already passed the vendor self-test. Historical runs changed CPU profile, kernel and initramfs together, so their different boot progression cannot establish an image-only regression. See [crypto parity evidence](reports/candidate012-crypto-parity-2026-12-04.json).
+
+Candidate 012's first QEMU bundle selected the older BOOT27 kernel with Virtio GPU disabled. The replacement `candidate012-qemu-boot-002` uses the checksum-verified Candidate 011 QEMU kernel and compiled PS4 debug init, retaining the authorized permissive boot argument. Its seven checksum entries pass. The original Candidate 011 initramfs was under `/tmp` and is absent; this replacement is not an exact replay. The bounded `candidate012-fast-kvm-003` run completed: Android first-stage and partition mounts succeeded, but the vendor BoringSSL self-test again received SIGILL and requested a reboot. Root ADB and boot completion were not reached. Restoring the later kernel did not resolve this KVM failure. KVM uses host Renoir features; it is not Jaguar or Liverpool validation.
+
+The conservative strict TCG profile has QMP expansion evidence and early kernel startup only. The previous strict run trapped AESENCLAST with AES masked; physical PS4 AES capability remains unverified. See [QEMU audit](reports/qemu-environment-audit-2026-12-04.json). Preserve all candidate backing images and use disposable QCOW2 overlays.
+
+## Partition mapping correction — December 4
+
+Candidate 013's KVM probe (`candidate013-fast-kvm-001`, image SHA-256 `c7afeb48f02ee23e169e7b9e34b056963e02985e786d2d9c78c01096bb1534b7`) confirmed that Android mounts the physical `GBVENDOR` GPT partition at `/vendor`. The serial log records `source=/dev/block/by-name/GBVENDOR,target=/vendor`. Candidate 013 had replaced the separate logical `vendor_a` library; its `/vendor/lib64/libcrypto.so` therefore retained the original Build ID `22766d58e8e84766e354380dfd455560`, and the BoringSSL self-test still SIGILLed at `gcm_init_vpclmulqdq_avx2+98`. The earlier `vendor_a` parity entries describe a different partition and do not identify the library loaded by this service. The corrected partition mapping and hashes are in [crypto parity evidence](reports/candidate012-crypto-parity-2026-12-04.json).
+
+The same Candidate 013 run also recorded SIGILL in `aconfigd-system` at `vgf2p8affineqb` (`/system/lib64/libstd.dylib.so`), a GFNI instruction absent from the host's advertised ISA. QEMU reached Android first-stage and mounted system, vendor and product, but exited after the vendor BoringSSL service requested a reboot. ADB authorization, boot completion, and Ruby startup were not reached. Candidate 014 now applies the BoringSSL pair to the actual GBVENDOR EROFS image. Its offline AVB and partition readback checks passed; its bounded runtime probe is pending a host thermal cooldown. See the [partition candidate pipeline](validation/partition-candidate-pipeline.md) and [Candidate 014 assembly report](reports/candidate014-gbvendor-assembly-2026-12-04.json).
+
 ## Product and acceptance target
 
 Preserve the original Googlebook Ruby desktop and existing PS4 stack: ACK 6.18.21 kernel, Jaguar x86_64 CPU and ISA emulator, Liverpool/Gladius AMDGPU, Mesa RadeonSI/RADV, Minigbm, AIDL HWC3 V5, and the PS4 legacy KMS display path. The target is a bootable, interactive Android 17/API 37 `userdebug` system with permissive SELinux during development, authenticated root ADB, stable Android services, physical keyboard/mouse input, and eventually hardware-accelerated 1920x1080 at 60 Hz. Do not present QEMU/Virtio success as PS4 hardware validation.
