@@ -24,18 +24,18 @@ The candidate's five system ELFs containing the exact same Abseil hash body are 
 
 The five rebuilt ELF files passed the static Jaguar audit with zero unsupported or unverified instructions, decode errors, scan issues, or recorded ISA runtime faults. This narrows the original VAES encoding defect but does not validate every runtime-dispatch path or explain a process crash.
 
-Two valid strict Jaguar TCG runs of Candidate 017 reached first-stage init, mounted system/vendor/product, and scanned 46 preinstalled APEXes. In both, `apexd-bootstrap` then exited with SIGSEGV and init followed its configured `bootstrap-apexd-failed` reboot policy. The reboot is downstream of the service failure. Run 001 also logged an ext4 rescuer-kthread creation failure and loop38 mount failure; run 003 did not reproduce those failures, but the service SIGSEGV recurred. No process backtrace or tombstone identified the faulting instruction or object.
+Two valid strict Jaguar TCG runs and one fast-KVM host-CPU diagnostic of Candidate 017 reached first-stage init, mounted system/vendor/product, and scanned 46 preinstalled APEXes. In all three, `apexd-bootstrap` then exited with SIGSEGV and init followed its configured `bootstrap-apexd-failed` reboot policy. The reboot is downstream of the service failure. Run 001 also logged an ext4 rescuer-kthread creation failure and loop38 mount failure; neither the second TCG run nor the KVM run reproduced those messages, but the service SIGSEGV recurred. No process backtrace or tombstone identified the faulting instruction or object.
 
 Causal classification from the available evidence:
 
 - Unsupported Jaguar instruction: not observed; neither valid run recorded an unhandled instruction or init SIGILL.
-- Incorrect QEMU CPU feature configuration: not indicated by these logs. The strict profile models one published Aeolia sample and does not establish all PS4 CPU revisions.
+- Incorrect QEMU CPU feature configuration: a TCG-only explanation is weakened because fast KVM with the host CPU reproduced the same bootstrap SIGSEGV. This does not establish which runtime path failed, and KVM is not Jaguar compatibility evidence.
 - Defective runtime CPU dispatch: not identified. Static instruction checks do not prove the dispatch decision or memory safety at runtime.
 - Missing instruction in the kernel ISA emulator: not observed in these runs.
 - ext4 workqueue failure: intermittent observation in run 001 only; it is not established as the recurring SIGSEGV cause.
 - Earliest repeatable failure: `apexd-bootstrap` SIGSEGV during APEX activation/mount processing, with the direct cause unresolved pending process-level tracing.
 
-Both runs used Candidate 017 SHA-256 `3101ae150bda2d0865ce3cd4cc209fdf337cf26d27d5070b9b5c9ec83f3255d2`, kernel SHA-256 `c7a6daa5de9337ff6772724b8b83e3c04743494873eda9b23110a452b2fbd4f5`, identical generated bootargs, and disposable QCOW2 overlays over a read-only raw backing image. Full run evidence is in [the Candidate 017 runtime report](reports/candidate017-jaguar-runtime-2026-12-05.json).
+All three runs used Candidate 017 SHA-256 `3101ae150bda2d0865ce3cd4cc209fdf337cf26d27d5070b9b5c9ec83f3255d2`, kernel SHA-256 `c7a6daa5de9337ff6772724b8b83e3c04743494873eda9b23110a452b2fbd4f5`, identical generated bootargs, and disposable QCOW2 overlays over a read-only raw backing image. Full run evidence is in [the Candidate 017 runtime report](reports/candidate017-jaguar-runtime-2026-12-05.json).
 
 ## First confirmed boot-chain findings
 

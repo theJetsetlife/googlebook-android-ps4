@@ -3,8 +3,8 @@
 ## December 5 Candidate 017 runtime update
 
 - Completed: assembled Candidate 017 from the hash-verified Ruby base, replaced all five affected system ELF consumers together, and regenerated development vbmeta. AVB verification, logical partition readback, GBVENDOR EROFS readback, preserved LP metadata, and unchanged-range checks passed.
-- QEMU-tested: two valid strict Jaguar TCG runs reached Android first-stage init, mounted system/vendor/product, and scanned 46 APEXes. Both then observed `apexd-bootstrap` exit with SIGSEGV, followed by the configured `bootstrap-apexd-failed` reboot. The reboot is a consequence, not an independent cause.
-- Classified: one run logged ext4 rescuer creation failure (`-EINTR`) and loop38 mount failure; the second did not reproduce those messages. Neither run logged an unhandled Jaguar instruction, init SIGILL, or kernel panic. The direct crash cause remains unresolved without a process backtrace.
+- QEMU-tested: two valid strict Jaguar TCG runs and one fast-KVM host-CPU diagnostic reached Android first-stage init, mounted system/vendor/product, and scanned 46 APEXes. All three then observed `apexd-bootstrap` exit with SIGSEGV, followed by the configured `bootstrap-apexd-failed` reboot. The reboot is a consequence, not an independent cause.
+- Classified: one TCG run logged ext4 rescuer creation failure (`-EINTR`) and loop38 mount failure; the other TCG run and the KVM diagnostic did not reproduce those messages. None logged an unhandled Jaguar instruction, init SIGILL, or kernel panic. The same SIGSEGV under KVM weakens a TCG-only explanation; its direct cause remains unresolved without a process backtrace.
 - Evidence: [Candidate 017 runtime report](BOOT28/reports/candidate017-jaguar-runtime-2026-12-05.json), [consumer build report](BOOT28/reports/ps4-jaguar-isa-consumer-build-2026-12-05.json). Android boot completion, authorized ADB, Ruby startup, and PS4 hardware acceptance remain unverified.
 
 ## December 4 evening runtime update

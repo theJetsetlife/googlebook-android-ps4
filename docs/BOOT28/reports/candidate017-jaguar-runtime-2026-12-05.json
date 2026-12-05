@@ -88,6 +88,29 @@
       "android_boot_completed": false,
       "adb_authorized": false,
       "ruby_desktop_started": false
+    },
+    {
+      "id": "candidate017-consumers-fast-kvm-001",
+      "result": "$BOOT28_BUILD_ROOT/qemu/candidate017-consumers-fast-kvm-001/result.json",
+      "serial_log": "$BOOT28_BUILD_ROOT/qemu/candidate017-consumers-fast-kvm-001/serial.log",
+      "profile": "fast-kvm",
+      "cpu_option": "host",
+      "qemu_exit_code": 0,
+      "timed_out": false,
+      "first_stage_init": true,
+      "system_vendor_product_mounted": true,
+      "preinstalled_apexes_scanned": 46,
+      "last_logged_apex_operation": "Fallback to buffered I/O for /vendor/apex/com.google.android.widevine-15540286.apex",
+      "apexd_bootstrap_exit": "SIGSEGV",
+      "ext4_workqueue_failure": "not observed",
+      "configured_reboot_reason": "bootstrap-apexd-failed",
+      "unhandled_jaguar_instruction": false,
+      "init_sigill": false,
+      "kernel_panic": false,
+      "android_boot_completed": false,
+      "adb_authorized": false,
+      "ruby_desktop_started": false,
+      "scope": "host-CPU KVM diagnostic only; not Jaguar compatibility evidence"
     }
   ],
   "excluded_attempts": [
@@ -103,10 +126,10 @@
     "configured_reboot": "consequence of apexd-bootstrap failure, not an independent root cause",
     "ext4_workqueue_rescuer_failure": "observed in run 001 only; not reproduced in run 003 and not established as the SIGSEGV cause",
     "unsupported_jaguar_instruction": "not observed in either valid run",
-    "incorrect_qemu_cpu_feature_configuration": "not indicated by the available logs; strict TCG models one Aeolia sample and does not establish exact physical-CPU equivalence",
+    "incorrect_qemu_cpu_feature_configuration": "not indicated as a TCG-only cause: the same apexd-bootstrap SIGSEGV occurred under fast KVM with the host CPU. This does not exclude a shared runtime-dispatch or software defect, and KVM is not Jaguar evidence.",
     "defective_runtime_cpu_dispatch": "not identified; static audit found no unsupported instruction in the five rebuilt consumers, but the SIGSEGV has no captured process backtrace",
     "missing_instruction_in_kernel_isa_emulation": "not observed; no unhandled-instruction or init-SIGILL marker was recorded",
     "root_cause": "unresolved; preserve the full logs and obtain a crash backtrace or equivalent process-level evidence before attributing the SIGSEGV"
   },
-  "conclusion": "The grouped consumer build and static Jaguar ISA audit passed, and both valid strict-TCG runs reached first-stage init, mounted system/vendor/product, and scanned 46 APEXes. APEX bootstrap then reproducibly exited with SIGSEGV. Android boot acceptance, authorized ADB, Ruby startup, and physical PS4 behavior remain unverified."
+  "conclusion": "The grouped consumer build and static Jaguar ISA audit passed. Two valid strict-TCG runs and one fast-KVM host-CPU diagnostic reached first-stage init, mounted system/vendor/product, and scanned 46 APEXes; all three then observed apexd-bootstrap exit with SIGSEGV. Reproduction under KVM weakens a TCG-only explanation but does not identify the direct cause. Android boot acceptance, authorized ADB, Ruby startup, and physical PS4 behavior remain unverified."
 }
