@@ -135,16 +135,43 @@ enforcing for a release build.
 
 The earlier 8,384-action component batch used the Cuttlefish x86_64 compile
 context and is recorded in `HANDOFF.md`; do not treat its outputs as a PS4
-product image. The next build uses the dedicated product after module names and
-output variants are confirmed from its generated module inventory.
+product image. The dedicated PS4 target batch and its compiled artifacts are
+recorded in the PS4 build report and artifact bundle below.
 
 ## Local-only assets and current limits
+
+### Published compiled component bundle
+
+The repository includes selected open AOSP binaries from the successful
+`gb01_ps4-cp2a-userdebug` build in
+[`artifacts/boot28-cp2a-userdebug-2026-12-04/`](../../artifacts/boot28-cp2a-userdebug-2026-12-04/).
+It contains device init, `apexd`, the Jaguar-targeted bootstrap linker and
+Bionic libraries, runtime and ADB APEX payloads, HWC3/Minigbm components, and
+persistent-log tools. The bundle also carries the targeted build report and a
+Ninja action-journal snapshot. Its manifest records SHA-256 hashes and
+identifies the compiled files that still need compatibility validation.
+
+Verify the checked-in bundle after cloning:
+
+```fish
+python3 scripts/verify-boot28-artifact-bundle.py artifacts/boot28-cp2a-userdebug-2026-12-04
+```
+
+```bash
+python3 scripts/verify-boot28-artifact-bundle.py artifacts/boot28-cp2a-userdebug-2026-12-04
+```
+
+The binary bundle supports exact artifact comparison; it does not replace
+rebuilding from pinned source and patches. It contains no local ADB
+authorization key, AVB/APEX private key, Ruby partition, firmware, userdata,
+or generated disk image. Runtime activation and QEMU/PS4 behavior are reported
+separately.
 
 Do not add the following files to Git:
 
 - The Ruby/Googlebook system, vendor, product, or recovery images and their extracted proprietary contents.
 - The development AVB private key or any signing credentials.
-- Built kernels, Android images, QCOW2 disks, temporary logs, or generated Soong output.
+- Built kernels, Android images, QCOW2 disks, unreviewed temporary logs, or complete generated Soong output. The selected hash-manifested AOSP bundle above is the compiled-binary exception.
 - PS4 firmware or other copyrighted firmware files.
 
 Keep those assets in an operator-controlled directory and record their SHA-256 values in local build reports. A clean checkout can reproduce the pinned AOSP source and patch state; the complete Googlebook image still depends on local Ruby assets, the PS4 device product integration, and hardware-specific packaging documented in the task ledger. No physical PS4 result is implied by the host build.

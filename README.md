@@ -2,7 +2,7 @@
 
 This repository develops an Android 17 port for the PlayStation 4 while preserving the Googlebook Ruby desktop environment. Work combines Android platform integration with the existing PS4 kernel, graphics, input, audio, and boot support.
 
-**Development status — 4 December 2026:** The dedicated `gb01_ps4-cp2a-userdebug` product passed Soong graph generation and a targeted component build of 20,435 Ninja steps. The selected Android components compiled, but no complete image has been assembled or booted. The earlier 8,384-action build used the separate Cuttlefish compile context. Ruby startup, physical HDMI scanout, and Liverpool acceleration remain unverified.
+**Development status — 4 December 2026:** The dedicated `gb01_ps4-cp2a-userdebug` product passed Soong graph generation and a targeted component build of 20,435 Ninja steps. System, product, vendor, and `init_boot` partition candidates have been rebuilt; filesystem metadata checks passed, the product/vendor/init_boot footer checks passed, and the development top-level `vbmeta` verified. Candidate 012 is being assembled from Candidate 011; QEMU boot and Ruby startup are still pending. Physical HDMI scanout and Liverpool acceleration remain unverified.
 
 ## Start here
 
@@ -40,7 +40,9 @@ The earlier Cuttlefish-reference build completed 8,384 Ninja actions with a succ
 
 The output is a Cuttlefish compile-context build. It is not a PS4 image and has not been installed or booted. See the [Cuttlefish build report](docs/BOOT28/build-reports/targeted-components-2026-12-04.json).
 
-The dedicated PS4 component build then completed 20,435 Ninja steps in 1:30:26. It compiled device first- and second-stage init, device adbd and its APEX, runtime APEX, apexd, HWC3 DRM, Minigbm allocator/mapper, and log persistence for `gb01_ps4-cp2a-userdebug`. Artifact hashes and exact build targets are in the [PS4 build report](docs/BOOT28/build-reports/ps4-targeted-components-2026-12-04.json). A separate `adb_keys` target build compiled the staged local public key into product output. The userdebug product now configures authenticated ADB TCP on 5555; that property was added after the module build and needs to be included in the next product-image build. This does not establish guest authentication or root access. See the [ADB integration report](docs/BOOT28/reports/adb-key-integration-2026-12-04.json). Security HALs were not part of the PS4 component batch. No complete image, QEMU boot, Ruby desktop startup, PS4 HDMI output, or Liverpool acceleration has been established.
+The dedicated PS4 component build then completed 20,435 Ninja steps in 1:30:26. It compiled device first- and second-stage init, device adbd and its APEX, runtime APEX, apexd, HWC3 DRM, Minigbm allocator/mapper, and log persistence for `gb01_ps4-cp2a-userdebug`. Artifact hashes and exact build targets are in the [PS4 build report](docs/BOOT28/build-reports/ps4-targeted-components-2026-12-04.json). A selected 19-binary AOSP artifact bundle, two logpersist symlinks, that build report, and the Ninja action journal are stored in [`artifacts/boot28-cp2a-userdebug-2026-12-04/`](artifacts/boot28-cp2a-userdebug-2026-12-04/). It contains no ADB authorization key, signing private key, Ruby image, or disk image.
+
+Separate host-built system, product, vendor, and `init_boot` partition candidates now incorporate the runtime, Bionic/linker, userdebug/logpersist settings, local ADB key input, HWC3, and Minigbm outputs. EROFS metadata and AVB checks passed for these partitions. The local ADB public key is not published; each developer must supply their own key. Guest authentication, APEX activation, Android boot, and root ADB remain unverified until Candidate 012 is run in QEMU. Security HALs were not part of the PS4 component batch. No PS4 HDMI output or Liverpool acceleration has been established.
 
 ## Engineering records
 

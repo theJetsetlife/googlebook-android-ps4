@@ -1,0 +1,183 @@
+{
+  "format": "BOOT28-AOSP-compiled-artifact-bundle",
+  "android_release": "17",
+  "api_level": 37,
+  "build_id": "CP2A.260605.016",
+  "target_product": "gb01_ps4-cp2a-userdebug",
+  "target_arch": "x86_64",
+  "target_arch_variant": "jaguar",
+  "target_cpu_variant": "generic",
+  "validation_level": "compiled; runtime activation and device behavior remain separate acceptance steps",
+  "build_report": "docs/BOOT28/build-reports/ps4-targeted-components-2026-12-04.json",
+  "build_report_sha256": "ca8b48f08a5ee73b869c5f50a9e6d1c3fcfe6a42af371e618606de45de2640d3",
+  "compiled_artifacts": [
+    {
+      "path": "system/bin/init",
+      "source_out_path": "target/product/ps4/system/bin/init",
+      "sha256": "5b05647e75972a8ba893da431cff6c78d0a980a1216d1bc2891171352e8f8b8b",
+      "size_bytes": 2934192,
+      "mode": "0o755"
+    },
+    {
+      "path": "ramdisk/init",
+      "source_out_path": "target/product/ps4/ramdisk/init",
+      "sha256": "a3ec329ab98ac9b15e64bf27f840514c6e28947cac9418ec20c4d47bd1f9cb46",
+      "size_bytes": 3631240,
+      "mode": "0o755"
+    },
+    {
+      "path": "system/bin/apexd",
+      "source_out_path": "target/product/ps4/system/bin/apexd",
+      "sha256": "6912deb3c5916498d834026ae407161904f8a11b2f4eb769cabcb6beac132035",
+      "size_bytes": 1232616,
+      "mode": "0o755"
+    },
+    {
+      "path": "system/bin/bootstrap/linker64",
+      "source_out_path": "target/product/ps4/system/bin/bootstrap/linker64",
+      "sha256": "383e108b9172a591774f6ef0d32f10163b6c7aeebb166dc47c1d443eafd8dce1",
+      "size_bytes": 2289440,
+      "mode": "0o755"
+    },
+    {
+      "path": "system/apex/com.android.runtime.apex",
+      "source_out_path": "target/product/ps4/system/apex/com.android.runtime.apex",
+      "sha256": "af5711cf2346eccebde1d3956f5dc45ea1ed7c23010a205bbb4515388e6ebb6a",
+      "size_bytes": 5795840,
+      "mode": "0o644"
+    },
+    {
+      "path": "system/apex/com.android.adbd.capex",
+      "source_out_path": "target/product/ps4/system/apex/com.android.adbd.capex",
+      "sha256": "890fee92fcc846e0eb8f0f7dde3db2bbfc0f1fd89ead15d45c589d62b70e3c24",
+      "size_bytes": 3985408,
+      "mode": "0o644"
+    },
+    {
+      "path": "system/lib64/bootstrap/libc.so",
+      "source_out_path": "target/product/ps4/system/lib64/bootstrap/libc.so",
+      "sha256": "eb31e9e4cb83de82844d6a33a9d0a3ad9fe081c6cac1a78b91b63e7178929995",
+      "size_bytes": 1260888,
+      "mode": "0o755"
+    },
+    {
+      "path": "system/lib64/bootstrap/libdl.so",
+      "source_out_path": "target/product/ps4/system/lib64/bootstrap/libdl.so",
+      "sha256": "cac32e3c3cf985186becde5aeae987794892c88b192762073eb38f202ec111a9",
+      "size_bytes": 50760,
+      "mode": "0o755"
+    },
+    {
+      "path": "system/lib64/bootstrap/libdl_android.so",
+      "source_out_path": "target/product/ps4/system/lib64/bootstrap/libdl_android.so",
+      "sha256": "9b6828ec81e253a8dfd986480abe92257ca9f8b7bb84b0b4be8291bb93b70563",
+      "size_bytes": 34672,
+      "mode": "0o755"
+    },
+    {
+      "path": "system/lib64/bootstrap/libm.so",
+      "source_out_path": "target/product/ps4/system/lib64/bootstrap/libm.so",
+      "sha256": "b894e404271d1e4c25d822c11e756dde42d5da82219f5c1322edf1833436e209",
+      "size_bytes": 265360,
+      "mode": "0o755"
+    },
+    {
+      "path": "system/vendor/bin/hw/android.hardware.composer.hwc3-service.drm",
+      "source_out_path": "target/product/ps4/system/vendor/bin/hw/android.hardware.composer.hwc3-service.drm",
+      "sha256": "a4bf2a058b2a5a45fb5a17687a41099a747d8e4d605d580c046218beeb33e853",
+      "size_bytes": 408928,
+      "mode": "0o755"
+    },
+    {
+      "path": "system/vendor/lib64/drm_hwcomposer_atom_reporter.so",
+      "source_out_path": "target/product/ps4/system/vendor/lib64/drm_hwcomposer_atom_reporter.so",
+      "sha256": "aab8484f7e2ef12f79726263c23c2c91e61c538828f449ee0a54ab93fe941eea",
+      "size_bytes": 35912,
+      "mode": "0o755"
+    },
+    {
+      "path": "system/vendor/lib64/libminigbm_gralloc.so",
+      "source_out_path": "target/product/ps4/system/vendor/lib64/libminigbm_gralloc.so",
+      "sha256": "ebd31fff4064fc72c88b1eead50e69ea650db9d9b3c93459e132c4aaf2e8cbdb",
+      "size_bytes": 118752,
+      "mode": "0o755"
+    },
+    {
+      "path": "system/vendor/lib64/libminigbm_gralloc4_utils.so",
+      "source_out_path": "target/product/ps4/system/vendor/lib64/libminigbm_gralloc4_utils.so",
+      "sha256": "f3c84b18fb76dab3b720c928c657d5bc28c3a14099b59c065ab9420d0c1d2b3a",
+      "size_bytes": 68728,
+      "mode": "0o755"
+    },
+    {
+      "path": "system/vendor/lib64/hw/mapper.minigbm.so",
+      "source_out_path": "target/product/ps4/system/vendor/lib64/hw/mapper.minigbm.so",
+      "sha256": "a5f588b7ff4ad5bdeb1a7944f9e8c2430c0eef8bd1807ab14d3de6a90e552f97",
+      "size_bytes": 170112,
+      "mode": "0o755"
+    },
+    {
+      "path": "system/vendor/bin/hw/android.hardware.graphics.allocator-service.minigbm",
+      "source_out_path": "target/product/ps4/system/vendor/bin/hw/android.hardware.graphics.allocator-service.minigbm",
+      "sha256": "7bd2eec0818f6c440532ad0589ed9f33f825e43371c7869ef7adb2bfdd303958",
+      "size_bytes": 68928,
+      "mode": "0o755"
+    },
+    {
+      "path": "system/bin/logpersist.start",
+      "source_out_path": "target/product/ps4/system/bin/logpersist.start",
+      "sha256": "a1d5005da60a997b5875b656fcab28449e3c47fa5c3f1a18fba1d52e63776d0a",
+      "size_bytes": 5705,
+      "mode": "0o755"
+    },
+    {
+      "path": "system/bin/logcatd",
+      "source_out_path": "target/product/ps4/system/bin/logcatd",
+      "sha256": "00ba1429ba687487f9983b1862a45cab64997da45f98103bf68180ad8595a6a2",
+      "size_bytes": 780,
+      "mode": "0o755"
+    },
+    {
+      "path": "system/etc/init/logcatd.rc",
+      "source_out_path": "target/product/ps4/system/etc/init/logcatd.rc",
+      "sha256": "bbc8cfbc09753346af822ccb99b9c5160f4235537043c593fd925052d47b0295",
+      "size_bytes": 2495,
+      "mode": "0o644"
+    }
+  ],
+  "compiled_symlinks": [
+    {
+      "path": "system/bin/logpersist.cat",
+      "target": "logpersist.start"
+    },
+    {
+      "path": "system/bin/logpersist.stop",
+      "target": "logpersist.start"
+    }
+  ],
+  "excluded_private_or_device_material": [
+    "ADB authorization key",
+    "AVB private key",
+    "APEX private signing keys",
+    "Googlebook Ruby system/product/vendor images",
+    "PS4 firmware and userdata",
+    "assembled raw or logical partition images"
+  ],
+  "private_keys_included": false,
+  "adb_authorization_key_included": false,
+  "generated_disk_images_included": false,
+  "physical_storage_written": false,
+  "build_evidence": {
+    "targeted_build_report": {
+      "path": "build-evidence/ps4-targeted-components-2026-12-04.json",
+      "sha256": "ca8b48f08a5ee73b869c5f50a9e6d1c3fcfe6a42af371e618606de45de2640d3"
+    },
+    "ninja_action_journal": {
+      "path": "build-evidence/ninja-action-journal.txt",
+      "sha256": "61f16fcec790cf72dfb3ea74710a8eb03366d42180191cb8b2153a163e23da05",
+      "ninja_log_format": "# ninja log v5",
+      "records_present_at_capture": 2001,
+      "note": "Ninja action-output journal snapshot, not full compiler stdout/stderr; the build report records the exact target command and reported action count."
+    }
+  }
+}
