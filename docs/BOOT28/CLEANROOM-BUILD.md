@@ -230,7 +230,7 @@ enforcing for a release build.
 
 ## Rebuild the Jaguar AES consumer group
 
-The five binaries that embed the affected Abseil hash routine are one dependency group. Build them together after the `core` profile and PS4 product have been staged. The runner checks every pinned input hash, compares the resolved Repo manifest with the lock, reverse-checks the core patches, verifies the external `OUT_DIR` link and local userdebug public key presence, then runs the exact module batch:
+Five system binaries embed the affected Abseil hash routine. Their protobuf library also serves `/system/bin/apexd`, which uses C++ types from the protobuf headers during APEX activation. Candidate 017 retained the Ruby `apexd` when it replaced the library and crashed during bootstrap. Build and stage the client from the same Soong graph to test that ABI boundary. Run the batch after staging the `core` profile, PS4 product and local userdebug ADB public key.
 
 ```bash
 scripts/build-boot28-ps4-isa-consumers.sh \
@@ -238,9 +238,9 @@ scripts/build-boot28-ps4-isa-consumers.sh \
   "$HOME/BOOT28/aosp-out" 6
 ```
 
-The wrapper selects `gb01_ps4-cp2a-userdebug` and compiles `libprotobuf-cpp-full`, `libprotobuf-cpp-lite`, `pbtombstone`, `service.incremental`, and `libGLESv2_angle` with six Ninja jobs. Each run writes its resolved manifest, source-parity report, host/product configuration, full build log, and SHA-256/size records for the five installed ELFs under `OUT_DIR/boot28-build-evidence/ps4-jaguar-isa-consumers/<UTC-run-id>/`. These records are local build output and should not be copied into Git wholesale; publish only reviewed machine-readable evidence that contains no workstation credentials or private assets.
+The wrapper selects `gb01_ps4-cp2a-userdebug` and builds `libprotobuf-cpp-full`, `libprotobuf-cpp-lite`, `pbtombstone`, `service.incremental`, `libGLESv2_angle`, and `apexd`. Each run checks the source-input lock and the resolved manifest and records the product configuration, build log, and SHA-256 and size of every installed ELF under `OUT_DIR/boot28-build-evidence/ps4-jaguar-isa-consumers/<UTC-run-id>/`. The first five files alone reproduce the Candidate 017 replacement set.
 
-On 5 December this batch completed with exit status 0: Ninja reported 4,828 steps in 31:30 and the full build invocation completed in 44:54. The output hashes and subsequent ISA/ELF checks are recorded in [`reports/ps4-jaguar-isa-consumer-build-2026-12-05.json`](reports/ps4-jaguar-isa-consumer-build-2026-12-05.json). This proves compilation for the staged Jaguar userdebug product only; it does not establish boot, Ruby ABI compatibility, or PS4 hardware behavior.
+On 5 December the original five targets completed 4,828 Ninja steps in 31:30. The full build took 44:54 and returned zero. The [five-binary build report](reports/ps4-jaguar-isa-consumer-build-2026-12-05.json) records their hashes and static Jaguar ISA checks.
 
 The earlier 8,384-action component batch used the Cuttlefish x86_64 compile
 context and is recorded in `HANDOFF.md`; do not treat its outputs as a PS4

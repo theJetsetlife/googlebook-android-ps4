@@ -5,8 +5,9 @@ usage() {
   cat <<'EOF'
 Usage: build-boot28-ps4-isa-consumers.sh AOSP_ROOT OUT_DIR [JOBS]
 
-Build the five PS4 userdebug consumers affected by the Jaguar AES/VAES audit
-as one dependency group and write reproducibility evidence under OUT_DIR.
+Build the five PS4 userdebug binaries that embed the affected Abseil hash and
+their APEX bootstrap client against the same protobuf headers and libraries.
+Record the installed files and their checksums under OUT_DIR.
 The AOSP tree must already be bootstrapped from the pinned cleanroom manifest,
 have the `core` patches applied, and have device/sony/ps4 staged with its local
 userdebug adb_keys public key.
@@ -60,6 +61,8 @@ python3 "$PROJECT_ROOT/scripts/report-boot28-source-parity.py" \
   > "$RECORD_DIR/source-parity-summary.txt" \
   || fail "resolved AOSP source or one or more core patches do not match the cleanroom lock"
 
+TARGETS=(libprotobuf-cpp-full libprotobuf-cpp-lite pbtombstone service.incremental libGLESv2_angle apexd)
+
 {
   printf 'recorded_utc_start=%s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
   printf 'project_commit=%s\n' "$(git -C "$PROJECT_ROOT" rev-parse HEAD)"
@@ -69,7 +72,7 @@ python3 "$PROJECT_ROOT/scripts/report-boot28-source-parity.py" \
   printf 'aosp_root=%s\n' "$AOSP_ROOT"
   printf 'out_dir=%s\n' "$OUT_DIR"
   printf 'jobs=%s\n' "$JOBS"
-  printf 'targets=libprotobuf-cpp-full libprotobuf-cpp-lite pbtombstone service.incremental libGLESv2_angle\n'
+  printf 'targets=%s\n' "${TARGETS[*]}"
   printf '\n--- host ---\n'
   uname -a
   if [[ -r /etc/os-release ]]; then cat /etc/os-release; fi
@@ -90,24 +93,19 @@ lunch gb01_ps4-cp2a-userdebug
 
 START_EPOCH="$(date +%s)"
 set +e
-m -j"$JOBS" \
-  libprotobuf-cpp-full \
-  libprotobuf-cpp-lite \
-  pbtombstone \
-  service.incremental \
-  libGLESv2_angle 2>&1 | tee "$RECORD_DIR/build.log"
+m -j"$JOBS" "${TARGETS[@]}" 2>&1 | tee "$RECORD_DIR/build.log"
 BUILD_STATUS=${PIPESTATUS[0]}
 set -e
 END_EPOCH="$(date +%s)"
 (( BUILD_STATUS == 0 )) || fail "AOSP build exited with status $BUILD_STATUS; see $RECORD_DIR/build.log"
 
-PRODUCT_OUT="$OUT_DIR/target/product/ps4"
 ARTIFACTS=(
   "target/product/ps4/system/lib64/libprotobuf-cpp-full-6.33.5-absl20260526.so"
   "target/product/ps4/system/lib64/libprotobuf-cpp-lite-6.33.5-absl20260526.so"
   "target/product/ps4/system/bin/pbtombstone"
   "target/product/ps4/system/lib64/service.incremental.so"
   "target/product/ps4/system/lib64/libGLESv2_angle.so"
+  "target/product/ps4/system/bin/apexd"
 )
 for relative in "${ARTIFACTS[@]}"; do
   [[ -f "$OUT_DIR/$relative" && ! -L "$OUT_DIR/$relative" ]] \
