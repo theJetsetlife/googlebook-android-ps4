@@ -8,6 +8,7 @@ This repository develops an Android 17 port for the PlayStation 4 while preservi
 
 | If you need to… | Read |
 |---|---|
+| Download the Ruby disk and partition images | [Candidate 016 release](https://github.com/theJetsetlife/googlebook-android-ps4/releases/tag/boot28-ruby-base-candidate016-2026-12-05) → **Assets** |
 | Understand current progress and blockers | [BOOT28 engineering handoff](docs/BOOT28/HANDOFF.md) |
 | Set up a reproducible source and build environment | [Clean-room build guide](docs/BOOT28/CLEANROOM-BUILD.md) |
 | Check pinned source revisions and local-only inputs | [Source lock](docs/BOOT28/SOURCE-LOCK.md) |

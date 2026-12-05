@@ -6,11 +6,11 @@ Contributions should preserve the Googlebook Ruby desktop target and the existin
 
 Use the [clean-room build guide](docs/BOOT28/CLEANROOM-BUILD.md) to prepare the pinned Android 17 source. It supports Fish and Bash on native Linux, Arch/CachyOS, Debian, and Debian under WSL2. Keep the full AOSP checkout and build output outside the Git repository.
 
-This is a private GitHub repository. Work from `cleanroom` or a temporary topic branch after access has been granted; submit focused changes to `cleanroom`. Do not mirror this repository or its assets to a public fork or public hosting service.
+The repository is private. Commit verified changes and push them directly to `cleanroom`, the sole GitHub branch.
 
 ## Private Ruby image inputs
 
-Authorized contributors need access to the private repository to download the required image bundle. Fetch the pinned release with `gh release download`, then run the `verify` and `restore` commands in the [clean-room build guide](docs/BOOT28/CLEANROOM-BUILD.md). The checked-in lock records every raw chunk and partition hash. Do not substitute another Ruby image set or add image blobs to a source commit.
+Sign in to GitHub and open **Assets** on the [Candidate 016 release](https://github.com/theJetsetlife/googlebook-android-ps4/releases/tag/boot28-ruby-base-candidate016-2026-12-05). It contains the split raw disk, `GBVENDOR.img`, and individual partition images. To download the bundle, check every file against its pinned SHA-256, and restore the raw disk, follow the [clean-room build guide](docs/BOOT28/CLEANROOM-BUILD.md#acquire-the-required-googlebookruby-image-bundle).
 
 ## Change requirements
 

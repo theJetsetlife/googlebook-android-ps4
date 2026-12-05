@@ -47,7 +47,7 @@ Preserve the original Googlebook Ruby desktop and existing PS4 stack: ACK 6.18.2
 ## GitHub repository
 
 - Canonical repository: <https://github.com/theJetsetlife/googlebook-android-ps4>
-- Default branch: `cleanroom`. Short-lived topic branches are used for reviewable pull requests.
+- Commit verified changes and push directly to `cleanroom`, the sole GitHub branch.
 - The consolidation commit preserves the prior remote branch heads in its ancestry while keeping the clean-room source tree. The GitHub repository description identifies the project as Android 17 Googlebook/Ruby development for PS4.
 - The GitHub repository is private. Proprietary Googlebook/Ruby base images are required and included as versioned private release assets, with their file/chunk hashes locked in `docs/BOOT28/ruby-image-bundle-candidate016-2026-12-05.json`. Keep image blobs out of ordinary Git commits. AVB/ADB private keys and PS4 firmware remain excluded; see `CLEANROOM-BUILD.md` for restore steps.
 
