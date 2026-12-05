@@ -2,9 +2,9 @@
 """Compare the resolved Android 17 checkout with the committed source lock.
 
 This report generator is read-only. It checks manifest metadata, parses an
-existing ``repo status`` capture, and asks Git whether each required core patch
-can be reverse-applied to the current checkout. The reverse-apply check does
-not modify the source tree.
+existing ``repo status`` capture, and reverse-applies the full core-patch stack
+to scratch copies of touched files. Stack order preserves overlapping patch
+refinements. The active Android source tree is never modified.
 """
 
 from __future__ import annotations
@@ -13,6 +13,7 @@ import argparse
 import hashlib
 import json
 import re
+import shutil
 import subprocess
 import tempfile
 import sys
@@ -39,6 +40,9 @@ CORE_PATCHES = {
     "0011-ruby-absl-protobuf-abi.patch": ".",
     "0012-siso-external-outdir-config-path.patch": "build/soong",
     "0013-ci-test-package-external-outdir.patch": "build/soong",
+    "0014-jaguar-enable-aes-pclmul-baseline.patch": "build/soong",
+    "0015-abseil-use-aesni-with-legacy-opcodes.patch": "external/abseil-cpp",
+    "0016-angle-abseil-legacy-aesni.patch": "external/angle",
 }
 
 
@@ -155,24 +159,67 @@ def parse_repo_status(path: Path | None) -> list[dict[str, str]]:
 
 
 def check_patches(aosp_root: Path, patch_dir: Path) -> list[dict[str, Any]]:
-    results: list[dict[str, Any]] = []
+    """Reverse the whole pinned patch stack in scratch to preserve overlap order.
+
+    Some later patches refine the same hunk as an earlier patch. Checking each
+    patch independently against the final tree incorrectly calls those earlier
+    patches missing. This applies the complete stack in reverse order to copies
+    of only the touched files, leaving the AOSP checkout untouched.
+    """
+    rows: dict[str, dict[str, Any]] = {}
+    existing = []
+    patch_paths: dict[str, set[str]] = {}
     for patch_name, project in CORE_PATCHES.items():
         patch = patch_dir / patch_name
-        cwd = aosp_root if project == "." else aosp_root / project
-        if not patch.is_file():
-            results.append({"patch": patch_name, "project": project,
-                            "present": False, "reverse_apply_check": "not_run"})
-            continue
-        proc = run(["git", "-C", str(cwd), "apply", "--reverse", "--check", str(patch)])
-        results.append({
-            "patch": patch_name,
-            "project": project,
-            "sha256": sha256(patch),
-            "present": True,
-            "reverse_apply_check": "pass" if proc.returncode == 0 else "fail",
-            "diagnostic": proc.stderr.strip() or proc.stdout.strip(),
-        })
-    return results
+        row = {"patch": patch_name, "project": project,
+               "present": patch.is_file(), "reverse_apply_check": "not_run"}
+        if patch.is_file():
+            row["sha256"] = sha256(patch)
+            existing.append((patch_name, project, patch))
+            paths = set()
+            for line in patch.read_text(errors="replace").splitlines():
+                if line.startswith("--- a/") or line.startswith("+++ b/"):
+                    path = line[6:].split("\t", 1)[0]
+                    if path and path != "/dev/null":
+                        candidate = Path(path)
+                        if candidate.is_absolute() or ".." in candidate.parts:
+                            raise RuntimeError(f"Unsafe path in core patch {patch_name}: {path}")
+                        paths.add(path)
+            patch_paths[patch_name] = paths
+        rows[patch_name] = row
+
+    with tempfile.TemporaryDirectory(prefix="boot28-core-patch-parity-") as temp_name:
+        scratch = Path(temp_name)
+        for patch_name, project, _ in existing:
+            project_prefix = Path() if project == "." else Path(project)
+            for relative in patch_paths[patch_name]:
+                scratch_path = scratch / project_prefix / relative
+                source_path = aosp_root / project_prefix / relative
+                if source_path.is_file() and not scratch_path.exists():
+                    scratch_path.parent.mkdir(parents=True, exist_ok=True)
+                    shutil.copyfile(source_path, scratch_path)
+
+        for patch_name, project, patch in reversed(existing):
+            command = ["git", "apply", "--reverse", "--check"]
+            if project != ".":
+                command.append(f"--directory={project}")
+            checked = run(command + [str(patch)], cwd=scratch)
+            if checked.returncode != 0:
+                rows[patch_name]["reverse_apply_check"] = "fail"
+                rows[patch_name]["diagnostic"] = checked.stderr.strip() or checked.stdout.strip()
+                continue
+            apply_command = ["git", "apply"]
+            if project != ".":
+                apply_command.append(f"--directory={project}")
+            applied = run(apply_command + ["--reverse", str(patch)], cwd=scratch)
+            if applied.returncode != 0:
+                rows[patch_name]["reverse_apply_check"] = "fail"
+                rows[patch_name]["diagnostic"] = applied.stderr.strip() or applied.stdout.strip()
+                continue
+            rows[patch_name]["reverse_apply_check"] = "pass"
+            rows[patch_name]["diagnostic"] = ""
+
+    return [rows[patch_name] for patch_name in CORE_PATCHES]
 
 
 def patch_file_coverage(patch_dir: Path) -> set[str]:

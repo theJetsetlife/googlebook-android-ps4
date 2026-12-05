@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """Run a disposable BOOT28 disk candidate under pinned QEMU CPU profiles.
 
-The strict profile models the documented Jaguar-family ISA conservatively in
-TCG.  It is a synthetic family-16 test CPU, not an Aeolia/Belize/Baikal/Pro
-hardware dump.  The KVM profile is host-CPU accelerated and is never counted as
-Jaguar compatibility evidence.
+The strict profile models the Jaguar ISA in TCG using one published Aeolia
+PS4 CPU identity/feature sample and AMD/LLVM feature tables. It does not model
+the complete Aeolia/Belize/Baikal/Pro PS4 machine. The KVM profile is host-CPU
+accelerated and is never counted as Jaguar compatibility evidence.
 """
 
 import argparse
@@ -26,36 +26,68 @@ import time
 
 QEMU_VERSION_PIN = "11.1.3"
 STRICT_CPU = (
-    "qemu64,vendor=AuthenticAMD,family=22,model=0,stepping=1,"
-    "model-id=AMD Jaguar Family 16h synthetic profile,"
-    "+sse3,+ssse3,+sse4.1,+sse4.2,+popcnt,+sse4a,+abm,+bmi1,+movbe,+rdrand,"
-    "+avx,+f16c,+xsave,"
+    "qemu64,vendor=AuthenticAMD,family=22,model=17,stepping=3,"
+    "model-id=AMD Jaguar Family 16h Aeolia CPUID sample,"
+    "+sse3,+ssse3,+sse4.1,+sse4.2,+popcnt,+sse4a,+abm,+bmi1,+movbe,"
+    "+avx,+f16c,+xsave,+aes,+pclmulqdq,+xsaveopt,+3dnowprefetch,+monitor,"
     "-avx2,-bmi2,-fma,-fma4,-xop,-tbm,-adx,-rdseed,"
-    "-aes,-pclmulqdq,-vaes,-gfni,-vpclmulqdq,-avx512f,-avx512vl,-sha-ni,"
+    "-rdrand,-vaes,-gfni,-vpclmulqdq,-avx512f,-avx512vl,-sha-ni,"
     "-fsgsbase,-invpcid,-xgetbv1,-clflushopt,-smap,-smep,"
-    "-xsaveopt,-xsavec,-xsaves,-fxsr-opt,-osvw,-topoext,-3dnowprefetch,"
-    "-l3-cache,-misalignsse,-svm,-hypervisor,-kvm,-tcg-cpuid,-vmware-cpuid-freq"
+    "-xsavec,-xsaves,-fxsr-opt,-osvw,-topoext,-misalignsse,"
+    "-l3-cache,-svm,-hypervisor,-kvm,-tcg-cpuid,"
+    "-vmware-cpuid-freq"
 )
 SMP_TOPOLOGY = "cpus=8,sockets=1,dies=1,clusters=1,modules=2,cores=4,threads=1"
 CPU_FLAG_REPORT = {
-    "classification": "conservative synthetic family-16 ISA allowlist; not a PS4 SKU dump",
-    "source": "AMD BKDG 52740 Rev 3.06, Family 16h Models 30h-3Fh CPUID tables",
+    "classification": "QEMU profile based on one published Aeolia PS4 CPUID dump, cross-checked against AMD Jaguar and LLVM btver2 feature tables",
+    "sources": [
+        {
+            "description": "Aeolia PS4 / DG1000FGF84HT Linux /proc/cpuinfo CPUID flags",
+            "local_reference": "/home/majorxghost/Downloads/Console Hacking 2015_ Penguins on Aeolia.html",
+            "sha256": "a13882d8992c6860006aa708bdb44e3f48408a3d07257515471e79e92b1313d0",
+            "scope": "one physical console; not proof for all PS4 CPU revisions",
+        },
+        {
+            "description": "AMD Ryzen Processor Software Optimization, GDC 2024, Jaguar feature matrix, page 19",
+            "local_reference": "/home/majorxghost/Downloads/GDC2024_AMD_Ryzen_Processor_Software_Optimization.pdf",
+            "sha256": "756832a7711afed7aa0d55b265be546b8ffc221c3ed71a895a50b6913d9c567c",
+        },
+        {
+            "description": "InstLatx64 index lists AMD Jaguar for Sony PS4 as CPUID family/model signature 00710FXX",
+            "url": "https://github.com/InstLatx64/InstLatx64/blob/master/index.htm",
+            "scope": "identity corroboration; entry has no linked detailed PS4 dump",
+        },
+        {
+            "description": "OpenCV x86 feature detection; checks OSXSAVE and XCR0 before accepting AVX",
+            "local_reference": "/home/majorxghost/Downloads/system.cpp source code [opencv_modules_core_src_system.cpp] - Codebrowser.html",
+            "sha256": "ae87a17fc868aef9acfe28fc6d13617fa568cbc50a6f07bae578254515a5ef4b",
+            "relevant_source_lines": "462-522",
+        },
+        {
+            "description": "LLVM X86TargetParser FeaturesBTVER2 definition supplied in project session",
+            "target": "btver2",
+        },
+    ],
     "enabled_by_profile": [
         "x86-64", "sse", "sse2", "sse3", "ssse3", "sse4.1", "sse4.2",
-        "popcnt", "sse4a", "abm", "cx16", "bmi1", "movbe", "rdrand",
-        "avx", "f16c", "xsave"
+        "popcnt", "sse4a", "abm", "cx16", "bmi1", "movbe", "avx",
+        "f16c", "xsave", "aes", "pclmulqdq", "xsaveopt", "3dnowprefetch",
+        "monitor",
+        "crc32"
     ],
     "disabled_by_profile": [
         "avx2", "bmi2", "fma", "fma4", "xop", "tbm", "adx", "rdseed",
-        "aes", "pclmulqdq", "vaes", "gfni", "vpclmulqdq", "avx512f",
+        "rdrand", "vaes", "gfni", "vpclmulqdq", "avx512f",
         "avx512vl", "sha-ni", "fsgsbase", "invpcid", "xgetbv1",
-        "clflushopt", "smap", "smep", "misalignsse", "svm", "l3-cache",
-        "xsaveopt", "xsavec", "xsaves", "fxsr-opt", "osvw", "topoext",
-        "3dnowprefetch", "hypervisor", "kvm", "tcg-cpuid", "vmware-cpuid-freq"
+        "clflushopt", "smap", "smep", "svm", "l3-cache", "xsavec",
+        "xsaves", "hypervisor", "kvm", "tcg-cpuid", "vmware-cpuid-freq"
     ],
-    "unknown_on_physical_ps4_pending_cpuid_dump": [
-        "model", "stepping", "aes", "pclmulqdq", "xcr0", "physical address width",
-        "per-sku topology", "firmware CPUID overrides and full CPUID leaf values"
+    "not_established_by_available_evidence": [
+        "full CPUID leaf values", "xcr0", "physical address width",
+        "per-sku topology", "firmware CPUID overrides"
+    ],
+    "present_on_reference_but_not_exposed_by_qemu_tcg": [
+        "fxsr-opt", "osvw", "topoext", "misalignsse"
     ],
 }
 
@@ -187,21 +219,22 @@ def collect_qmp_snapshot(sock_path, process, profile):
             expanded_model = {"name": cpu_model}
             if profile == "strict-jaguar-tcg":
                 expanded_model["props"] = {
-                    "vendor": "AuthenticAMD", "family": 22, "model": 0, "stepping": 1,
-                    "model-id": "AMD Jaguar Family 16h synthetic profile",
+                    "vendor": "AuthenticAMD", "family": 22, "model": 17, "stepping": 3,
+                    "model-id": "AMD Jaguar Family 16h Aeolia CPUID sample",
                     "sse3": True, "ssse3": True, "sse4.1": True, "sse4.2": True,
                     "popcnt": True, "sse4a": True, "abm": True, "bmi1": True,
                     "movbe": True,
-                    "rdrand": True, "bmi2": False,
+                    "rdrand": False, "bmi2": False,
                     "fma": False, "fma4": False,
-                    "xop": False, "tbm": False, "l3-cache": False, "misalignsse": False,
-                    "svm": False, "aes": False, "pclmulqdq": False, "avx2": False,
-                    "avx": True, "f16c": True, "xsave": True, "xsaveopt": False,
+                    "xop": False, "tbm": False, "l3-cache": False,
+                    "svm": False, "aes": True, "pclmulqdq": True, "avx2": False,
+                    "avx": True, "f16c": True, "xsave": True, "xsaveopt": True,
                     "xsavec": False, "xsaves": False, "rdseed": False,
                     "adx": False, "vaes": False, "gfni": False,
                     "vpclmulqdq": False, "avx512f": False, "avx512vl": False,
                     "sha-ni": False, "fxsr-opt": False, "osvw": False,
-                    "topoext": False, "3dnowprefetch": False,
+                    "topoext": False, "misalignsse": False,
+                    "3dnowprefetch": True, "monitor": True,
                     "fsgsbase": False, "invpcid": False, "xgetbv1": False,
                     "clflushopt": False, "smap": False, "smep": False,
                     "hypervisor": False, "kvm": False, "tcg-cpuid": False,
@@ -478,10 +511,13 @@ def main():
 
     if args.profile == "strict-jaguar-tcg":
         profile_details = {
-            "qemu_cpu_model": "qemu64 TCG template with explicit Family 16h allowlist",
-            "cpu_model_identity": "synthetic family 22/model 0/stepping 1; not a verified SKU dump",
+            "qemu_cpu_model": "qemu64 TCG template with explicit Aeolia Jaguar CPUID allowlist",
+            "cpu_model_identity": "family 22/model 17/stepping 3 from one published Aeolia PS4 CPUID dump",
             "cpu_family_decimal": 22,
-            "cpu_model_and_stepping_are_physical_evidence": False,
+            "cpu_model_decimal": 17,
+            "cpu_stepping": 3,
+            "cpu_model_and_stepping_are_physical_evidence": True,
+            "cpu_profile_limitations": "QEMU TCG warns and suppresses fxsr-opt, osvw, topoext, and misalignsse even when requested; these are recorded as physical reference features but are not claimed as emulated.",
             "accelerator": "TCG multi-threaded",
             "topology": {"sockets": 1, "dies": 1, "clusters": 1, "modules": 2,
                          "cores_per_module": 4, "threads_per_core": 1, "vcpus": 8},

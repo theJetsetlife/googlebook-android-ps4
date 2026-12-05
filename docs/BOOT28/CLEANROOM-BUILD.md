@@ -103,6 +103,101 @@ Profiles:
 
 The script applies patches idempotently. It stops if source content matches neither the pinned base nor the already-patched form.
 
+## Stage the PS4 userdebug product
+
+The PS4 product scaffold is tracked in [`device/sony/ps4/`](../../device/sony/ps4/README.md), separately from Google's Android manifest. After the pinned source bootstrap, create or validate the workstation-local Ruby input manifest, then stage the tracked product files and that workstation's Android-format ADB **public** key. The matching private key stays on that workstation.
+
+```bash
+export AOSP_ROOT="$HOME/BOOT28/aosp-source/android17-full"
+export BOOT28_RUBY_IMPORT_ROOT="$HOME/GB01"
+python3 scripts/stage-boot28-ps4-product.py --write-local-manifest
+python3 scripts/stage-boot28-ps4-product.py --aosp-root "$AOSP_ROOT" \
+  --adb-public-key "$HOME/.android/adbkey.pub"
+python3 scripts/stage-boot28-ps4-product.py --aosp-root "$AOSP_ROOT" \
+  --adb-public-key "$HOME/.android/adbkey.pub" --apply
+```
+
+`--write-local-manifest` records hashes for the three required local Ruby reference files; it does not copy them into AOSP. The manifest's `imports` list must remain empty until each binary or proprietary asset has passed its own compatibility review. The staging script's first invocation is check-only; `--apply` performs the explicit source-tree write. Do not substitute another ADB key or commit `device/sony/ps4/adb_keys`, `local-imports.json`, or private credentials. See the product README for Fish commands and the local asset checks.
+
+## Acquire the required Googlebook/Ruby image bundle
+
+Full cleanroom reproduction requires the actual Googlebook Ruby base image, its
+partition images, and the physical `GBVENDOR` image. These bytes are attached
+to the private GitHub release
+[`boot28-ruby-base-candidate016-2026-12-05`](https://github.com/theJetsetlife/googlebook-android-ps4/releases/tag/boot28-ruby-base-candidate016-2026-12-05).
+The checked-in lock
+[`ruby-image-bundle-candidate016-2026-12-05.json`](ruby-image-bundle-candidate016-2026-12-05.json)
+records every image and chunk size and SHA-256. The raw disk is Zstandard
+compressed in 1.5 GB chunks so each release asset stays below GitHub's 2 GB
+per-asset limit for Free and Pro plans. The remaining partition images are
+attached as individual assets. GitHub documents a 2 GB per-file Git LFS limit
+on Free and Pro plans and applies that per-file limit to release assets; the
+release has no aggregate asset-size cap ([Git LFS limits](https://docs.github.com/en/repositories/working-with-files/managing-large-files/about-git-large-file-storage),
+[large release assets](https://docs.github.com/en/repositories/working-with-files/managing-large-files/about-large-files-on-github)).
+
+Install `gh` and `zstd`, authenticate with an account that can read this private
+repository, then download, verify, and restore the exact image set:
+
+```bash
+export BOOT28_BUILD_ROOT="$HOME/BOOT28"
+mkdir -p "$BOOT28_BUILD_ROOT/private-downloads/ruby-candidate016"
+gh release download boot28-ruby-base-candidate016-2026-12-05 \
+  --repo theJetsetlife/googlebook-android-ps4 \
+  --dir "$BOOT28_BUILD_ROOT/private-downloads/ruby-candidate016"
+python3 scripts/boot28-ruby-image-bundle.py verify \
+  --bundle-dir "$BOOT28_BUILD_ROOT/private-downloads/ruby-candidate016" \
+  --lock docs/BOOT28/ruby-image-bundle-candidate016-2026-12-05.json
+python3 scripts/boot28-ruby-image-bundle.py restore \
+  --asset-dir "$BOOT28_BUILD_ROOT/private-downloads/ruby-candidate016" \
+  --lock docs/BOOT28/ruby-image-bundle-candidate016-2026-12-05.json \
+  --output-dir "$BOOT28_BUILD_ROOT/private-assets/ruby-candidate016"
+```
+
+The restored directory contains `BOOT28-development.raw`, `GBVENDOR.img`,
+and all eleven AVB/LP partition images under `partitions/`. Use those paths as
+the immutable source inputs for candidate construction. A missing image,
+wrong chunk, or hash mismatch stops verification; do not substitute a
+different Ruby build. The bundle contains no AVB or ADB private keys and does
+not replace the separate local userdebug public-key staging step above.
+
+Create a later versioned bundle from a reviewed candidate with:
+
+```bash
+python3 scripts/boot28-ruby-image-bundle.py package \
+  --candidate-root "$BOOT28_BUILD_ROOT/candidates/candidate016-jaguar-libcrypto/assembled-next" \
+  --output "$BOOT28_BUILD_ROOT/private-bundles/ruby-candidate016-v1" \
+  --lock-output docs/BOOT28/ruby-image-bundle-candidate016-2026-12-05.json \
+  --bundle-id candidate016-jaguar-libcrypto \
+  --release-tag boot28-ruby-base-candidate016-2026-12-05
+python3 scripts/boot28-ruby-image-bundle.py verify \
+  --bundle-dir "$BOOT28_BUILD_ROOT/private-bundles/ruby-candidate016-v1" \
+  --lock docs/BOOT28/ruby-image-bundle-candidate016-2026-12-05.json
+```
+
+After pushing the lock commit to `cleanroom`, verify repository privacy, create
+a draft release at that branch, upload the exact package contents, and publish
+only after all assets are present:
+
+```bash
+test "$(gh repo view theJetsetlife/googlebook-android-ps4 --json visibility --jq .visibility)" = PRIVATE
+gh release create boot28-ruby-base-candidate016-2026-12-05 \
+  --repo theJetsetlife/googlebook-android-ps4 --target cleanroom \
+  --title "BOOT28 Ruby base images — Candidate 016" \
+  --draft --prerelease --latest=false \
+  --notes "Private, checksum-locked Ruby base image inputs for BOOT28 cleanroom reconstruction."
+gh release upload boot28-ruby-base-candidate016-2026-12-05 \
+  "$BOOT28_BUILD_ROOT/private-bundles/ruby-candidate016-v1/README.md" \
+  "$BOOT28_BUILD_ROOT/private-bundles/ruby-candidate016-v1/ruby-image-bundle.lock.json" \
+  "$BOOT28_BUILD_ROOT/private-bundles/ruby-candidate016-v1/assets/"*
+gh release edit boot28-ruby-base-candidate016-2026-12-05 \
+  --repo theJetsetlife/googlebook-android-ps4 --draft=false \
+  --prerelease --latest=false
+```
+
+Do not replace an existing release or lock; use a new immutable bundle ID,
+release tag, and lock file for every revised image set. The publication workflow
+uses a draft so a download cannot see a partial image set.
+
 ## Validate the PS4 product graph with Fish
 
 The external build output directory is supported by core patches 0012 and
@@ -133,12 +228,26 @@ development, including debuggability and permissive SELinux boot support.
 Development still needs an explicit permissive boot argument; keep SELinux
 enforcing for a release build.
 
+## Rebuild the Jaguar AES consumer group
+
+The five binaries that embed the affected Abseil hash routine are one dependency group. Build them together after the `core` profile and PS4 product have been staged. The runner checks every pinned input hash, compares the resolved Repo manifest with the lock, reverse-checks the core patches, verifies the external `OUT_DIR` link and local userdebug public key presence, then runs the exact module batch:
+
+```bash
+scripts/build-boot28-ps4-isa-consumers.sh \
+  "$HOME/BOOT28/aosp-source/android17-full" \
+  "$HOME/BOOT28/aosp-out" 6
+```
+
+The wrapper selects `gb01_ps4-cp2a-userdebug` and compiles `libprotobuf-cpp-full`, `libprotobuf-cpp-lite`, `pbtombstone`, `service.incremental`, and `libGLESv2_angle` with six Ninja jobs. Each run writes its resolved manifest, source-parity report, host/product configuration, full build log, and SHA-256/size records for the five installed ELFs under `OUT_DIR/boot28-build-evidence/ps4-jaguar-isa-consumers/<UTC-run-id>/`. These records are local build output and should not be copied into Git wholesale; publish only reviewed machine-readable evidence that contains no workstation credentials or private assets.
+
+On 5 December this batch completed with exit status 0: Ninja reported 4,828 steps in 31:30 and the full build invocation completed in 44:54. The output hashes and subsequent ISA/ELF checks are recorded in [`reports/ps4-jaguar-isa-consumer-build-2026-12-05.json`](reports/ps4-jaguar-isa-consumer-build-2026-12-05.json). This proves compilation for the staged Jaguar userdebug product only; it does not establish boot, Ruby ABI compatibility, or PS4 hardware behavior.
+
 The earlier 8,384-action component batch used the Cuttlefish x86_64 compile
 context and is recorded in `HANDOFF.md`; do not treat its outputs as a PS4
 product image. The dedicated PS4 target batch and its compiled artifacts are
 recorded in the PS4 build report and artifact bundle below.
 
-## Local-only assets and current limits
+## Reproducible binary and proprietary image assets
 
 ### Published compiled component bundle
 
@@ -167,14 +276,23 @@ authorization key, AVB/APEX private key, Ruby partition, firmware, userdata,
 or generated disk image. Runtime activation and QEMU/PS4 behavior are reported
 separately.
 
-Do not add the following files to Git:
+Keep the image bytes out of ordinary Git commits. Their actual files are
+required and included in the versioned private release bundle described
+above. Commit the lock, packaging, verification, and restoration tools so a
+foreign workstation can fetch and reconstruct the same inputs.
 
-- The Ruby/Googlebook system, vendor, product, or recovery images and their extracted proprietary contents.
+Keep these credentials and device materials out of both Git and the image
+release bundle:
+
 - The development AVB private key or any signing credentials.
-- Built kernels, Android images, QCOW2 disks, unreviewed temporary logs, or complete generated Soong output. The selected hash-manifested AOSP bundle above is the compiled-binary exception.
+- The ADB private key. Stage the matching public key locally as described above.
 - PS4 firmware or other copyrighted firmware files.
+- QCOW2 overlays, user data, unreviewed temporary logs, or complete generated Soong output.
 
-Keep those assets in an operator-controlled directory and record their SHA-256 values in local build reports. A clean checkout can reproduce the pinned AOSP source and patch state; the complete Googlebook image still depends on local Ruby assets, the PS4 device product integration, and hardware-specific packaging documented in the task ledger. No physical PS4 result is implied by the host build.
+A clean checkout plus the locked private image release provides the complete
+Googlebook/Ruby image inputs. Hardware-specific firmware remains a separate
+authorized input and must be hash-locked before a build that consumes it. No
+physical PS4 result is implied by host builds or QEMU probes.
 
 ## Updating the source lock
 

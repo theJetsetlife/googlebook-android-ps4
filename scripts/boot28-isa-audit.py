@@ -291,29 +291,31 @@ SPECIAL_FEATURES = {
 
 
 def default_profile() -> dict:
-    # Based on AMD BKDG 52740 Rev 3.06, family 16h models 30h-3Fh.
-    # AES and PCLMUL are product-specific in that guide and remain unknown
-    # until the exact PS4 CPUID values are recorded.
+    # Based on the published Aeolia PS4 CPUID sample, cross-checked against
+    # AMD's Jaguar feature matrix and LLVM's btver2 feature table. This is one
+    # console's observed feature set, not a guarantee for every PS4 SKU.
     supported = [
         "X86_64", "SSE", "SSE2", "SSE3", "SSSE3", "SSE4_1", "SSE4_2", "AVX",
-        "SSE4A", "AVX", "F16C", "BMI1", "MOVBE", "POPCNT", "ABM",
-        "RDRAND", "XSAVE", "OSXSAVE", "CMPXCHG16B",
+        "SSE4A", "F16C", "BMI1", "MOVBE", "POPCNT", "CRC32", "ABM",
+        "XSAVE", "OSXSAVE", "XSAVEOPT", "CMPXCHG16B", "AES", "PCLMUL",
     ]
     unsupported = [
         "AVX2", "AVX512", "BMI2", "FMA3", "FMA4", "XOP", "TBM", "ADX",
         "SHA_NI", "GFNI", "VAES", "VPCLMULQDQ", "AVX_VNNI", "FSGSBASE",
-        "RDSEED", "INVPCID",
+        "RDSEED", "RDRAND", "INVPCID",
     ]
-    unknown = ["AES", "PCLMUL"]
+    unknown = ["FXSR_OPT", "OSVW", "TOPOEXT", "MISALIGNSSE"]
     return {
-        "name": "amd-family16h-models30h-3fh-conservative",
-        "source": "AMD BKDG 52740 Rev 3.06, CPUID feature tables",
+        "name": "amd-jaguar-aeolia-ps4-sample",
+        "source": "Published Aeolia PS4 / DG1000FGF84HT Linux CPUID flags, cross-checked against AMD GDC 2024 Jaguar matrix and LLVM btver2",
         "supported": supported,
         "unsupported": unsupported,
         "unknown": unknown,
         "notes": [
-            "Use actual PS4 CPUID evidence to resolve product-specific AES/PCLMUL support.",
-            "This family profile is not proof of every PS4 firmware/SoC CPUID override.",
+            "AES and PCLMUL are observed in the published Aeolia PS4 sample and enabled by the strict Jaguar TCG profile.",
+            "RDRAND is absent from the Aeolia CPUID flags and disabled by the strict Jaguar TCG profile.",
+            "This profile represents one PS4 sample and does not prove identical CPUID bits across all PS4 revisions.",
+            "QEMU TCG cannot model FXSR_OPT, OSVW, TOPOEXT, or MISALIGNSSE; those features remain unknown.",
         ],
     }
 

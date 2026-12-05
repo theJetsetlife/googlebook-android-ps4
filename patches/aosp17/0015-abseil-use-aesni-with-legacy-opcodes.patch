@@ -1,0 +1,31 @@
+From 0000000000000000000000000000000000000015 Mon Sep 17 00:00:00 2001
+Subject: [PATCH] external/abseil-cpp: enable Jaguar AES-NI hash path
+
+Base revision: external/abseil-cpp 474258796bcf112de75a1f89d022ba80b6d0b746
+
+Enable Abseil's AES hash implementation now that PS4 Jaguar AES-NI support is
+confirmed by the Aeolia CPUID reference and AMD's Jaguar feature matrix. Patch
+0009 implements AES rounds with explicit legacy AESENC/AESDEC assembly so the
+Android compiler cannot lower these AES-only operations to unsupported VAES.
+
+diff --git a/Android.bp b/Android.bp
+--- a/Android.bp
++++ b/Android.bp
+@@ -3187,9 +3187,5 @@ cc_library_static {
+     name: "absl_hash",
+     defaults: ["absl_defaults"],
+-    // The PS4 Jaguar feature mask is not yet verified for AES-NI. Keep the
+-    // portable hash implementation selected instead of compiling an
+-    // unconditional AES-NI path into consumers such as init.
+-    cflags: ["-DABSL_DISABLE_AES_SIMD"],
+     visibility: ["//visibility:public"],
+     srcs: [
+         "absl/hash/internal/hash.cc",
+@@ -3237,7 +3233,6 @@ cc_library_static {
+ cc_library_static {
+     name: "absl_hash_notls",
+     defaults: ["absl_notls_defaults"],
+-    cflags: ["-DABSL_DISABLE_AES_SIMD"],
+     visibility: ["//external/protobuf"],
+     srcs: [
+         "absl/hash/internal/hash.cc",

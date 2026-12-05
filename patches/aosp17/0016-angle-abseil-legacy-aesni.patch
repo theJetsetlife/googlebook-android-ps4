@@ -1,0 +1,39 @@
+From 0000000000000000000000000000000000000016 Mon Sep 17 00:00:00 2001
+Subject: [PATCH] external/angle: constrain vendored Abseil AES encodings
+
+Base revision: external/angle 1f4500d3906c24de59eec5b9cda17a2ad2a8ba2d
+
+ANGLE carries an independent Abseil copy under external/angle/third_party.
+Its AES hash path is not covered by the central Abseil patch. Use explicit
+legacy AES-NI assembly so Android LLVM cannot encode the AES-only hash path
+as VAES when Jaguar-targeted builds enable AES.
+
+diff --git a/third_party/abseil-cpp/absl/hash/internal/hash.cc b/third_party/abseil-cpp/absl/hash/internal/hash.cc
+index 43cb561b95..69499a10f5 100644
+--- a/third_party/abseil-cpp/absl/hash/internal/hash.cc
++++ b/third_party/abseil-cpp/absl/hash/internal/hash.cc
+@@ -81,12 +81,22 @@ inline Vector128 Sub128(Vector128 a, Vector128 b) {
+ // Bits of the second argument to Encrypt128/Decrypt128 are XORed with the
+ // first argument after encryption/decryption.
+ 
++inline Vector128 LegacyAesEnc(Vector128 data, Vector128 key) {
++  __asm__("aesenc %1, %0" : "+x"(data) : "x"(key));
++  return data;
++}
++
++inline Vector128 LegacyAesDec(Vector128 data, Vector128 key) {
++  __asm__("aesdec %1, %0" : "+x"(data) : "x"(key));
++  return data;
++}
++
+ inline Vector128 Encrypt128(Vector128 data, Vector128 key) {
+-  return _mm_aesenc_si128(data, key);
++  return LegacyAesEnc(data, key);
+ }
+ 
+ inline Vector128 Decrypt128(Vector128 data, Vector128 key) {
+-  return _mm_aesdec_si128(data, key);
++  return LegacyAesDec(data, key);
+ }
+ 
+ // We use each value as the first argument to shuffle all the bits around. We do

@@ -311,7 +311,7 @@ index 000000000..ef52181b9
 +// SPDX-License-Identifier: GPL-2.0
 +/*
 + * Userspace emulation of x86 instructions that Skylake-family CPUs lack
-+ * (GFNI, AVX-VNNI(-INT8), SHA-NI, 256-bit VAES/VPCLMULQDQ, AVX-IFMA), and the ADX
++ * (GFNI, AVX-VNNI(-INT8), SHA-NI, 128-/256-bit VAES, 256-bit VPCLMULQDQ, AVX-IFMA), and the ADX
 + * instructions (ADCX/ADOX) that Haswell lacks.
 + * Entered from the #UD handler for user-mode faults. AVX-512 and AMX are not handled.
 + */
@@ -455,7 +455,7 @@ index 000000000..ef52181b9
 +			if (pp == 1 && w && (opc == 0xb4 || opc == 0xb5)) {
 +				o->kind = opc == 0xb4 ? K_IFMA_L : K_IFMA_H; return true;
 +			}
-+			if (pp == 1 && l && opc >= 0xdc && opc <= 0xdf) {
++			if (pp == 1 && opc >= 0xdc && opc <= 0xdf) {
 +				o->kind = K_VAES; o->aes_op = opc - 0xdc; return true;
 +			}
 +			return false;

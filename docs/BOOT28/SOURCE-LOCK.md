@@ -9,11 +9,11 @@ This file distinguishes pinned open-source inputs from local assets. Git commits
 - Repo client: `v2.74.1`
 - Manifest SHA-256: `9c198bb3d1f42bad6ec813cd5660c75eafcfcbf6a4255fafceedfdd7d0afbadb`
 - Source release: Android `android17-release`; every project is pinned to its own 40-character Git commit.
-- Resolved checkout parity: **verified** against the 4 December `repo manifest -r` export. All 1,087 project paths, names, normalized repository URLs and resolved commits match the pinned manifest; there are no added, missing or revision-mismatched projects. The active export SHA-256 is `940514d566538f0e3f491b7bf5999e9b85e286dbd2e2bd060d674025c01f7f62`.
+- Resolved checkout parity: **verified** against the 5 December `repo manifest -r` export and reproducibility run. All 1,087 project paths, names, normalized repository URLs and resolved commits match the pinned manifest; there are no added, missing or revision-mismatched projects. The active export SHA-256 is `940514d566538f0e3f491b7bf5999e9b85e286dbd2e2bd060d674025c01f7f62`; the follow-up run matched all 1,087 projects and verified all 14 core patches with no unexplained differences.
 - The active manifest export records `fetch=".."`, while the pinned lock records the equivalent absolute `https://android.googlesource.com/` remote. Their raw XML hashes are expected to differ. The parity tool resolves remote URLs before comparing projects.
-- All eleven required core patches passed reverse `git apply --check`, including the external-`OUT_DIR` fixes in patches 0012 and 0013. The 4 December Repo status capture contains 33 local status entries across eight projects: 30 tracked modifications and 3 untracked files. Each source file is covered by the core patches except `external/protobuf/Android.bp.orig`, which is a verified intermediate copy matching patch 0004 applied to the pinned file; it is not a build input. The two untracked HWC3 source files are covered by patch 0001.
+- All fourteen required `core` patches pass a stack-aware reverse-apply check over scratch copies in reverse profile order. This validates overlapping Jaguar refinements 0014–0016 together with the earlier patches without changing the AOSP checkout. The 4 December Repo status capture contains 33 local status entries across eight projects: 30 tracked modifications and 3 untracked files. Each source file is covered by the core patches except `external/protobuf/Android.bp.orig`, which is a verified intermediate copy matching patch 0004 applied to the pinned file; it is not a build input. The two untracked HWC3 source files are covered by patch 0001.
 - Machine-readable project-level evidence: [`source-parity-2026-12-04.json`](reports/source-parity-2026-12-04.json). Reproduce the comparison with [`report-boot28-source-parity.py`](../../scripts/report-boot28-source-parity.py), using an existing `repo manifest -r` export and `repo status` capture; the script does not sync or modify AOSP.
-- Product graph: `gb01_ps4-cp2a-userdebug`; target ISA variant `jaguar`, generic runtime CPU dispatch. Soong and Kati graph generation passed via `m -j6 nothing`; no dedicated product binaries have been compiled. See [`product-graph-2026-12-04.json`](reports/product-graph-2026-12-04.json). Cuttlefish remains an independent compile/virtualization reference.
+- Product graph: `gb01_ps4-cp2a-userdebug`; target ISA variant `jaguar`, generic runtime CPU dispatch. Soong and Kati graph generation passed via `m -j6 nothing`. A coordinated Jaguar consumer batch completed 4,828 Ninja actions for `libprotobuf-cpp-full`, `libprotobuf-cpp-lite`, `pbtombstone`, `service.incremental`, and `libGLESv2_angle`. The five ELF static audit found no unsupported or undecoded ISA; see [`ps4-jaguar-isa-consumer-build-2026-12-05.json`](reports/ps4-jaguar-isa-consumer-build-2026-12-05.json). Cuttlefish remains an independent compile/virtualization reference.
 
 ## PS4 ACK kernel
 
@@ -22,7 +22,7 @@ This file distinguishes pinned open-source inputs from local assets. Git commits
 - Base commit: `3938c8d97142d5cf31543aa96f864a2cf832dda0`
 - Development source snapshot: [`boot28-ps4-ack-6.18.21.patch`](../../patches/kernel/boot28-ps4-ack-6.18.21.patch)
 - Snapshot: 353 source files, 232,086 insertions, and 392 deletions, exported from the base tag through the current BOOT28 kernel source tree. It excludes the generated `bzImage-build13` binary.
-- Patch SHA-256: `22df8a41a15ff778a5163a59c7fd851b94c9245cabd4ea70591a721c8ee0a4c2`
+- Patch SHA-256: `c6b8ec2536637fa86877c2508db59ddc0f07c48e675ea7788d7ae75f3c0b0463`
 - Configuration: [`ack-build28.config`](../../googlebook/ack-build28.config), SHA-256 `69bd8dec5a5b67065f542b8c3a577089dd7a2ed75380a4af255f62ea822827e2`. Its firmware directory is the portable source-relative path `firmware`.
 
 Run these commands from the repository root to recreate the kernel source in Fish:
@@ -76,6 +76,22 @@ The exact Mesa 26.3.1 release archive, peeled Git commit, two patches applied by
 - The current host GPU is an AMD Renoir iGPU. VirGL results from it validate the Android userspace path only; they do not establish Liverpool/Gladius behavior.
 - ADB public-key authorization files, QEMU overlays, serial logs, and VM disk images remain local test inputs and are not source artifacts.
 
-## Local-only assets
+### QEMU TCG patches
 
-Keep the original Ruby/Googlebook images, extracted proprietary binaries, development AVB signing key, PS4 firmware, and generated images outside Git. Record their hashes in local build reports. The project scripts must fail clearly when a required asset is absent; they must not silently substitute a different firmware, key, or image.
+- Upstream QEMU v11.1.3 commit: `005c61c0ef6f6ae615283440b4bb7be51b2c6ddd`.
+- Apply [`qemu-11.1.3-osxsave.patch`](qemu/qemu-11.1.3-osxsave.patch) first (SHA-256 `efed59ce0ffe6003ff180b0396299e1f3e3e29db24419cb1ed295943f50817ae`), then [`qemu-11.1.3-vaes-cpuid.patch`](qemu/qemu-11.1.3-vaes-cpuid.patch) (SHA-256 `d5729bd244c92afb07696bfbc0be8896a4b3853da1d7ab971b86cacbdaee586c`).
+- The resulting isolated binary SHA-256 is `ba953f95df416a4e6de9c33cf232c656ddf09afb9bed5fe82a64cae9f9b1e0b4`. The OSXSAVE and AES/VAES guest regressions both pass; see [`qemu-11.1.3-vaes-cpuid.json`](qemu/qemu-11.1.3-vaes-cpuid.json).
+- The CPUID regression does not claim Android boot or PS4 CPU equivalence. Candidate 016 was rerun with the rebuilt kernel: `apexd-bootstrap` passed and the run advanced to a Rust symbol-link failure in `prng_seeder`. Full Android boot, authenticated ADB, Ruby, and PS4 hardware remain unvalidated; see [`candidate016-vaes128-kernel-validation-2026-12-05.json`](reports/candidate016-vaes128-kernel-validation-2026-12-05.json).
+
+## Required proprietary image inputs
+
+The cleanroom now includes the original Googlebook/Ruby base disk, `GBVENDOR`,
+and all source partition images as assets of the private GitHub release
+`boot28-ruby-base-candidate016-2026-12-05`. Their hashes and raw-image chunk
+layout are pinned in
+[`ruby-image-bundle-candidate016-2026-12-05.json`](ruby-image-bundle-candidate016-2026-12-05.json).
+Download and restore this bundle before candidate assembly; the scripts fail
+on missing or mismatched inputs. Keep AVB/ADB private keys, PS4 firmware, and
+generated candidates out of Git and out of the image release. Stage the
+matching userdebug ADB public key locally as documented in
+[`CLEANROOM-BUILD.md`](CLEANROOM-BUILD.md).

@@ -1,0 +1,104 @@
+{
+  "schema": "BOOT28-PS4-Jaguar-ISA-consumer-build-v1",
+  "date": "2026-12-05",
+  "purpose": "Coordinated rebuild and Jaguar ISA audit of the five system ELF consumers carrying the affected Abseil hash implementation.",
+  "repository": {
+    "name": "theJetsetlife/googlebook-android-ps4",
+    "visibility": "private",
+    "branch": "cleanroom"
+  },
+  "source": {
+    "pinned_manifest": "aosp/manifests/android17-full-pinned.xml",
+    "pinned_manifest_sha256": "9c198bb3d1f42bad6ec813cd5660c75eafcfcbf6a4255fafceedfdd7d0afbadb",
+    "resolved_manifest_sha256": "940514d566538f0e3f491b7bf5999e9b85e286dbd2e2bd060d674025c01f7f62",
+    "resolved_manifest_projects": 1087,
+    "matching_projects": 1087,
+    "project_mismatches": 0,
+    "core_patch_stack_count": 14,
+    "core_patch_stack_verified": 14,
+    "source_input_hash_check": "pass"
+  },
+  "build": {
+    "product": "gb01_ps4",
+    "variant": "userdebug",
+    "target_arch": "x86_64",
+    "target_arch_variant": "jaguar",
+    "target_cpu_variant": "generic",
+    "targets": [
+      "libprotobuf-cpp-full",
+      "libprotobuf-cpp-lite",
+      "pbtombstone",
+      "service.incremental",
+      "libGLESv2_angle"
+    ],
+    "initial_build": {
+      "exit_code": 0,
+      "ninja_actions": 4828,
+      "ninja_elapsed": "31m30s",
+      "invocation_elapsed": "44m54s"
+    },
+    "clean_input_verification_rerun": {
+      "exit_code": 0,
+      "ninja_actions": 0,
+      "elapsed_seconds": 157,
+      "interpretation": "The same five installed artifacts remained current after source parity and cleanroom input verification."
+    }
+  },
+  "artifacts": [
+    {
+      "name": "libprotobuf-cpp-full",
+      "path": "system/lib64/libprotobuf-cpp-full-6.33.5-absl20260526.so",
+      "size_bytes": 3436160,
+      "sha256": "31cf50fd087b98c68cc275087f6ae872e540a24803b3f1865e74dec84a810b15",
+      "build_id": "ff8cdc79c1baf27f30ddfd3a7cf69b9"
+    },
+    {
+      "name": "libprotobuf-cpp-lite",
+      "path": "system/lib64/libprotobuf-cpp-lite-6.33.5-absl20260526.so",
+      "size_bytes": 1481024,
+      "sha256": "e92f16c6c32135de50cffd8d200d38ba7a2fbd6dda17b3b624bdf3e32cbb0aa8",
+      "build_id": "ed4588961c925ec0d1121f30af5bf088"
+    },
+    {
+      "name": "pbtombstone",
+      "path": "system/bin/pbtombstone",
+      "size_bytes": 382224,
+      "sha256": "83d22cb6a66f1710f3f293bbfd2a35b6aa8c4939dad7769d5f656e852a972a06",
+      "build_id": "798d00479ada678263bc4890165bef3c"
+    },
+    {
+      "name": "service.incremental",
+      "path": "system/lib64/service.incremental.so",
+      "size_bytes": 1812248,
+      "sha256": "8a402873408bd272a614ce357da4275424b03ca5f6f23c1a62ded23b3e42ac40",
+      "build_id": "c215c6874f05cd28cdae3c1c807ea9f9"
+    },
+    {
+      "name": "libGLESv2_angle",
+      "path": "system/lib64/libGLESv2_angle.so",
+      "size_bytes": 6435792,
+      "sha256": "d368d8d75a2d12cd69023015945c09117c76f01455025258f2b99d630a9e72d0",
+      "build_id": "e44301af81712f5153ef678585d360d6"
+    }
+  ],
+  "isa_audit": {
+    "tool": "scripts/boot28-isa-audit.py",
+    "decoder": "Capstone 5.0.7",
+    "binary_count": 5,
+    "unsupported_instruction_count": 0,
+    "unverified_instruction_count": 0,
+    "decode_error_count": 0,
+    "scan_issue_count": 0,
+    "runtime_faults": [],
+    "supported_instruction_counts": {
+      "AES": 86,
+      "AVX": 93591,
+      "BMI1": 3906,
+      "PCLMUL": 1836
+    }
+  },
+  "limits": [
+    "Static ELF audit of this five-binary group only.",
+    "Does not establish runtime dispatch correctness outside the scanned code, Android boot, Ruby desktop startup, or physical PS4 hardware behavior."
+  ]
+}

@@ -44,6 +44,9 @@ PATCH_SETS = {
         ("0011-ruby-absl-protobuf-abi.patch", "."),
         ("0012-siso-external-outdir-config-path.patch", "build/soong"),
         ("0013-ci-test-package-external-outdir.patch", "build/soong"),
+        ("0014-jaguar-enable-aes-pclmul-baseline.patch", "build/soong"),
+        ("0015-abseil-use-aesni-with-legacy-opcodes.patch", "external/abseil-cpp"),
+        ("0016-angle-abseil-legacy-aesni.patch", "external/angle"),
     ],
     "mesa-gbm": [
         ("0001-ps4-legacy-kms-hwc3.patch", "external/drm_hwcomposer"),
@@ -58,6 +61,9 @@ PATCH_SETS = {
         ("0011-ruby-absl-protobuf-abi.patch", "."),
         ("0012-siso-external-outdir-config-path.patch", "build/soong"),
         ("0013-ci-test-package-external-outdir.patch", "build/soong"),
+        ("0014-jaguar-enable-aes-pclmul-baseline.patch", "build/soong"),
+        ("0015-abseil-use-aesni-with-legacy-opcodes.patch", "external/abseil-cpp"),
+        ("0016-angle-abseil-legacy-aesni.patch", "external/angle"),
     ],
     "all": [
         ("0001-ps4-legacy-kms-hwc3.patch", "external/drm_hwcomposer"),
@@ -73,6 +79,9 @@ PATCH_SETS = {
         ("0011-ruby-absl-protobuf-abi.patch", "."),
         ("0012-siso-external-outdir-config-path.patch", "build/soong"),
         ("0013-ci-test-package-external-outdir.patch", "build/soong"),
+        ("0014-jaguar-enable-aes-pclmul-baseline.patch", "build/soong"),
+        ("0015-abseil-use-aesni-with-legacy-opcodes.patch", "external/abseil-cpp"),
+        ("0016-angle-abseil-legacy-aesni.patch", "external/angle"),
     ],
 }
 

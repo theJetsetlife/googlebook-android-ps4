@@ -89,6 +89,13 @@ only the required configuration files; it does not copy them or the donor image
 into AOSP. The `imports` list must remain empty until each proposed binary or
 configuration file has a documented compatibility decision.
 
+The complete Googlebook/Ruby system, product, vendor, boot, and GBVENDOR image
+inputs are required separately from this three-file reference manifest. Their
+actual bytes are in the hash-locked private release bundle documented in
+[`docs/BOOT28/CLEANROOM-BUILD.md`](../../../docs/BOOT28/CLEANROOM-BUILD.md).
+Restore and verify that bundle before image-candidate assembly; do not treat an
+empty `imports` list as permission to omit the base images.
+
 ## Stage into AOSP after validation
 
 The staging script requires a Repo checkout with the Android build tree and

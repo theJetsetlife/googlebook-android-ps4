@@ -1,0 +1,239 @@
+{
+  "bundle_id": "candidate016-jaguar-libcrypto",
+  "format": "BOOT28-Ruby-Android17-PS4-image-bundle-v1",
+  "images": [
+    {
+      "asset": "GBVENDOR.img",
+      "purpose": "physical GBVENDOR Ruby EROFS",
+      "sha256": "4f1f19ac8d9f4a620a66c92662b16ab2c5834c9088b7b6ad3fa2a4bd74a10b79",
+      "size_bytes": 380633088,
+      "source_path": "GBVENDOR.img"
+    },
+    {
+      "asset": "partitions-boot.img",
+      "purpose": "Ruby boot partition",
+      "sha256": "243468e178b650cab5c22de14e6ec0e0ff7e3f3dc8855d45fec63e19cdbe3a23",
+      "size_bytes": 67108864,
+      "source_path": "partitions/boot.img"
+    },
+    {
+      "asset": "partitions-init_boot.img",
+      "purpose": "Ruby init_boot partition",
+      "sha256": "c5ca940d7482b000cbb0788310cf6cc850eaf07af3460b51e5423c013af23793",
+      "size_bytes": 8388608,
+      "source_path": "partitions/init_boot.img"
+    },
+    {
+      "asset": "partitions-pvmfw.img",
+      "purpose": "Ruby pvmfw partition",
+      "sha256": "9e557c168c4bbcc943de6f8ce1d3367cc49c47a23edf2b5bf8c96ed47707be8a",
+      "size_bytes": 4194304,
+      "source_path": "partitions/pvmfw.img"
+    },
+    {
+      "asset": "partitions-vendor_boot.img",
+      "purpose": "Ruby vendor_boot partition",
+      "sha256": "eebfa7877732a53fb7b9e5a36311683bfe67c8753effe2e13790092b78494125",
+      "size_bytes": 33554432,
+      "source_path": "partitions/vendor_boot.img"
+    },
+    {
+      "asset": "partitions-product_a.img",
+      "purpose": "Ruby product_a partition",
+      "sha256": "5003b5b52d47b12016e8e1f78292e2fbb9a330ae1b2d705d98b8ccdedb8e8e4b",
+      "size_bytes": 1971519488,
+      "source_path": "partitions/product_a.img"
+    },
+    {
+      "asset": "partitions-system_a.img",
+      "purpose": "Ruby system_a partition",
+      "sha256": "1236c31f61c43c164bcd95ac321302746c28a60cc2ce41efec7e6768f959f79e",
+      "size_bytes": 1133674496,
+      "source_path": "partitions/system_a.img"
+    },
+    {
+      "asset": "partitions-system_dlkm_a.img",
+      "purpose": "Ruby system_dlkm_a partition",
+      "sha256": "942fbd4c6b9af84cf6971a21fb36e237b08eb227656650cdc0a552bc403f1f34",
+      "size_bytes": 9232384,
+      "source_path": "partitions/system_dlkm_a.img"
+    },
+    {
+      "asset": "partitions-system_ext_a.img",
+      "purpose": "Ruby system_ext_a partition",
+      "sha256": "da7fd503976de920eb556b56fcc05f6ff4a5af8a1ce8996f7c1591e0711fe0f1",
+      "size_bytes": 252346368,
+      "source_path": "partitions/system_ext_a.img"
+    },
+    {
+      "asset": "partitions-vendor_a.img",
+      "purpose": "Ruby vendor_a partition",
+      "sha256": "871114788bc3d49403c52a75b8268cffa87a925bea0b9cc4ff5cd46a6967beb2",
+      "size_bytes": 387108864,
+      "source_path": "partitions/vendor_a.img"
+    },
+    {
+      "asset": "partitions-vendor_dlkm_a.img",
+      "purpose": "Ruby vendor_dlkm_a partition",
+      "sha256": "6f4089f008aa33d407c2a36bb38c307e478b4fa494d9ff34bc9e4ff44cb6a1cf",
+      "size_bytes": 18096128,
+      "source_path": "partitions/vendor_dlkm_a.img"
+    },
+    {
+      "asset": "partitions-vbmeta_a.img",
+      "purpose": "Ruby vbmeta_a partition",
+      "sha256": "e50f273c831b58eb5708fd5d68df29a5d29b56076d214e4f1487cbfd652f38e1",
+      "size_bytes": 4194304,
+      "source_path": "partitions/vbmeta_a.img"
+    }
+  ],
+  "private_material": {
+    "adb_private_key_included": false,
+    "avb_private_key_included": false
+  },
+  "raw_image": {
+    "chunks": [
+      {
+        "asset": "BOOT28-development.raw.part000.zst",
+        "compressed_sha256": "f958da25042f4b9839ff0db9cc92aef11ff707920bd6fa413dc83a4126c7ff5c",
+        "compressed_size_bytes": 813640691,
+        "offset_bytes": 0,
+        "uncompressed_sha256": "5cada2bf01860f9c27f5e381eafc8dbca7e346fe32aa85634c045a10e060991a",
+        "uncompressed_size_bytes": 1500000000
+      },
+      {
+        "asset": "BOOT28-development.raw.part001.zst",
+        "compressed_sha256": "ae21d8e3610b4f4d9d7d7cb73d0f4f95bcac00d76c94857300191a7ac79b1cf0",
+        "compressed_size_bytes": 1400825358,
+        "offset_bytes": 1500000000,
+        "uncompressed_sha256": "8ca9ad980ce76db27669de56768dcd4984bf73eb1ba37b45306181a1c293dfb9",
+        "uncompressed_size_bytes": 1500000000
+      },
+      {
+        "asset": "BOOT28-development.raw.part002.zst",
+        "compressed_sha256": "256b18a2cfa2a06308e6ce3a14b15d96d600c23e0ec2d412524fc14cc79b3fe4",
+        "compressed_size_bytes": 1499746547,
+        "offset_bytes": 3000000000,
+        "uncompressed_sha256": "bd200efe654fb8e3bc56d5ab98398f93d061f26f1fc3b35b5a2bd93bbe892d79",
+        "uncompressed_size_bytes": 1500000000
+      },
+      {
+        "asset": "BOOT28-development.raw.part003.zst",
+        "compressed_sha256": "78c11c5d656acc09b971643e7e15055d7b63c32b15b66681cc8b5535febfa7f7",
+        "compressed_size_bytes": 1499787491,
+        "offset_bytes": 4500000000,
+        "uncompressed_sha256": "a0c69670c4a8054f9c2ec84a28d8c6741a6c6d327973876837e2dd47102796e9",
+        "uncompressed_size_bytes": 1500000000
+      },
+      {
+        "asset": "BOOT28-development.raw.part004.zst",
+        "compressed_sha256": "078abeb638c421eef783b8faacaee29323ce06d8f77d6711349fd752558ec81b",
+        "compressed_size_bytes": 1308551960,
+        "offset_bytes": 6000000000,
+        "uncompressed_sha256": "659d20d21b8ae318bcd1ba09c7727d917c4cb7a45a48203d0498c17fac17f172",
+        "uncompressed_size_bytes": 1500000000
+      },
+      {
+        "asset": "BOOT28-development.raw.part005.zst",
+        "compressed_sha256": "4a0f376331509acc94d847e2def631168628df8a5862589b1f71774aa5b9124d",
+        "compressed_size_bytes": 1189057565,
+        "offset_bytes": 7500000000,
+        "uncompressed_sha256": "55954bbebb8de84e248170ecd9be21502bda9e800c5093b9ff86ee77413b556a",
+        "uncompressed_size_bytes": 1500000000
+      },
+      {
+        "asset": "BOOT28-development.raw.part006.zst",
+        "compressed_sha256": "b9df8b12456e78e187414758ec1f7f1bb571e56b07e7e125f3eea9cb67759fde",
+        "compressed_size_bytes": 47045,
+        "offset_bytes": 9000000000,
+        "uncompressed_sha256": "1c5954e1c91f0fbe1c554067e042203a9a1259f439c126b08652b23bcb216065",
+        "uncompressed_size_bytes": 1500000000
+      },
+      {
+        "asset": "BOOT28-development.raw.part007.zst",
+        "compressed_sha256": "b9df8b12456e78e187414758ec1f7f1bb571e56b07e7e125f3eea9cb67759fde",
+        "compressed_size_bytes": 47045,
+        "offset_bytes": 10500000000,
+        "uncompressed_sha256": "1c5954e1c91f0fbe1c554067e042203a9a1259f439c126b08652b23bcb216065",
+        "uncompressed_size_bytes": 1500000000
+      },
+      {
+        "asset": "BOOT28-development.raw.part008.zst",
+        "compressed_sha256": "b9df8b12456e78e187414758ec1f7f1bb571e56b07e7e125f3eea9cb67759fde",
+        "compressed_size_bytes": 47045,
+        "offset_bytes": 12000000000,
+        "uncompressed_sha256": "1c5954e1c91f0fbe1c554067e042203a9a1259f439c126b08652b23bcb216065",
+        "uncompressed_size_bytes": 1500000000
+      },
+      {
+        "asset": "BOOT28-development.raw.part009.zst",
+        "compressed_sha256": "86cd4919b82c92f5875ee6f376c4600891bd4121f745ef951b7e438c4b229e4e",
+        "compressed_size_bytes": 121139002,
+        "offset_bytes": 13500000000,
+        "uncompressed_sha256": "3eecdde309b279bb956228a627b9e30a7f7faabd4b38d009f401a6587c2893a5",
+        "uncompressed_size_bytes": 1500000000
+      },
+      {
+        "asset": "BOOT28-development.raw.part010.zst",
+        "compressed_sha256": "b9df8b12456e78e187414758ec1f7f1bb571e56b07e7e125f3eea9cb67759fde",
+        "compressed_size_bytes": 47045,
+        "offset_bytes": 15000000000,
+        "uncompressed_sha256": "1c5954e1c91f0fbe1c554067e042203a9a1259f439c126b08652b23bcb216065",
+        "uncompressed_size_bytes": 1500000000
+      },
+      {
+        "asset": "BOOT28-development.raw.part011.zst",
+        "compressed_sha256": "b9df8b12456e78e187414758ec1f7f1bb571e56b07e7e125f3eea9cb67759fde",
+        "compressed_size_bytes": 47045,
+        "offset_bytes": 16500000000,
+        "uncompressed_sha256": "1c5954e1c91f0fbe1c554067e042203a9a1259f439c126b08652b23bcb216065",
+        "uncompressed_size_bytes": 1500000000
+      },
+      {
+        "asset": "BOOT28-development.raw.part012.zst",
+        "compressed_sha256": "a7a14ab8cec769b85257885ad7d91269efff536cf0edfaaf74c3e658187dc335",
+        "compressed_size_bytes": 315044093,
+        "offset_bytes": 18000000000,
+        "uncompressed_sha256": "6dd497814b49c4ef434e59bad9a49e23e3247c81e95f33f598af670097489f49",
+        "uncompressed_size_bytes": 1500000000
+      },
+      {
+        "asset": "BOOT28-development.raw.part013.zst",
+        "compressed_sha256": "0c6b0f156098301ba1d0dc07c922de2b3d0e6a064f0930c7bbf2143f125e52a9",
+        "compressed_size_bytes": 10657,
+        "offset_bytes": 19500000000,
+        "uncompressed_sha256": "3994c6284ece9876c065050af463ad86fbceaa2968c25561c0dece88b433173c",
+        "uncompressed_size_bytes": 286646016
+      }
+    ],
+    "compression": {
+      "arguments": [
+        "-q",
+        "-T0",
+        "-3",
+        "-c"
+      ],
+      "chunk_bytes": 1500000000,
+      "format": "Zstandard",
+      "tool_version": "Zstandard CLI (64-bit) v1.6.0"
+    },
+    "filename": "BOOT28-development.raw",
+    "sha256": "78e8538113a34d767fec2744980134e0d4472dcc4017e83471c7568105a1c302",
+    "size_bytes": 19786646016
+  },
+  "release_tag": "boot28-ruby-base-candidate016-2026-12-05",
+  "source_candidate_format": "BOOT28-Ruby-Android17-HWC3-Minigbm-development-image",
+  "source_candidate_report_sha256": "c841c97d1863ba668993fdd75dd07305783944c170fba6f61fb1f086a4f8d0b9",
+  "source_vbmeta_signed_payload": {
+    "sha256": "518f53ffdd6d1781419d6a1831de6473059bad6d083772cfb0d9b6949bb1abf5",
+    "size_bytes": 12288
+  },
+  "vbmeta_partition_readback": {
+    "matches_raw_image_range": true,
+    "note": "This is the complete padded GPT partition. The signed vbmeta payload has its own smaller input hash above.",
+    "offset_bytes": 14306770944,
+    "sha256": "e50f273c831b58eb5708fd5d68df29a5d29b56076d214e4f1487cbfd652f38e1",
+    "size_bytes": 4194304
+  },
+  "visibility": "private repository release"
+}

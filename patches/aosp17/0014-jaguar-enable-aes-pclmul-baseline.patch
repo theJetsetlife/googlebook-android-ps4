@@ -1,0 +1,36 @@
+From 0000000000000000000000000000000000000014 Mon Sep 17 00:00:00 2001
+Subject: [PATCH] build/soong: enable documented Jaguar AES and PCLMUL
+
+Base revision: build/soong 6722dd8833db7482df1a2543ca3fcf67ddf0f7b1
+
+The Aeolia PS4 CPUID reference and AMD Jaguar feature matrix expose AES-NI
+and PCLMULQDQ. LLVM's btver2 target includes both. Keep later extensions
+disabled while allowing Jaguar-targeted C/C++ and Rust baseline code to use
+these supported instructions.
+
+diff --git a/cc/config/x86_64_device.go b/cc/config/x86_64_device.go
+--- a/cc/config/x86_64_device.go
++++ b/cc/config/x86_64_device.go
+@@ -68,10 +68,5 @@ var (
+ 		"jaguar": []string{
+ 			"-march=btver2",
+-			// Family 16h CPUID documents AES and PCLMUL as product-specific.
+-			// Keep them out of globally compiled code until PS4 CPUID dumps
+-			// establish these features for each supported console revision.
+-			"-mno-aes",
+-			"-mno-pclmul",
+ 			"-mno-avx2",
+ 			"-mno-bmi2",
+ 			"-mno-fma",
+diff --git a/rust/config/x86_64_device.go b/rust/config/x86_64_device.go
+--- a/rust/config/x86_64_device.go
++++ b/rust/config/x86_64_device.go
+@@ -33,7 +33,7 @@ var (
+ 		"":                            []string{},
+ 		"alderlake":                   []string{"-C target-cpu=alderlake"},
+ 		"broadwell":                   []string{"-C target-cpu=broadwell"},
+-		"jaguar":                      []string{"-C target-cpu=btver2", "-C target-feature=-aes,-pclmulqdq,-avx2,-bmi2,-fma,-tbm"},
++		"jaguar":                      []string{"-C target-cpu=btver2", "-C target-feature=-avx2,-bmi2,-fma,-tbm"},
+ 		"goldmont":                    []string{"-C target-cpu=goldmont"},
+ 		"goldmont-plus":               []string{"-C target-cpu=goldmont-plus"},
+ 		"goldmont-without-sha-xsaves": []string{"-C target-cpu=goldmont", "-C target-feature=-sha,-xsaves"},

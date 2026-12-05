@@ -1,0 +1,72 @@
+{
+  "upstream": "https://github.com/qemu/qemu.git",
+  "tag": "v11.1.3",
+  "commit": "005c61c0ef6f6ae615283440b4bb7be51b2c6ddd",
+  "patch": "docs/BOOT28/qemu/qemu-11.1.3-vaes-cpuid.patch",
+  "patch_sha256": "d5729bd244c92afb07696bfbc0be8896a4b3853da1d7ab971b86cacbdaee586c",
+  "apply_after": {
+    "patch": "docs/BOOT28/qemu/qemu-11.1.3-osxsave.patch",
+    "sha256": "efed59ce0ffe6003ff180b0396299e1f3e3e29db24419cb1ed295943f50817ae"
+  },
+  "change": "Preserve CPUID.AES for legacy AES opcodes and require CPUID.VAES for every VEX AES form, regardless of VEX.L.",
+  "configure": [
+    "./configure",
+    "--target-list=x86_64-softmmu",
+    "--disable-docs",
+    "--disable-werror",
+    "--disable-gtk",
+    "--disable-sdl",
+    "--enable-kvm",
+    "--enable-tcg"
+  ],
+  "build": [
+    "ninja",
+    "-C",
+    "build",
+    "-j6",
+    "qemu-system-x86_64"
+  ],
+  "compiled_binary_sha256": "ba953f95df416a4e6de9c33cf232c656ddf09afb9bed5fe82a64cae9f9b1e0b4",
+  "regressions": [
+    {
+      "command": "python3 scripts/test-qemu-vaes-cpuid.py --qemu PATH --report OUTPUT.json",
+      "fixture_sha256": "1bc1b79f24ca228e23839fe02c29a363efa6aed74e6b3ea43a50fca3fd92e6b3",
+      "qemu_sha256": "ba953f95df416a4e6de9c33cf232c656ddf09afb9bed5fe82a64cae9f9b1e0b4",
+      "cpu": "qemu64,+aes,+avx,+xsave,-vaes",
+      "debug_output": "BAUUP",
+      "exit_code": 33,
+      "passed": true,
+      "meaning": "CPUID reports AES=1 and VAES=0; legacy AESENCLAST executes; VEX.128 and VEX.256 VAESDEC each raise #UD"
+    },
+    {
+      "command": "python3 scripts/test-qemu-osxsave.py --qemu PATH --report OUTPUT.json",
+      "fixture_sha256": "6da12701aad4fb1c164a833ce8f5066540ba7d25c2651ff701fd871383548015",
+      "qemu_sha256": "ba953f95df416a4e6de9c33cf232c656ddf09afb9bed5fe82a64cae9f9b1e0b4",
+      "debug_output": "BP",
+      "exit_code": 33,
+      "passed": true,
+      "meaning": "Existing CR4.OSXSAVE write/readback regression remains green"
+    }
+  ],
+  "candidate016_retest": {
+    "report": "/run/media/majorxghost/BOOT28_BUILD/qemu/candidate016-vaes-gated-current-kernel-001/result.json",
+    "candidate_sha256": "78e8538113a34d767fec2744980134e0d4472dcc4017e83471c7568105a1c302",
+    "kernel_sha256": "9c8c267a068a3235560811e1253dd3e366d634979d9917741d766aefa5968b1c",
+    "observation": "apexd-bootstrap executes unsupported VEX.128 VAESDEC; the existing kernel ISA hook logs it as unhandled, then Android follows the configured bootstrap-failure reboot",
+    "android_boot_accepted": false
+  },
+  "candidate016_retest_with_fixed_kernel": {
+    "report": "/run/media/majorxghost/BOOT28_BUILD/qemu/candidate016-vaes128-kernel-001/result.json",
+    "kernel_sha256": "c7a6daa5de9337ff6772724b8b83e3c04743494873eda9b23110a452b2fbd4f5",
+    "apexd_bootstrap": "passed; 46 APEX packages activated",
+    "jaguar_isa_unhandled_instruction": false,
+    "next_observed_failure": "prng_seeder unresolved Rust clap_builder/core fmt symbol; Android boot not accepted"
+  },
+  "status": "TCG CPUID regression passed; rebuilt kernel handles the observed VAES workload and Candidate 016 advances past apexd-bootstrap",
+  "scope_limitations": [
+    "TCG guest regression only",
+    "No Android boot acceptance",
+    "No PS4 CPU or graphics equivalence"
+  ],
+  "install_policy": "Isolated QEMU binary; system QEMU unchanged"
+}
