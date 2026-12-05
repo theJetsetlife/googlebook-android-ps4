@@ -75,7 +75,17 @@
     "android_init_first_stage_started": true,
     "system_vendor_product_mounted": true,
     "gbvendor_boringssl_self_tests": "Both vendor and system BoringSSL self-test services exited with status 0",
-    "aconfigd_system": "SIGILL persists in early and post-fs platform init; faulting artifact remains /system/bin/aconfigd-system",
+    "aconfigd_system": {
+      "failure": "SIGILL in early and post-fs platform init",
+      "tombstone_executable": "/system/bin/aconfigd-system",
+      "faulting_shared_object": "/system/lib64/libstd.dylib.so",
+      "build_id": "d1beecdbb00e1a534a15f4495a971eeb",
+      "symbol": "alloc::fmt::format::format_inner+177",
+      "pc_relative_to_object": "0x58671",
+      "instruction_bytes": "c4 e3 f1 ce c8 00",
+      "instruction": "vgf2p8affineqb $0x0,%xmm0,%xmm1,%xmm1",
+      "classification": "GFNI; unsupported by Jaguar and the current KVM host profile"
+    },
     "keystore2": "repeated SIGILL service restarts observed",
     "adb_authorized": false,
     "boot_completed": false,
@@ -101,6 +111,7 @@
   "limitations": [
     "Candidate 014 reached Android first-stage and mounted its filesystems, but did not reach boot completion.",
     "The root cause of aconfigd-system and keystore2 SIGILL remains unresolved.",
+    "The aconfigd faulting instruction is proven; a source-built Jaguar-compatible Rust standard library replacement has not yet been produced or tested.",
     "Candidate 013 host-KVM behavior does not establish Jaguar ISA compatibility.",
     "The separate GFNI SIGILL observed in aconfigd-system remains unresolved for Jaguar.",
     "No ADB authorization, Android boot completion, Ruby desktop, accelerated graphics, or physical PS4 acceptance is established."
