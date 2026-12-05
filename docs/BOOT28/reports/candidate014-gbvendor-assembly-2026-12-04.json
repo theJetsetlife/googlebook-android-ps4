@@ -93,6 +93,23 @@
     "adb_key_source": "operator's authorized ~/.android/adbkey.pub; private key remains local",
     "physical_ps4_tested": false
   },
+  "rust_std_isa_investigation": {
+    "faulting_candidate_instruction": "vgf2p8affineqb at libstd.dylib.so+0x58671",
+    "rejected_replacement": {
+      "artifact": "AOSP Rust 1.93.1 x86_64-linux-android prebuilt libstd",
+      "rustc_commit": "01f6ddf7588f42ae2d7eb0a2f21d44e8e96674cf",
+      "sha256": "14f90220a496474af7498555ff8fdf2a593b84672aeee0bde28ccfda41b1b311",
+      "build_target": "Android 35, NDK r29",
+      "gfni_mnemonic_found": false,
+      "soname": "libstd-decc436f34ebe870.so",
+      "candidate_required_soname": "libstd.dylib.so",
+      "clap_builder_rust_undefined_symbols_sampled": 99,
+      "resolved_by_candidate_library": 77,
+      "resolved_by_prebuilt_library": 0,
+      "disposition": "not substituted: SONAME and Rust symbol ABI do not match the candidate's dependency set"
+    },
+    "required_fix": "Identify the Rust toolchain/source matching the candidate Rust dylibs, then rebuild the Rust standard library and dependent Rust shared libraries for x86_64 btver2 without GFNI; validate dynamic symbol closure and ISA before image integration"
+  },
   "userdebug_adb_key": {
     "compiled_product_adb_keys_sha256": "2dff49631c2a8a742e601fd4fd10de24e3a5c1c144e5469305d7b5eba4a08c29",
     "matched_operator_public_key": true,
