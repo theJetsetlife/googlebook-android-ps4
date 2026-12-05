@@ -48,6 +48,8 @@ def main():
     parser.add_argument("--original-vbmeta", type=Path, required=True)
     parser.add_argument("--system-image", type=Path, required=True)
     parser.add_argument("--vendor-image", type=Path, required=True)
+    parser.add_argument("--product-image", type=Path,
+                        help="rebuilt product image with AVB hashtree footer")
     parser.add_argument("--init-boot-image", type=Path,
                         help="rebuilt init_boot image with its own AVB hash footer")
     parser.add_argument("--avbtool", type=Path, required=True)
@@ -68,6 +70,10 @@ def main():
         if not path.is_file():
             raise SystemExit(f"Expected a regular file: {path}")
         setattr(args, name, path)
+    if args.product_image is not None:
+        args.product_image = args.product_image.resolve(strict=True)
+        if not args.product_image.is_file():
+            raise SystemExit(f"Expected a regular product image: {args.product_image}")
     if args.init_boot_image is not None:
         args.init_boot_image = args.init_boot_image.resolve(strict=True)
         if not args.init_boot_image.is_file():
@@ -106,15 +112,20 @@ def main():
         d for d in descriptors
         if isinstance(d, (module.AvbHashDescriptor, module.AvbHashtreeDescriptor))
     ]
+    changed_hashtrees = {"system", "vendor"}
+    if args.product_image is not None:
+        changed_hashtrees.add("product")
+
     def should_replace(descriptor):
         if isinstance(descriptor, module.AvbHashtreeDescriptor):
-            return descriptor.partition_name in {"system", "vendor"}
+            return descriptor.partition_name in changed_hashtrees
         return (args.init_boot_image is not None and
                 isinstance(descriptor, module.AvbHashDescriptor) and
                 descriptor.partition_name == "init_boot")
 
     changed_descriptors = [d for d in old_partition_descriptors if should_replace(d)]
-    expected_changed = {"system", "vendor"} | ({"init_boot"} if args.init_boot_image else set())
+    expected_changed = {"system", "vendor"} | ({"product"} if args.product_image else set()) | \
+        ({"init_boot"} if args.init_boot_image else set())
     if {d.partition_name for d in changed_descriptors} != expected_changed:
         raise SystemExit(f"Original vbmeta does not contain the expected descriptors to replace: {expected_changed}")
     if args.init_boot_image is not None and sum(
@@ -159,6 +170,8 @@ def main():
                "--include_descriptors_from_image", args.vendor_image]
     if args.init_boot_image is not None:
         command += ["--include_descriptors_from_image", args.init_boot_image]
+    if args.product_image is not None:
+        command += ["--include_descriptors_from_image", args.product_image]
     print("+", " ".join(map(str, command)), flush=True)
     subprocess.run(command, check=True)
     if vbmeta.stat().st_size > PARTITION_SIZE:
@@ -169,6 +182,8 @@ def main():
         link.symlink_to(path)
     (output / "system.img").symlink_to(args.system_image)
     (output / "vendor.img").symlink_to(args.vendor_image)
+    if args.product_image is not None:
+        (output / "product.img").symlink_to(args.product_image)
     if args.init_boot_image is not None:
         (output / "init_boot.img").symlink_to(args.init_boot_image)
     info = subprocess.check_output(
@@ -203,6 +218,12 @@ def main():
         "partition_size_bytes": PARTITION_SIZE,
         "retained_original_descriptors": len(retained),
         "replaced_descriptors": sorted(expected_changed),
+        "changed_partition_image_sha256": {
+            "system": sha256(args.system_image),
+            "vendor": sha256(args.vendor_image),
+            **({"product": sha256(args.product_image)} if args.product_image is not None else {}),
+            **({"init_boot": sha256(args.init_boot_image)} if args.init_boot_image is not None else {}),
+        },
         "verified_descriptors": sorted(final_names),
         "avbtool_verify_image": "passed; signature and all referenced data descriptors verified",
         "limitations": [

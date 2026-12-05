@@ -37,6 +37,10 @@ def main() -> None:
     shutil.copytree(args.source_overlay, args.output, copy_function=shutil.copy2)
 
     artifacts = {
+        "vendor/bin/hw/android.hardware.composer.hwc3-service.drm":
+            "bin/hw/android.hardware.composer.hwc3-service.drm",
+        "vendor/lib64/drm_hwcomposer_atom_reporter.so":
+            "lib64/drm_hwcomposer_atom_reporter.so",
         "vendor/lib64/libminigbm_gralloc.so": "lib64/libminigbm_gralloc.so",
         "vendor/lib64/libminigbm_gralloc4_utils.so": "lib64/libminigbm_gralloc4_utils.so",
         "vendor/lib64/hw/mapper.minigbm.so": "lib64/hw/mapper.minigbm.so",
@@ -47,15 +51,25 @@ def main() -> None:
 
     entries = manifest.setdefault("overlay", {})
     built_artifacts = {}
+    retained_artifacts = {}
     for overlay_path, build_path in artifacts.items():
         source = args.build_vendor / build_path
-        if not source.is_file():
-            raise SystemExit(f"Missing built target artifact: {source}")
         destination = args.output / overlay_path
+        if not source.is_file():
+            if overlay_path.endswith("/gralloc.minigbm.so") and destination.is_file():
+                retained_artifacts[overlay_path] = {
+                    "sha256": sha256(destination),
+                    "status": "retained from the validated prior overlay; the PS4 product graph does not emit this legacy HIDL module",
+                }
+                continue
+            raise SystemExit(f"Missing built target artifact: {source}")
         destination.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(source, destination)
 
-        executable = overlay_path.endswith("allocator-service.minigbm")
+        executable = overlay_path.endswith((
+            "android.hardware.composer.hwc3-service.drm",
+            "android.hardware.graphics.allocator-service.minigbm",
+        ))
         mode = 0o755 if executable else 0o644
         set_mode(destination, mode)
 
@@ -66,7 +80,7 @@ def main() -> None:
             "staged_sha256": sha256(destination),
             "mode": oct(mode),
             "replaces_base_sha256": sha256(base) if base.is_file() else None,
-            "source_build": "Android 17 CP2A x86_64 Jaguar; regenerated graph with Minigbm patch 0006",
+            "source_build": "Android 17 CP2A.260605.016 gb01_ps4 userdebug target; Jaguar architecture variant",
             "runtime_verified": False,
         }
         if old.is_file():
@@ -75,8 +89,14 @@ def main() -> None:
         built_artifacts[overlay_path] = entry["staged_sha256"]
 
     manifest["minigbm_rebuilt_stack"] = {
-        "graph": "/home/majorxghost/BOOT28-work/aosp-graph-isolated/source/out/soong/build.aosp_cf_x86_64_pc.ninja",
+        "build_vendor_tree": str(args.build_vendor.resolve()),
+        "build_product": "gb01_ps4",
+        "android_release": "17",
+        "build_id": "CP2A.260605.016",
+        "target_arch_variant": "jaguar",
+        "target_cpu_variant": "generic",
         "targets": [
+            "android.hardware.composer.hwc3-service.drm",
             "libminigbm_gralloc",
             "libminigbm_gralloc4_utils",
             "mapper.minigbm",
@@ -92,12 +112,13 @@ def main() -> None:
             "vendor/etc/vintf/manifest/mapper.minigbm.xml",
         ],
         "artifact_sha256": built_artifacts,
+        "retained_unbuilt_legacy_artifacts": retained_artifacts,
         "runtime_verified": False,
         "ps4_tiled_allocation_verified": False,
     }
     manifest["graphics_overlay_status"] = (
-        "HWC3 and Mesa GBM candidate with regenerated Jaguar Minigbm, Stable-C mapper, "
-        "legacy gralloc module, and AIDL allocator staged; runtime and PS4 validation pending"
+        "Current PS4-targeted HWC3 and regenerated Jaguar Minigbm, Stable-C mapper, "
+        "legacy gralloc, and AIDL allocator staged; runtime and PS4 validation pending"
     )
 
     (args.output / "BOOT28-HWC3-overlay.json").write_text(

@@ -1,0 +1,324 @@
+#!/usr/bin/env python3
+"""Repack Ruby's vendor EROFS with selected compiled BOOT28 artifacts.
+
+The input AVB image is read-only. The output directory must be new. File
+ownership, modes, timestamps and SELinux labels are inherited from each Ruby
+destination path, while contents come from the compiled artifact.
+"""
+import argparse
+import hashlib
+import importlib.util
+import json
+import os
+from pathlib import Path
+import re
+import shutil
+import stat
+import subprocess
+import sys
+
+
+PARTITION_SIZE = 387_108_864
+GBVENDOR_PARTITION_SIZE = 380_633_088
+EPOCH = 1_230_768_000
+SCRIPT_DIR = Path(__file__).resolve().parent
+
+_HELPERS_SPEC = importlib.util.spec_from_file_location(
+    "boot28_vendor_image_helpers", SCRIPT_DIR / "build-product-partition-candidate.py")
+if _HELPERS_SPEC is None or _HELPERS_SPEC.loader is None:
+    raise RuntimeError("Could not load shared BOOT28 EROFS metadata helpers")
+_HELPERS = importlib.util.module_from_spec(_HELPERS_SPEC)
+sys.modules[_HELPERS_SPEC.name] = _HELPERS
+_HELPERS_SPEC.loader.exec_module(_HELPERS)
+
+
+def sha256(path):
+    digest = hashlib.sha256()
+    with path.open("rb") as stream:
+        for block in iter(lambda: stream.read(1024 * 1024), b""):
+            digest.update(block)
+    return digest.hexdigest()
+
+
+def run(command, *, env=None, capture=False, cwd=None):
+    command = list(map(str, command))
+    print("+", " ".join(command), flush=True)
+    return subprocess.run(command, check=True, env=env, text=True,
+                          capture_output=capture, cwd=cwd)
+
+
+def parse_vendor_avb(text):
+    def required(pattern, name):
+        match = re.search(pattern, text, re.MULTILINE)
+        if not match:
+            raise SystemExit(f"Could not read vendor AVB {name}")
+        return match.group(1)
+
+    properties = re.findall(r"^\s*Prop: ([^ ]+) -> '([^']*)'\s*$", text,
+                            re.MULTILINE)
+    if required(r"^\s*Partition Name:\s+(\S+)\s*$", "partition") != "vendor":
+        raise SystemExit("Source AVB image does not describe vendor")
+    result = {
+        "partition_size": int(required(r"^Image size:\s+(\d+) bytes$", "size")),
+        "hash_algorithm": required(r"^\s*Hash Algorithm:\s+(\S+)\s*$", "hash algorithm"),
+        "salt": required(r"^\s*Salt:\s+([0-9a-f]+)\s*$", "salt"),
+        "fec_num_roots": int(required(r"^\s*FEC num roots:\s+(\d+)\s*$", "FEC roots")),
+        "properties": properties,
+    }
+    if result["hash_algorithm"] != "sha256" or result["fec_num_roots"] < 1:
+        raise SystemExit("Source vendor AVB parameters are unsupported")
+    if len({key for key, _ in properties}) != len(properties):
+        raise SystemExit("Source vendor AVB image has duplicate properties")
+    return result
+
+
+def parse_replacement(item):
+    if "=" not in item:
+        raise SystemExit(f"Expected vendor/path=SOURCE: {item}")
+    target_name, source_name = item.split("=", 1)
+    target = Path(target_name)
+    if target.is_absolute() or ".." in target.parts or not target.parts:
+        raise SystemExit(f"Unsafe vendor replacement path: {target_name}")
+    if target.parts[0] == "vendor":
+        target = Path(*target.parts[1:])
+    source = Path(source_name).expanduser().resolve(strict=True)
+    if not source.is_file() or source.is_symlink():
+        raise SystemExit(f"Replacement source is not a regular file: {source}")
+    return target, source
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    source_group = parser.add_mutually_exclusive_group(required=True)
+    source_group.add_argument("--source-vendor-image", type=Path,
+                              help="AVB-footed logical vendor_a image")
+    source_group.add_argument("--source-gbvendor-image", type=Path,
+                              help="raw EROFS physical GBVENDOR image mounted at /vendor")
+    parser.add_argument("--replacement", action="append", default=[],
+                        metavar="VENDOR_PATH=SOURCE", required=True)
+    parser.add_argument("--avbtool", type=Path, required=True)
+    parser.add_argument("--fec", type=Path,
+                        help="fec tool required when rebuilding logical vendor_a")
+    parser.add_argument("--fsck-erofs", type=Path, required=True)
+    parser.add_argument("--mkfs-erofs", type=Path, required=True)
+    parser.add_argument("--output", type=Path, required=True)
+    args = parser.parse_args()
+
+    if os.geteuid() != 0:
+        raise SystemExit("Run through sudo to preserve Android ownership and SELinux metadata")
+    is_gbvendor = args.source_gbvendor_image is not None
+    source_image = (args.source_gbvendor_image if is_gbvendor
+                    else args.source_vendor_image)
+    source_image = source_image.expanduser().resolve(strict=True)
+    if not source_image.is_file():
+        raise SystemExit(f"Expected a regular source image: {source_image}")
+    if is_gbvendor:
+        args.source_gbvendor_image = source_image
+    else:
+        args.source_vendor_image = source_image
+    for name in ("avbtool", "fsck_erofs", "mkfs_erofs"):
+        path = getattr(args, name).expanduser().resolve(strict=True)
+        if not path.is_file():
+            raise SystemExit(f"Expected a regular input file: {path}")
+        setattr(args, name, path)
+    if not is_gbvendor:
+        if args.fec is None:
+            raise SystemExit("--fec is required when rebuilding AVB-footed vendor_a")
+        args.fec = args.fec.expanduser().resolve(strict=True)
+        if not args.fec.is_file():
+            raise SystemExit(f"Expected a regular fec tool: {args.fec}")
+    partition_size = (GBVENDOR_PARTITION_SIZE if is_gbvendor else PARTITION_SIZE)
+    if (source_image.stat().st_size > partition_size if is_gbvendor
+            else source_image.stat().st_size != partition_size):
+        raise SystemExit("Source vendor image size differs from the declared Ruby partition")
+    replacements = [parse_replacement(item) for item in args.replacement]
+    if len({str(path) for path, _ in replacements}) != len(replacements):
+        raise SystemExit("Duplicate vendor replacement target")
+
+    output = args.output.expanduser().resolve()
+    if output.exists():
+        raise SystemExit(f"Refusing to overwrite existing vendor candidate: {output}")
+    output.mkdir(parents=True)
+    tree = output / "tree"
+    tree.mkdir()
+
+    avb = None
+    if not is_gbvendor:
+        avb_info = run(["python3", args.avbtool, "info_image", "--image",
+                        source_image], capture=True).stdout
+        avb = parse_vendor_avb(avb_info)
+        if avb["partition_size"] != PARTITION_SIZE:
+            raise SystemExit("Source AVB footer has an unexpected vendor partition size")
+    erofs_info = subprocess.check_output(
+        ["dump.erofs", "-s", str(source_image)], text=True)
+    uuid_match = re.search(r"^Filesystem UUID:\s+(\S+)\s*$", erofs_info,
+                           re.MULTILINE)
+    if not uuid_match:
+        raise SystemExit("Could not read source vendor EROFS UUID")
+    filesystem_uuid = uuid_match.group(1)
+
+    label_xattr = output / "selinux-xattr-capture.so"
+    source_sidecar = output / "selinux-source-xattrs.bin"
+    roundtrip_sidecar = output / "selinux-roundtrip-xattrs.bin"
+    native_labels = _HELPERS.host_supports_security_xattrs(output)
+    if not native_labels:
+        _HELPERS.compile_xattr_redirector(output)
+        extraction_env = _HELPERS.xattr_capture_environment(label_xattr, source_sidecar)
+    else:
+        extraction_env = None
+    run([args.fsck_erofs, "--extract=" + str(tree), "--xattrs", "--preserve-owner",
+         "--preserve-perms", "--force", source_image], env=extraction_env)
+    captured_xattrs = (_HELPERS.read_xattr_sidecar(source_sidecar, tree)
+                       if not native_labels else {})
+
+    artifact_records = []
+    for relative, source in replacements:
+        destination = _HELPERS.safe_tree_path(tree, relative)
+        if not destination.is_file() or destination.is_symlink():
+            raise SystemExit(f"Replacement destination is not an existing regular Ruby file: {relative}")
+        old = destination.lstat()
+        key = relative.as_posix()
+        label = captured_xattrs.get(key, {}).get("security.selinux")
+        if label is None:
+            try:
+                label = os.getxattr(destination, "security.selinux", follow_symlinks=False)
+            except OSError as error:
+                raise SystemExit(f"Missing original SELinux label for {relative}: {error}") from error
+        shutil.copyfile(source, destination, follow_symlinks=False)
+        os.chown(destination, old.st_uid, old.st_gid, follow_symlinks=False)
+        os.chmod(destination, stat.S_IMODE(old.st_mode), follow_symlinks=False)
+        os.utime(destination, ns=(old.st_atime_ns, old.st_mtime_ns),
+                 follow_symlinks=False)
+        if native_labels:
+            os.setxattr(destination, "security.selinux", label, follow_symlinks=False)
+        else:
+            captured_xattrs.setdefault(key, {})["security.selinux"] = label
+        artifact_records.append({
+            "path": "/vendor/" + key,
+            "source": str(source),
+            "sha256": sha256(source),
+            "uid": old.st_uid,
+            "gid": old.st_gid,
+            "mode": oct(stat.S_IMODE(old.st_mode)),
+            "selinux_label": label.decode("ascii"),
+        })
+
+    before = _HELPERS.tree_inventory(tree, captured_xattrs)
+    tar_path = output / "vendor-root.pax.tar"
+    _HELPERS.write_erofs_tar(tree, tar_path, captured_xattrs)
+    raw_image = output / "vendor.erofs"
+    run([args.mkfs_erofs, "--tar=f", "-zlz4hc,12", "-C65536",
+         "-U" + filesystem_uuid, "-T", str(EPOCH), "--mkfs-time",
+         "--preserve-mtime", "-x2", "--mount-point=/vendor", raw_image, tar_path])
+    run([args.fsck_erofs, "-p", raw_image])
+
+    verify_tree = output / "roundtrip"
+    roundtrip_env = (_HELPERS.xattr_capture_environment(label_xattr, roundtrip_sidecar)
+                     if not native_labels else None)
+    run([args.fsck_erofs, "--extract=" + str(verify_tree), "--xattrs",
+         "--preserve-owner", "--preserve-perms", "--force", raw_image],
+        env=roundtrip_env)
+    verified_xattrs = (_HELPERS.read_xattr_sidecar(roundtrip_sidecar, verify_tree)
+                       if not native_labels else {})
+    after = _HELPERS.tree_inventory(verify_tree, verified_xattrs)
+    if before != after:
+        missing = sorted(before.keys() - after.keys())
+        extra = sorted(after.keys() - before.keys())
+        changed = sorted(path for path in before.keys() & after.keys()
+                         if before[path] != after[path])
+        raise SystemExit(json.dumps({"missing": missing[:20], "extra": extra[:20],
+                                     "changed": changed[:20]}, indent=2))
+    shutil.rmtree(verify_tree)
+
+    if is_gbvendor:
+        if raw_image.stat().st_size > GBVENDOR_PARTITION_SIZE:
+            raise SystemExit("Rebuilt GBVENDOR EROFS image exceeds its GPT partition")
+        report = {
+            "format": "BOOT28-Ruby-GBVENDOR-development-candidate",
+            "partition": "GBVENDOR",
+            "mount_point": "/vendor",
+            "source_gbvendor_image": str(source_image),
+            "source_gbvendor_image_sha256": sha256(source_image),
+            "gbvendor_erofs_image": str(raw_image),
+            "gbvendor_erofs_sha256": sha256(raw_image),
+            "gbvendor_erofs_size_bytes": raw_image.stat().st_size,
+            "partition_size_bytes": GBVENDOR_PARTITION_SIZE,
+            "filesystem_uuid": filesystem_uuid,
+            "host_selinux_xattr_handling": (
+                "native-security-xattrs" if native_labels else
+                "security-xattrs-captured-and-restored-through-erofs-pax"),
+            "erofs_metadata_roundtrip": "passed; uid/gid/mode/content/mtime/xattrs match staged tree",
+            "tree_inventory_sha256": hashlib.sha256(json.dumps(
+                before, sort_keys=True, separators=(",", ":")).encode()).hexdigest(),
+            "replacements": artifact_records,
+            "avb_footer": "not applicable; GBVENDOR is a raw EROFS GPT partition",
+            "physical_storage_written": False,
+            "runtime_verified": False,
+        }
+        (output / "gbvendor-candidate.json").write_text(
+            json.dumps(report, indent=2) + "\n")
+        print("Rebuilt GBVENDOR EROFS candidate:", raw_image, flush=True)
+        print("SHA-256:", report["gbvendor_erofs_sha256"], flush=True)
+        return
+
+    image = output / "vendor-a.img"
+    shutil.copyfile(raw_image, image)
+    salt = hashlib.sha256((sha256(raw_image) + "\n" + "\n".join(
+        record["sha256"] for record in artifact_records)).encode()).hexdigest()
+    environment = os.environ.copy()
+    environment["PATH"] = str(args.fec.parent) + os.pathsep + environment.get("PATH", "")
+    avb_command = ["python3", args.avbtool, "add_hashtree_footer", "--image", image,
+                   "--partition_name", "vendor", "--partition_size", str(PARTITION_SIZE),
+                   "--hash_algorithm", avb["hash_algorithm"], "--salt", salt,
+                   "--algorithm", "NONE", "--fec_num_roots", str(avb["fec_num_roots"])]
+    for key, value in avb["properties"]:
+        avb_command += ["--prop", f"{key}:{value}"]
+    run(avb_command, env=environment)
+    if image.stat().st_size != PARTITION_SIZE:
+        raise SystemExit("Rebuilt vendor AVB image does not match its original LP partition size")
+    # avbtool resolves a hashtree descriptor's partition image by its logical
+    # partition name (vendor.img), even when the input carries the -a suffix.
+    # Keep the candidate's conventional partition alias beside the AVB image
+    # and verify from that directory so the descriptor is checked against the
+    # exact bytes that will be assembled.
+    vendor_alias = output / "vendor.img"
+    vendor_alias.symlink_to(image.name)
+    run(["python3", args.avbtool, "verify_image", "--image", image], cwd=output)
+    final_info = run(["python3", args.avbtool, "info_image", "--image", image],
+                     capture=True).stdout
+    final_avb = parse_vendor_avb(final_info)
+    if final_avb["properties"] != avb["properties"]:
+        raise SystemExit("Rebuilt vendor AVB footer did not preserve source properties")
+
+    report = {
+        "format": "BOOT28-Ruby-vendor-a-development-candidate",
+        "source_vendor_image": str(source_image),
+        "source_vendor_image_sha256": sha256(source_image),
+        "vendor_image": str(image),
+        "vendor_image_sha256": sha256(image),
+        "vendor_erofs": str(raw_image),
+        "vendor_erofs_sha256": sha256(raw_image),
+        "vendor_erofs_size_bytes": raw_image.stat().st_size,
+        "partition_size_bytes": PARTITION_SIZE,
+        "filesystem_uuid": filesystem_uuid,
+        "mount_point": "/vendor",
+        "host_selinux_xattr_handling": (
+            "native-security-xattrs" if native_labels else
+            "security-xattrs-captured-and-restored-through-erofs-pax"),
+        "erofs_metadata_roundtrip": "passed; uid/gid/mode/content/mtime/xattrs match staged tree",
+        "tree_inventory_sha256": hashlib.sha256(json.dumps(
+            before, sort_keys=True, separators=(",", ":")).encode()).hexdigest(),
+        "replacements": artifact_records,
+        "avb_properties_preserved": dict(avb["properties"]),
+        "avb_footer_verification": "passed",
+        "physical_storage_written": False,
+        "runtime_verified": False,
+    }
+    (output / "vendor-candidate.json").write_text(json.dumps(report, indent=2) + "\n")
+    print("Rebuilt vendor candidate:", image, flush=True)
+    print("Raw EROFS payload:", raw_image, flush=True)
+    print("SHA-256:", report["vendor_image_sha256"], flush=True)
+
+
+if __name__ == "__main__":
+    main()
