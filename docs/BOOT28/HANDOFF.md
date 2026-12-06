@@ -2,6 +2,12 @@
 
 Updated 2026-12-05. This is the current engineering handoff for Android 17 and the Googlebook Ruby desktop on PlayStation 4. It supersedes older status notes where they conflict.
 
+## December 7 — the post-boot watchdog is Ruby's AVX-VNNI zlib
+
+`candidate024q-virgl-003` applied `ro.hw_timeout_multiplier=4` (verified with `getprop`), so the watchdog timeout became 240 s. `system_server` still died: the display thread waited more than 240 s in `WallpaperManagerService.notifyScreenTurningOn`. The ANR dump in `/data/anr` (read over root ADB) shows the lock held by a binder thread in `WallpaperCropper.generateDefaultWallpaperCrop`, decoding the default wallpaper PNG, with its top frame in `libz.so` `adler32_simd_`. That thread had used 182 s of kernel time against 10 s in user mode, the signature of instructions trapping into the kernel's Jaguar emulator.
+
+Ruby's `libz.so` contains 248 instructions Jaguar lacks. The Adler-32 loop uses `{vex} vpdpwssd` (AVX-VNNI): zlib's source has SSSE3 intrinsics behind an SSSE3 CPUID check, which Jaguar passes, but Ruby's compiler fused them into AVX-VNNI. This affects the PS4 as well as QEMU. `scripts/build-jaguar-libz.py` builds AOSP `external/zlib` (revision `8731e676`) with NDK r30, API 37, `-march=btver2` and the `Android.bp` definitions. The result has 0 non-Jaguar instructions, the same SONAME, `DT_NEEDED` and exported symbols (Ruby's extra `__llvm_fs_discriminator__` is a compiler marker), and rebuilds byte for byte (`35ca4721…`). `candidate024q-virgl-004` installs it.
+
 ## December 7 — authenticated root ADB over vsock; timeout scaling via init_rc
 
 After the host rebooted into a kernel whose `vhost_vsock` module is installed, `candidate024q-virgl-002` booted with `--adb-vsock-cid 3`. `adb connect vsock:3:5555` gave an authorized device (`product:ruby model:Lenovo_Googlebook_15`) and `adb shell id` returned `uid=0(root) ... context=u:r:su:s0` using the probe's public key. That is acceptance level 5 (authenticated ADB and runtime diagnostics) under strict Jaguar QEMU TCG. Kernel 005 has `CONFIG_VIRTIO_VSOCKETS=y`; Ruby's `vmw_vsock_virtio_transport.ko` from `system_dlkm` is rejected by this kernel as expected.

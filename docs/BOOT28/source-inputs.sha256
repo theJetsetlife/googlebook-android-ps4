@@ -53,3 +53,4 @@ b49f778dd7fffa3002177e8043e3bd18a36cd608884b0aa75b4bbab9e54fa2ae  scripts/build-
 79a983043ad75d884b3c3bd765deafe5baf5b7272afe91e200433aa6a525d481  scripts/boot28-isa-guard-scan.py
 34c6ca9445752778815a4d1a2312fce6866253c4c68093515b52bf0b6ced9628  scripts/build-boot28-apex-candidate.py
 516e366b4d6adff9a9f5586ed8eb2977f8e61157bd2e752b1981b3ad6e2642e5  scripts/check-android-kernel-config.py
+d43e353db7a5347d7233f3ddd1f89eb4f9dda4b2a6af428e7ceea4dc0f0eb104  scripts/build-jaguar-libz.py
