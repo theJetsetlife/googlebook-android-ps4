@@ -39,4 +39,4 @@ work.
 
 | Recipe | Rebuilt | system | GBVENDOR | vbmeta | disk |
 | --- | --- | --- | --- | --- | --- |
-| `candidate024.json` | 2026-12-06 | reproduced | reproduced | reproduced | pending |
+| `candidate024.json` | 2026-12-06 | reproduced | reproduced | reproduced | reproduced (`269b018b…`) |
