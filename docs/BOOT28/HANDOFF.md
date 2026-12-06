@@ -2,6 +2,12 @@
 
 Updated 2026-12-05. This is the current engineering handoff for Android 17 and the Googlebook Ruby desktop on PlayStation 4. It supersedes older status notes where they conflict.
 
+## December 7 — no picture: screen-on waits on the wallpaper decode in AVX2-baseline libhwui
+
+In `candidate024q-virgl-004` the display stays off. SurfaceFlinger has the virtio display (`QEMU Monitor`, 1280x800) with `powerMode=Off`; `card0-Virtual-1` is connected but disabled. Power manager is awake with policy `BRIGHT`, no lid, and a wake key changes nothing, but `mDisplayReadyLocked=false` and `mScreenOnEarly=false`. `debuggerd -j` on `system_server` shows the `PowerManagerService` thread in `PhoneWindowManager.screenTurningOn`, waiting for `WallpaperManagerService`'s lock. The lock holder is a binder thread decoding the default wallpaper (`WallpaperCropper.generateDefaultWallpaperCrop`), now in `libhwui.so` Skia `avx2::lowp::seed_shader` with 186 s of kernel time. The libz part is gone; the remainder is Skia.
+
+Ruby's `libhwui.so` contains only the `avx2::` and `ml4::` raster-pipeline variants (from its `.gnu_debugdata` symbols). Skia was built with AVX2 as the baseline, so there is no SSE path to dispatch to on Jaguar, and every software-rendered pixel is emulated. This affects the PS4 too. The pinned AOSP tree has a `gb01_ps4` product with the `jaguar` arch variant (`-march=btver2 -mno-avx2 -mno-bmi2 -mno-fma`), whose Soong out directory now lives on the build drive; its ninja files still name the old out path, which a symlink at that path satisfies. `libhwui` for `android_x86_64_jaguar_shared` is being built from it. Its exports and JNI registrations must be compared with Ruby's before it can replace Ruby's copy, because Ruby's framework is not AOSP's.
+
 ## December 7 — candidate024q-virgl-004: stable boot completion, Ruby setup wizard focused
 
 With the Jaguar `libz.so` (verified in the guest by hash `35ca4721…`), `candidate024q-virgl-004` reached `sys.boot_completed=1` with `system_server` on a single pid (1500) throughout: no watchdog kill for the first time. `dumpsys window` reports `mCurrentFocus` and `topResumedActivity` as `com.google.android.desktop.setupwizard/.user.DesktopWelcomeActivity`, Ruby's own first-run screen, on user 10. Evidence level: QEMU (strict Jaguar TCG, virgl host GPU), not hardware. Display content is not yet verified: `screencap` returns a blank white image and QMP `screendump` reports that the display output is not active, so acceptance level 7 (Ruby interactive) remains open.
