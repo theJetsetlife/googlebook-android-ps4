@@ -65,6 +65,18 @@ class RecipeCheckTests(unittest.TestCase):
         with self.assertRaises(self.tool.RecipeError):
             self.tool.check_recipe(recipe)
 
+    def test_gbvendor_addition_must_resolve(self):
+        recipe = copy.deepcopy(self.base)
+        recipe["gbvendor"]["add"] = {"etc/init/x.rc": "repo:does/not/exist.rc"}
+        with self.assertRaises(self.tool.RecipeError):
+            self.tool.check_recipe(recipe)
+
+    def test_gbvendor_addition_is_passed_to_vendor_tool(self):
+        recipe = copy.deepcopy(self.base)
+        recipe["gbvendor"]["add"] = {"etc/init/init.boot28-qemu.rc":
+                                     "repo:device/sony/ps4/qemu/init.boot28-qemu.rc"}
+        self.tool.check_recipe(recipe)
+
     def test_apex_output_path(self):
         out = self.tool.apex_output(Path("/w"), "com.example.test.apex")
         self.assertEqual(out, Path("/w/apexes/com.example.test/com.example.test.apex"))

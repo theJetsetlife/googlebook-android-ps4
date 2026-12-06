@@ -199,6 +199,8 @@ def step_commands(step: str, recipe: dict, inputs: dict[str, Path], work: Path,
                "--source-gbvendor-image", str(resolve_ref(spec["source"], inputs))]
         for target, ref in sorted(spec.get("replace", {}).items()):
             cmd += ["--replacement", f"{target}={resolve_ref(ref, inputs)}"]
+        for target, ref in sorted(spec.get("add", {}).items()):
+            cmd += ["--addition", f"{target}={resolve_ref(ref, inputs)}"]
         cmd += ["--avbtool", tools["avbtool"], "--fsck-erofs", tools["fsck.erofs"],
                 "--mkfs-erofs", tools["mkfs.erofs"], "--output", str(work / "gbvendor")]
         return fakeroot(cmd)
@@ -279,6 +281,7 @@ def check_recipe(recipe: dict) -> None:
         if ref.startswith("apex:") and ref[5:] not in apexes:
             raise RecipeError(f"{ref} has no entry in apexes")
     refs += list(recipe["gbvendor"].get("replace", {}).values())
+    refs += list(recipe["gbvendor"].get("add", {}).values())
     refs += list(recipe["vbmeta"]["unchanged"].values())
     probe = recipe.get("probe") or {}
     refs += [probe[k] for k in ("qemu_binary", "kernel", "initramfs", "bootargs") if k in probe]

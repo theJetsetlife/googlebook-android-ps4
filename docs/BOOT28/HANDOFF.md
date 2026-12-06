@@ -2,6 +2,26 @@
 
 Updated 2026-12-05. This is the current engineering handoff for Android 17 and the Googlebook Ruby desktop on PlayStation 4. It supersedes older status notes where they conflict.
 
+## December 6 late night — ashmem in QEMU; watchdog timeouts under TCG
+
+With kernel 005 (`1dc851f5…`), `candidate024q-virgl` reached `sys.boot_completed=1` again, `/dev/ashmem` exists and the `ashmem_create_region failed` errors are gone (probe r6). `system_server` was still killed twice by its 60 s watchdog after boot: once with the main thread waiting for the package manager lock, once with the display thread waiting for the `WallpaperManagerService` lock. These are lock waits made long by TCG emulation, not crashes.
+
+AOSP scales the watchdog and other hardware timeouts by `ro.hw_timeout_multiplier` for slow virtual platforms; Cuttlefish sets it from `androidboot.hw_timeout_multiplier` in vendor init. `candidate024q-virgl-002` (recipe `docs/BOOT28/recipes/candidate024q-virgl-002.json`, disk `9f773d14…`) adds the QEMU-only vendor init file `device/sony/ps4/qemu/init.boot28-qemu.rc` to do the same (the vendor tool gained `--addition`, which gives a new file its parent directory's SELinux label), and the probe gained `--hw-timeout-multiplier`. The system and vbmeta images reproduce Candidate 024q's exactly. Not yet booted.
+
+Next actions:
+
+1. Boot `candidate024q-virgl-002` through its recipe's probe step (kernel 005, `--hw-timeout-multiplier 4`) and check that `system_server` keeps one pid after `sys.boot_completed`.
+2. With the host on a kernel whose `vhost_vsock` module is installed, rerun with `--adb-vsock-cid` for authenticated ADB (acceptance level 5).
+3. Look for the Ruby desktop (level 7): focused window, `screencap`.
+4. Boot Candidate 025 (re-signed APEXes) the same way.
+5. Apply `googlebook/kernel-config/android-base-fix.config` and the Rust/ashmem settings to the PS4 kernel as a new config file; build with the clang 21 toolchain in `googlebook/kernel-config/README.md`.
+
+## December 6 night — first Android boot completion (QEMU, strict Jaguar profile)
+
+`candidate024q-virgl` with QEMU kernel `boot28-qemu-android-base-20261206-004` (`65db469b…`, Android base config fragment applied), `--virtio-gpu-gl --grow-userdata-gib 16 --uart-logcat` reached `sys.boot_completed=1` at 1004.5 s kernel time under the strict family-22 Jaguar TCG profile: init processed the `sys.boot_completed=1` actions, SurfaceFlinger logged `Boot is finished (899903 ms)` and `boot_progress_enable_screen` fired, with `system_server` on a single pid throughout. Evidence level: QEMU only, with a QEMU-only graphics stack (virgl on the host GPU). Not PS4 hardware evidence.
+
+After boot completion `system_server` was killed once by its watchdog: `Blocked in handler on display thread (android.display) ... ActivityManager`, with ActivityManager waiting for a lock in `WallpaperManagerService.dispatchKeyguardCommand`. In the same period apps that fall back to ashmem fail (`ashmem_create_region failed for bitmap`, SetupWizard `Failed to create shared Bitmap`): libcutils uses memfd only for apps whose target SDK meets its minimum, and `/dev/ashmem` does not exist because ACK 6.18's ashmem is written in Rust. QEMU kernel `boot28-qemu-android-base-rust-20261206-005` (bzImage `1dc851f5…`) enables `CONFIG_RUST` and `CONFIG_ASHMEM` (`ashmem_rust: Using Rust implementation` at boot). It is built entirely with AOSP prebuilts: clang 21 (`clang-r563880c`), rustc 1.93.1 and bindgen 0.72.0 with libclang from the same clang 21. Rust needs `GENDWARFKSYMS` because `MODVERSIONS` is set, and gendwarfksyms needs LTO off. Bindgen 0.72.0 with libclang 22 or newer emits empty structs for types mentioned before their definition, so newer clangs cannot be used; details are in `googlebook/kernel-config/README.md`. With this kernel every applicable option of android-base.config is set. Bluetooth crash-loops because QEMU has no Bluetooth HAL hardware.
+
 ## December 6 evening — virgl clears the watchdog; /data size and CONFIG_NET_KEY were next
 
 QEMU-only variant `candidate024q-virgl` (recipe `docs/BOOT28/recipes/candidate024q-virgl.json`) replaces the GBVENDOR Mesa with a build that adds the Gallium `virgl` driver. With `--virtio-gpu-gl` (QEMU `egl-headless`), SurfaceFlinger reports `renderer: virgl (AMD Radeon Graphics (radeonsi ...))` and `OpenGL ES 3.2 Mesa 26.3.1`; the softpipe-driven `system_server` watchdog loop is gone and `system_server` reaches `startOtherServices`.

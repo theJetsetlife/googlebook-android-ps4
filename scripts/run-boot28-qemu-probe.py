@@ -501,6 +501,10 @@ def main():
     parser.add_argument("--grow-userdata-gib", type=int, default=0,
                         help="QEMU only: enlarge this run's overlay by N GiB and move the blank "
                              "userdata partition there, as an install would (candidate unchanged)")
+    parser.add_argument("--hw-timeout-multiplier", type=int, default=0,
+                        help="QEMU only: pass androidboot.hw_timeout_multiplier=N, which a "
+                             "QEMU candidate's vendor init copies to ro.hw_timeout_multiplier "
+                             "to scale Android watchdog and hardware timeouts under TCG")
     parser.add_argument("--uart-logcat", action="store_true",
                         help="start logcat through the UART shell into the guest's /data and "
                              "collect it from the overlay after the run (implies --serial-input-fifo)")
@@ -599,6 +603,11 @@ def main():
              and not word.startswith("netconsole=")
              and not word.startswith("androidboot.qemu.adb.pubkey=")]
     words.extend(f"{key}={value}" for key, value in replacements.items())
+    if args.hw_timeout_multiplier:
+        if args.hw_timeout_multiplier < 1:
+            parser.error("--hw-timeout-multiplier must be at least 1")
+        words = [w for w in words if not w.startswith("androidboot.hw_timeout_multiplier=")]
+        words.append(f"androidboot.hw_timeout_multiplier={args.hw_timeout_multiplier}")
     if "console=ttyS0,115200" not in words:
         words.append("console=ttyS0,115200")
     if args.adb_public_key and args.adb_vsock_cid is None:

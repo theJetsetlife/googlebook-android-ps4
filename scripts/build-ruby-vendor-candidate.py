@@ -96,6 +96,9 @@ def main():
                               help="raw EROFS physical GBVENDOR image mounted at /vendor")
     parser.add_argument("--replacement", action="append", default=[],
                         metavar="VENDOR_PATH=SOURCE", required=True)
+    parser.add_argument("--addition", action="append", default=[],
+                        help="vendor/path=SOURCE: add a file that is not in the source image; "
+                             "it gets uid/gid 0, mode 0644 and its parent directory's SELinux label")
     parser.add_argument("--avbtool", type=Path, required=True)
     parser.add_argument("--fec", type=Path,
                         help="fec tool required when rebuilding logical vendor_a")
@@ -137,8 +140,10 @@ def main():
             else source_image.stat().st_size != partition_size):
         raise SystemExit("Source vendor image size differs from the declared Ruby partition")
     replacements = [parse_replacement(item) for item in args.replacement]
-    if len({str(path) for path, _ in replacements}) != len(replacements):
-        raise SystemExit("Duplicate vendor replacement target")
+    additions = [parse_replacement(item) for item in args.addition]
+    targets = [str(path) for path, _ in replacements + additions]
+    if len(set(targets)) != len(targets):
+        raise SystemExit("Duplicate vendor replacement or addition target")
 
     output = args.output.expanduser().resolve()
     if output.exists():
@@ -205,6 +210,43 @@ def main():
             "uid": old.st_uid,
             "gid": old.st_gid,
             "mode": oct(stat.S_IMODE(old.st_mode)),
+            "selinux_label": label.decode("ascii"),
+        })
+
+    for relative, source in additions:
+        destination = _HELPERS.safe_tree_path(tree, relative)
+        if destination.exists() or destination.is_symlink():
+            raise SystemExit(f"Addition destination already exists in Ruby vendor: {relative}")
+        parent = destination.parent
+        if not parent.is_dir() or parent.is_symlink():
+            raise SystemExit(f"Addition parent is not an existing Ruby directory: {relative}")
+        parent_key = parent.relative_to(tree).as_posix()
+        label = captured_xattrs.get(parent_key, {}).get("security.selinux")
+        if label is None:
+            try:
+                label = os.getxattr(parent, "security.selinux", follow_symlinks=False)
+            except OSError as error:
+                raise SystemExit(f"Missing SELinux label for {parent_key}: {error}") from error
+        parent_times = parent.lstat()
+        shutil.copyfile(source, destination, follow_symlinks=False)
+        os.chown(destination, 0, 0, follow_symlinks=False)
+        os.chmod(destination, 0o644, follow_symlinks=False)
+        os.utime(destination, ns=(EPOCH * 10**9, EPOCH * 10**9), follow_symlinks=False)
+        os.utime(parent, ns=(parent_times.st_atime_ns, parent_times.st_mtime_ns),
+                 follow_symlinks=False)
+        key = relative.as_posix()
+        if native_labels:
+            os.setxattr(destination, "security.selinux", label, follow_symlinks=False)
+        else:
+            captured_xattrs.setdefault(key, {})["security.selinux"] = label
+        artifact_records.append({
+            "path": "/vendor/" + key,
+            "added": True,
+            "source": str(source),
+            "sha256": sha256(source),
+            "uid": 0,
+            "gid": 0,
+            "mode": "0o644",
             "selinux_label": label.decode("ascii"),
         })
 

@@ -1,0 +1,9 @@
+# QEMU-only. Not installed in PS4 candidates.
+#
+# Strict Jaguar TCG runs Android many times slower than hardware, so the
+# system_server watchdog (60 s) kills it while it is still making progress.
+# AOSP scales that and other hardware timeouts by ro.hw_timeout_multiplier;
+# Cuttlefish sets it from the androidboot.hw_timeout_multiplier boot argument
+# in the same way. Without the argument the value stays at the default of 1.
+on early-init
+    setprop ro.hw_timeout_multiplier ${ro.boot.hw_timeout_multiplier:-1}
