@@ -2,6 +2,12 @@
 
 Updated 2026-12-05. This is the current engineering handoff for Android 17 and the Googlebook Ruby desktop on PlayStation 4. It supersedes older status notes where they conflict.
 
+## December 7 — candidate024q-virgl-004: stable boot completion, Ruby setup wizard focused
+
+With the Jaguar `libz.so` (verified in the guest by hash `35ca4721…`), `candidate024q-virgl-004` reached `sys.boot_completed=1` with `system_server` on a single pid (1500) throughout: no watchdog kill for the first time. `dumpsys window` reports `mCurrentFocus` and `topResumedActivity` as `com.google.android.desktop.setupwizard/.user.DesktopWelcomeActivity`, Ruby's own first-run screen, on user 10. Evidence level: QEMU (strict Jaguar TCG, virgl host GPU), not hardware. Display content is not yet verified: `screencap` returns a blank white image and QMP `screendump` reports that the display output is not active, so acceptance level 7 (Ruby interactive) remains open.
+
+The emulator's sample log (`jaguar_isa: total=… kind=… comm=…`, one line per 2^20 emulated instructions) ranks the remaining offenders in run 003: `kind=5` (AVX-VNNI `vpdpwssd`, libz) in `TextureLoadThread` and `dex2oat64` led; `kind=18/19` (ADCX/ADOX) in `system_server` and `kind=14-16` (SHA) in GMS and NetworkWatchlist match Ruby's BoringSSL inside the APEXes, which Candidate 025 replaces; `kind=100/101` (BMI2, AVX2) remain spread across processes.
+
 ## December 7 — the post-boot watchdog is Ruby's AVX-VNNI zlib
 
 `candidate024q-virgl-003` applied `ro.hw_timeout_multiplier=4` (verified with `getprop`), so the watchdog timeout became 240 s. `system_server` still died: the display thread waited more than 240 s in `WallpaperManagerService.notifyScreenTurningOn`. The ANR dump in `/data/anr` (read over root ADB) shows the lock held by a binder thread in `WallpaperCropper.generateDefaultWallpaperCrop`, decoding the default wallpaper PNG, with its top frame in `libz.so` `adler32_simd_`. That thread had used 182 s of kernel time against 10 s in user mode, the signature of instructions trapping into the kernel's Jaguar emulator.
