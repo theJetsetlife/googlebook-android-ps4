@@ -15,7 +15,7 @@
     "result": "Aconfig API-surface errors no longer reported by full graph analysis"
   },
   "graph": {
-    "path": "/home/majorxghost/BOOT28-work/aosp-graph-isolated/source/out/soong/build.aosp_cf_x86_64_pc.ninja",
+    "path": "$BOOT28_WORK/aosp-graph-isolated/source/out/soong/build.aosp_cf_x86_64_pc.ninja",
     "generated_with_temporary_allow_missing_dependencies": true,
     "remaining_strict_bootstrap_missing_modules": [
       "google-cloud-kms",
@@ -52,7 +52,7 @@
     }
   },
   "mesa_gbm_candidate": {
-    "path": "/home/majorxghost/BOOT28-work/BOOT28/vendor-directory-soong-hwc3/lib64/libgbm_mesa.so",
+    "path": "$BOOT28_WORK/BOOT28/vendor-directory-soong-hwc3/lib64/libgbm_mesa.so",
     "sha256": "c15d047e9ac75aba7eecab9a671731b29994097210714de265e3d821a25c7235",
     "soname": "libgbm_mesa.so",
     "gbm_symbols_present": true,

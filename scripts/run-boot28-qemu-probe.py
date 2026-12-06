@@ -43,13 +43,13 @@ CPU_FLAG_REPORT = {
     "sources": [
         {
             "description": "Aeolia PS4 / DG1000FGF84HT Linux /proc/cpuinfo CPUID flags",
-            "local_reference": "/home/majorxghost/Downloads/Console Hacking 2015_ Penguins on Aeolia.html",
+            "local_reference": "$HOME/Downloads/Console Hacking 2015_ Penguins on Aeolia.html",
             "sha256": "a13882d8992c6860006aa708bdb44e3f48408a3d07257515471e79e92b1313d0",
             "scope": "one physical console; not proof for all PS4 CPU revisions",
         },
         {
             "description": "AMD Ryzen Processor Software Optimization, GDC 2024, Jaguar feature matrix, page 19",
-            "local_reference": "/home/majorxghost/Downloads/GDC2024_AMD_Ryzen_Processor_Software_Optimization.pdf",
+            "local_reference": "$HOME/Downloads/GDC2024_AMD_Ryzen_Processor_Software_Optimization.pdf",
             "sha256": "756832a7711afed7aa0d55b265be546b8ffc221c3ed71a895a50b6913d9c567c",
         },
         {
@@ -59,7 +59,7 @@ CPU_FLAG_REPORT = {
         },
         {
             "description": "OpenCV x86 feature detection; checks OSXSAVE and XCR0 before accepting AVX",
-            "local_reference": "/home/majorxghost/Downloads/system.cpp source code [opencv_modules_core_src_system.cpp] - Codebrowser.html",
+            "local_reference": "$HOME/Downloads/system.cpp source code [opencv_modules_core_src_system.cpp] - Codebrowser.html",
             "sha256": "ae87a17fc868aef9acfe28fc6d13617fa568cbc50a6f07bae578254515a5ef4b",
             "relevant_source_lines": "462-522",
         },

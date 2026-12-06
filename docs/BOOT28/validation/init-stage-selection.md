@@ -66,7 +66,7 @@ mappings. libc, libm, libdl and libdl_android resolved from the staged
 candidate system libraries. The command was:
 
 ```sh
-bwrap --unshare-all --die-with-parent --new-session --clearenv --ro-bind /home/majorxghost/BOOT28-work/android17-generated/system-runtime-candidate-003/tree/system /system --proc /proc --dev /dev --dir /linkerconfig -- /system/bin/bootstrap/linker64 --list /system/bin/init
+bwrap --unshare-all --die-with-parent --new-session --clearenv --ro-bind $BOOT28_WORK/android17-generated/system-runtime-candidate-003/tree/system /system --proc /proc --dev /dev --dir /linkerconfig -- /system/bin/bootstrap/linker64 --list /system/bin/init
 ```
 
 This checks dependency mapping before APEX activation; it does not execute

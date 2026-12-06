@@ -11,8 +11,8 @@ Updated 2026-12-02. This records software and image evidence only; no physical c
 
 ## Candidate image
 
-- Independent raw candidate: `/home/majorxghost/BOOT28-work/BOOT28/images/GB01-android-BOOT28-HWC3.raw`; SHA-256 `ff85f95be5e043be7668c3726d8f3dd907eaf27912f32ce1882496712070cf8`.
-- Modified vendor EROFS: `/home/majorxghost/BOOT28-work/BOOT28/images/vendor-soong-hwc3-final-rawuuid.img`; SHA-256 `720c8969da70498b01b79e9b1921de8c3847015353f1fb290aa50485f0886282`; size 350,679,040 bytes. Its UUID matches the original Ruby vendor filesystem.
+- Independent raw candidate: `$BOOT28_WORK/BOOT28/images/GB01-android-BOOT28-HWC3.raw`; SHA-256 `ff85f95be5e043be7668c3726d8f3dd907eaf27912f32ce1882496712070cf8`.
+- Modified vendor EROFS: `$BOOT28_WORK/BOOT28/images/vendor-soong-hwc3-final-rawuuid.img`; SHA-256 `720c8969da70498b01b79e9b1921de8c3847015353f1fb290aa50485f0886282`; size 350,679,040 bytes. Its UUID matches the original Ruby vendor filesystem.
 - Vendor A partition capacity is 387,108,864 bytes, leaving 36,429,824 bytes. The candidate GPT and LP metadata match the source, and bytes outside vendor A were compared unchanged. The vendor image passed `fsck.erofs`; extracted content checks passed across 1,674 paths. SELinux xattrs for the HWC3 service and reporter were carried through the metadata-aware pack and verified from the input archive.
 - The raw candidate is an offline artifact and has not been written to a device.
 
@@ -24,7 +24,7 @@ Updated 2026-12-02. This records software and image evidence only; no physical c
 
 The source `vbmeta_a` is a release-key `SHA256_RSA4096` image with verification flags clear. Its vendor hashtree descriptor expects image size 379,772,928 bytes and root digest `43a15dd0d4c2a7b99bc045628f4e51357359df7e63d83b2f9f4da8c3c55f2499`. Recomputing the hashtree for the modified vendor yields `316b6d9c915177a2d864980409e62da3aa6eca498857f11e313bcca7e9968408`; it does not match the signed descriptor. The stock BOOT28 probe's first-stage fstab requests `avb=vbmeta` for vendor, so the unmodified probe and modified vendor image are not a valid verified-boot pair.
 
-A separate local test bundle at `/home/majorxghost/BOOT28-work/BOOT28/kernel-probe-vendor-avbtest` preserves the original probe and removes `avb=vbmeta` only from the two vendor mount entries in a copied initramfs. System, product and system_ext AVB entries remain intact. Its `SHA256SUMS` verifies. This is an unverified development test path, not a production signing solution, and has not been booted. The original USB probe at `/run/media/majorxghost/781E-BE0E/BOOT28-kernel-probe` remains unchanged and its `SHA256SUMS` passes. The separate vendor AVB-test bundle was copied to `/run/media/majorxghost/781E-BE0E/BOOT28-kernel-probe-vendor-avbtest`; its checksums pass. The bundle has not been booted.
+A separate local test bundle at `$BOOT28_WORK/BOOT28/kernel-probe-vendor-avbtest` preserves the original probe and removes `avb=vbmeta` only from the two vendor mount entries in a copied initramfs. System, product and system_ext AVB entries remain intact. Its `SHA256SUMS` verifies. This is an unverified development test path, not a production signing solution, and has not been booted. The original USB probe at `$USB_MEDIA_ROOT/BOOT28-kernel-probe` remains unchanged and its `SHA256SUMS` passes. The separate vendor AVB-test bundle was copied to `$USB_MEDIA_ROOT/BOOT28-kernel-probe-vendor-avbtest`; its checksums pass. The bundle has not been booted.
 
 ## SELinux
 

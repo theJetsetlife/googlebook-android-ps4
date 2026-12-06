@@ -2,7 +2,7 @@
 
 Candidate 002 was superseded after QEMU exposed an instruction fault in the original Ruby bootstrap Bionic libraries. Candidate 003 stages the Android 17 runtime APEX's Jaguar-compatible Bionic libraries together with the runtime APEX and bootstrap linker. The current offline candidate is:
 
-`/home/majorxghost/BOOT28-work/android17-generated/boot28-development-image-candidate-003/BOOT28-development.raw`
+`$BOOT28_WORK/android17-generated/boot28-development-image-candidate-003/BOOT28-development.raw`
 
 It starts from `GB01-android-BOOT28-HWC3-GBVENDOR.raw` and replaces `system_a`, logical `vendor_a`, physical `GBVENDOR`, and `vbmeta_a`. Updating both vendor locations keeps the AVB logical partition consistent and makes the rebuilt vendor filesystem available to the GBRUNCH mount path. The system partition contains the rebuilt Android 17 runtime APEX and Jaguar bootstrap linker. The vendor EROFS contains the rebuilt Minigbm allocator, Stable-C mapper, legacy gralloc and AIDL allocator candidate while retaining the Mesa GBM library and linear allocation default.
 

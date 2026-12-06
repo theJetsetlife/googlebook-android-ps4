@@ -251,13 +251,13 @@
       "ninja_actions_completed": 1589,
       "jobs": 2,
       "storage_root_env": "BOOT28_BUILD_ROOT",
-      "storage_root_current_host": "/run/media/majorxghost/BOOT28_BUILD",
-      "work": "/run/media/majorxghost/BOOT28_BUILD/builds/mesa-api37",
+      "storage_root_current_host": "$BOOT28_BUILD_ROOT",
+      "work": "$BOOT28_BUILD_ROOT/builds/mesa-api37",
       "work_relative_to_storage_root": "builds/mesa-api37",
-      "build_tree": "/run/media/majorxghost/BOOT28_BUILD/builds/mesa-api37/portable-v1-api37/native/mesa-build",
-      "candidate": "/run/media/majorxghost/BOOT28_BUILD/candidates/mesa-api37",
+      "build_tree": "$BOOT28_BUILD_ROOT/builds/mesa-api37/portable-v1-api37/native/mesa-build",
+      "candidate": "$BOOT28_BUILD_ROOT/candidates/mesa-api37",
       "candidate_relative_to_storage_root": "candidates/mesa-api37",
-      "build_log": "/run/media/majorxghost/BOOT28_BUILD/reports/mesa-api37-build.log",
+      "build_log": "$BOOT28_BUILD_ROOT/reports/mesa-api37-build.log",
       "build_log_relative_to_storage_root": "reports/mesa-api37-build.log",
       "build_log_sha256": "e5ff2b2fc09cb5ba9fc43106397558a5cafcdea5a906dedd2e3e5a97c6343455",
       "output_manifest_sha256": "57fc1190cfe2af3237519c9d6246c0085c435f6dac4c0ca6f19f4ae3421eff37",
@@ -266,7 +266,7 @@
       "filesystem": {
         "device": "/dev/sdc1",
         "filesystem": "ext4",
-        "mount": "/run/media/majorxghost/BOOT28_BUILD",
+        "mount": "$BOOT28_BUILD_ROOT",
         "available_gib_before_build": 476
       },
       "target": {

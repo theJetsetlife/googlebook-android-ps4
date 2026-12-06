@@ -45,7 +45,7 @@ versions, ABI, and Jaguar compiler flags. Re-run the closure audit and QEMU
 probe after a verified fix.
 
 The generated Ninja graph is under
-`/home/majorxghost/BOOT28-work/aosp-graph-isolated/source/out/soong`; the
+`$BOOT28_WORK/aosp-graph-isolated/source/out/soong`; the
 current build output set is too incomplete for an economical isolated rebuild
 of the Rust wrapper, so this finding is recorded without substituting a
 prebuilt or weakening runtime validation.

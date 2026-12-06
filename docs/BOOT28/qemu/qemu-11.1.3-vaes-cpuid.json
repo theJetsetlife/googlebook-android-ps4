@@ -49,14 +49,14 @@
     }
   ],
   "candidate016_retest": {
-    "report": "/run/media/majorxghost/BOOT28_BUILD/qemu/candidate016-vaes-gated-current-kernel-001/result.json",
+    "report": "$BOOT28_BUILD_ROOT/qemu/candidate016-vaes-gated-current-kernel-001/result.json",
     "candidate_sha256": "78e8538113a34d767fec2744980134e0d4472dcc4017e83471c7568105a1c302",
     "kernel_sha256": "9c8c267a068a3235560811e1253dd3e366d634979d9917741d766aefa5968b1c",
     "observation": "apexd-bootstrap executes unsupported VEX.128 VAESDEC; the existing kernel ISA hook logs it as unhandled, then Android follows the configured bootstrap-failure reboot",
     "android_boot_accepted": false
   },
   "candidate016_retest_with_fixed_kernel": {
-    "report": "/run/media/majorxghost/BOOT28_BUILD/qemu/candidate016-vaes128-kernel-001/result.json",
+    "report": "$BOOT28_BUILD_ROOT/qemu/candidate016-vaes128-kernel-001/result.json",
     "kernel_sha256": "c7a6daa5de9337ff6772724b8b83e3c04743494873eda9b23110a452b2fbd4f5",
     "apexd_bootstrap": "passed; 46 APEX packages activated",
     "jaguar_isa_unhandled_instruction": false,

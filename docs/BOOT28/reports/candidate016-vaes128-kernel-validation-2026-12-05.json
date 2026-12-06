@@ -2,23 +2,23 @@
   "date": "2026-12-05",
   "purpose": "Validate the BOOT28 128-bit VAES kernel-classifier change with the strict Jaguar QEMU profile",
   "source": {
-    "repository": "/home/majorxghost/android-kernel-ps4",
+    "repository": "$HOME/android-kernel-ps4",
     "branch": "ps4-baikal-golden",
     "commit": "297a045204af977da9ed0ac4a1241542fa3be9bc",
     "working_tree_was_dirty": true,
     "reproduction_patch": "patches/kernel/boot28-ps4-ack-6.18.21.patch",
     "reproduction_patch_sha256": "c6b8ec2536637fa86877c2508db59ddc0f07c48e675ea7788d7ae75f3c0b0463",
-    "source_diff_and_untracked_file_inventory": "/run/media/majorxghost/BOOT28_BUILD/kernel/boot28-vaes128-20261205-001/",
+    "source_diff_and_untracked_file_inventory": "$BOOT28_BUILD_ROOT/kernel/boot28-vaes128-20261205-001/",
     "config_sha256": "a297b2c9b37e7139cfc2febc163debdef90e79cb30c583b7dc6c1b01e608fbc4",
-    "config_artifact": "/run/media/majorxghost/BOOT28_BUILD/kernel/boot28-vaes128-20261205-001/.config"
+    "config_artifact": "$BOOT28_BUILD_ROOT/kernel/boot28-vaes128-20261205-001/.config"
   },
   "build": {
-    "command": "ACK_PS4_SOURCE=/home/majorxghost/android-kernel-ps4 JOBS=6 GOOGLEBOOK_KERNEL_OUT=/run/media/majorxghost/BOOT28_BUILD/kernel/boot28-vaes128-20261205-001 bash scripts/build-googlebook-kernel.sh --compile",
+    "command": "ACK_PS4_SOURCE=$HOME/android-kernel-ps4 JOBS=6 GOOGLEBOOK_KERNEL_OUT=$BOOT28_BUILD_ROOT/kernel/boot28-vaes128-20261205-001 bash scripts/build-googlebook-kernel.sh --compile",
     "preflight": "passed: ACK 6.18.21 baseline, source synchronization, hardware config, firmware, and PS4 IRQ checks",
     "exit_code": 0,
-    "kernel": "/run/media/majorxghost/BOOT28_BUILD/kernel/boot28-vaes128-20261205-001/bzImage",
+    "kernel": "$BOOT28_BUILD_ROOT/kernel/boot28-vaes128-20261205-001/bzImage",
     "kernel_sha256": "c7a6daa5de9337ff6772724b8b83e3c04743494873eda9b23110a452b2fbd4f5",
-    "build_report": "/run/media/majorxghost/BOOT28_BUILD/kernel/boot28-vaes128-20261205-001/"
+    "build_report": "$BOOT28_BUILD_ROOT/kernel/boot28-vaes128-20261205-001/"
   },
   "qemu": {
     "version": "11.1.3",
@@ -30,8 +30,8 @@
   "candidate": {
     "id": "Candidate 016",
     "sha256": "78e8538113a34d767fec2744980134e0d4472dcc4017e83471c7568105a1c302",
-    "runtime_report": "/run/media/majorxghost/BOOT28_BUILD/qemu/candidate016-vaes128-kernel-001/result.json",
-    "runtime_log": "/run/media/majorxghost/BOOT28_BUILD/qemu/candidate016-vaes128-kernel-001/serial.log",
+    "runtime_report": "$BOOT28_BUILD_ROOT/qemu/candidate016-vaes128-kernel-001/result.json",
+    "runtime_log": "$BOOT28_BUILD_ROOT/qemu/candidate016-vaes128-kernel-001/serial.log",
     "kernel_sha256": "c7a6daa5de9337ff6772724b8b83e3c04743494873eda9b23110a452b2fbd4f5",
     "apexd_bootstrap": "passed; exit status 0 after activation of 46 APEX packages",
     "jaguar_isa_unhandled_instruction": false,

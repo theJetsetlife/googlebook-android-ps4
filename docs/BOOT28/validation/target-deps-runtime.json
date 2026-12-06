@@ -1,7 +1,7 @@
 {
   "scope": "Selected target closure in generated Ninja graph; no actions executed",
-  "checkout": "/home/majorxghost/BOOT28-work/aosp-graph-isolated/source",
-  "graph": "/home/majorxghost/BOOT28-work/aosp-graph-isolated/source/out/combined-aosp_cf_x86_64_pc.ninja",
+  "checkout": "$BOOT28_WORK/aosp-graph-isolated/source",
+  "graph": "$BOOT28_WORK/aosp-graph-isolated/source/out/combined-aosp_cf_x86_64_pc.ninja",
   "targets": [
     "com.android.runtime"
   ],

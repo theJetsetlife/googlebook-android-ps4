@@ -92,7 +92,7 @@ From the isolated Android source root, regenerate the graph with the temporary
 missing-dependency setting, then use Ninja directly for the focused closure:
 
 ```sh
-fish -lc 'cd /home/majorxghost/BOOT28-work/aosp-graph-isolated/source; bash -lc "source build/envsetup.sh && lunch aosp_cf_x86_64_pc-cp2a-userdebug && ALLOW_MISSING_DEPENDENCIES=true TARGET_ARCH_VARIANT=jaguar m nothing"'
+fish -lc 'cd $BOOT28_WORK/aosp-graph-isolated/source; bash -lc "source build/envsetup.sh && lunch aosp_cf_x86_64_pc-cp2a-userdebug && ALLOW_MISSING_DEPENDENCIES=true TARGET_ARCH_VARIANT=jaguar m nothing"'
 ninja -f /tmp/BOOT28-minigbm-target.ninja -j8 libminigbm_gralloc
 ninja -f /tmp/BOOT28-minigbm-target.ninja -j8 mapper.minigbm android.hardware.graphics.allocator-service.minigbm
 ```
@@ -100,7 +100,7 @@ ninja -f /tmp/BOOT28-minigbm-target.ninja -j8 mapper.minigbm android.hardware.gr
 Equivalent Bash commands for a new checkout are:
 
 ```bash
-cd /home/majorxghost/BOOT28-work/aosp-graph-isolated/source
+cd $BOOT28_WORK/aosp-graph-isolated/source
 bash -lc 'source build/envsetup.sh && lunch aosp_cf_x86_64_pc-cp2a-userdebug && ALLOW_MISSING_DEPENDENCIES=true TARGET_ARCH_VARIANT=jaguar m nothing'
 ninja -f /tmp/BOOT28-minigbm-target.ninja -j8 libminigbm_gralloc
 ninja -f /tmp/BOOT28-minigbm-target.ninja -j8 mapper.minigbm android.hardware.graphics.allocator-service.minigbm

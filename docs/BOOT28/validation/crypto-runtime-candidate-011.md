@@ -2,7 +2,7 @@
 
 Observed 2026-12-03. This candidate is an offline artifact assembled on the
 internal SATA filesystem at
-`/run/media/majorxghost/276eaec5-e001-40ca-a909-7eab06b48e7b1/`. No raw block
+`$BOOT28_ARCHIVE_ROOT/`. No raw block
 device or physical PS4 storage was opened for writing. Candidate 010 and the
 original image remain unchanged.
 
@@ -32,7 +32,7 @@ private ABI interaction or all runtime feature-dispatch paths.
 ## Candidate assembly and integrity
 
 The assembled development image is
-`/run/media/majorxghost/276eaec5-e001-40ca-a909-7eab06b48e7b1/BOOT28-assembled-candidate-011/BOOT28-development.raw`.
+`$BOOT28_ARCHIVE_ROOT/BOOT28-assembled-candidate-011/BOOT28-development.raw`.
 Its SHA-256 is
 `0d8bfafc9b29f48f0b8f14161c611834b82d9c2b0c5fa94476abedb8a1805ed9` and its
 size is 19,786,646,016 bytes. The signed vbmeta digest passed to the QEMU
@@ -64,7 +64,7 @@ TCG with an emulated AMD family 16 CPU, so this is Android userspace integration
 evidence, not PS4 GPU or performance evidence.
 
 The invocation and result are in
-`/run/media/majorxghost/276eaec5-e001-40ca-a909-7eab06b48e7b1/BOOT28-qemu-probe-candidate-011/`.
+`$BOOT28_ARCHIVE_ROOT/BOOT28-qemu-probe-candidate-011/`.
 The serial log SHA-256 is
 `07693f10df521e754b49066836c90b54cb4e0dcf4fd12c33b85fc727504a78ee`.
 The guest reached approximately 238 seconds before the 240-second observation

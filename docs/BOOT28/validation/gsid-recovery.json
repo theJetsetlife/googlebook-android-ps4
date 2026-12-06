@@ -6,6 +6,6 @@
   "expected_tree": "734d5d458d06f15960fd493f61705d483c79b757",
   "reconstructed_tree": "734d5d458d06f15960fd493f61705d483c79b757",
   "file_count": 34,
-  "destination": "/home/majorxghost/BOOT28-work/aosp-graph-isolated/source/system/gsid",
+  "destination": "$BOOT28_WORK/aosp-graph-isolated/source/system/gsid",
   "note": "Recovered exact AOSP Git objects through the LineageOS public mirror because command-line DNS for android.googlesource.com was unavailable. Staged files were verified with git write-tree before copying into the isolated source."
 }

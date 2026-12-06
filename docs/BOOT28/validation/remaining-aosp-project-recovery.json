@@ -4,30 +4,30 @@
     {
       "project": "system/incremental_delivery",
       "commit": "6b853f9e5703a8c90648f82850a3a01d9763e619",
-      "source_gitdir": "/home/majorxghost/GB01/aosp17-healthy/.repo/projects/system/incremental_delivery.git",
+      "source_gitdir": "$GB01_ROOT/aosp17-healthy/.repo/projects/system/incremental_delivery.git",
       "branch": "aosp/android17-release",
-      "staging": "/home/majorxghost/BOOT28-work/BOOT28/recovered-aosp/system/incremental_delivery"
+      "staging": "$BOOT28_WORK/BOOT28/recovered-aosp/system/incremental_delivery"
     },
     {
       "project": "system/libartpalette",
       "commit": "9d680186fa4f024111b271feedb5cd7156768902",
-      "source_gitdir": "/home/majorxghost/GB01/aosp17-healthy/.repo/projects/system/libartpalette.git",
+      "source_gitdir": "$GB01_ROOT/aosp17-healthy/.repo/projects/system/libartpalette.git",
       "branch": "aosp/android17-release",
-      "staging": "/home/majorxghost/BOOT28-work/BOOT28/recovered-aosp/system/libartpalette"
+      "staging": "$BOOT28_WORK/BOOT28/recovered-aosp/system/libartpalette"
     },
     {
       "project": "system/memory/libmemunreachable",
       "commit": "c3dc0b2f3ce01b53388635a14b01ca7e7a7000cc",
-      "source_gitdir": "/home/majorxghost/GB01/aosp17-healthy/.repo/projects/system/memory/libmemunreachable.git",
+      "source_gitdir": "$GB01_ROOT/aosp17-healthy/.repo/projects/system/memory/libmemunreachable.git",
       "branch": "aosp/android17-release",
-      "staging": "/home/majorxghost/BOOT28-work/BOOT28/recovered-aosp/system/memory/libmemunreachable"
+      "staging": "$BOOT28_WORK/BOOT28/recovered-aosp/system/memory/libmemunreachable"
     },
     {
       "project": "tools/apksig",
       "commit": "179f60df00d242f6bb22acf828b0884eac2d5f72",
-      "source_gitdir": "/home/majorxghost/GB01/aosp17-healthy/.repo/projects/tools/apksig.git",
+      "source_gitdir": "$GB01_ROOT/aosp17-healthy/.repo/projects/tools/apksig.git",
       "branch": "aosp/android17-release",
-      "staging": "/home/majorxghost/BOOT28-work/BOOT28/recovered-aosp/tools/apksig"
+      "staging": "$BOOT28_WORK/BOOT28/recovered-aosp/tools/apksig"
     }
   ]
 }

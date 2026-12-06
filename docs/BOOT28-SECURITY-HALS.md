@@ -4,7 +4,7 @@ Status: candidate integration on healthy storage; not installed on the PS4 and n
 
 ## Recovered source and builds
 
-The required Android 17 source was retrieved from the operator-designated checkout at `/run/media/majorxghost/276eaec5-e001-40ca-a909-7eab06b48e7b1/android17/`. Missing individual platform repositories were fetched into the healthy BOOT28 workspace; no full Android tree was downloaded for this work.
+The required Android 17 source was retrieved from the operator-designated checkout at `$BOOT28_ARCHIVE_ROOT/android17/`. Missing individual platform repositories were fetched into the healthy BOOT28 workspace; no full Android tree was downloaded for this work.
 
 | Repository | Revision |
 | --- | --- |

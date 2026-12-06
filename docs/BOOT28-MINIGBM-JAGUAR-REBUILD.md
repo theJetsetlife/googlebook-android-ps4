@@ -7,8 +7,8 @@ Date: 2026-12-02
 Recovered Minigbm sources and Android 17 interface definitions were used to
 rebuild the two stock vendor consumers that contained Jaguar-incompatible
 AVX2 instructions. The Android 17 source checkout was read at the operator's
-specified path `/run/media/majorxghost/276eaec5-e001-40ca-a909-7eab06b48e7b1/android17/`; generated files and build outputs remain on healthy NVMe at
-`/home/majorxghost/BOOT28-work`.
+specified path `$BOOT28_ARCHIVE_ROOT/android17/`; generated files and build outputs remain on healthy NVMe at
+`$BOOT28_WORK`.
 
 - `mapper.minigbm.so`: built for x86_64 Android API 37; SHA-256
   `d9bec9cd7f4bac131bee396134fc34fe54aac252f767327f6bc3418c0f633a54`.

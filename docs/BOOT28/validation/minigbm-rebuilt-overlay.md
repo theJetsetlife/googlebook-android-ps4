@@ -1,7 +1,7 @@
 # Regenerated Minigbm vendor candidate
 
 The preserved HWC3 vendor overlay was copied to
-`/home/majorxghost/BOOT28-work/android17-generated/candidate-vendor-overlay-minigbm-rebuilt`.
+`$BOOT28_WORK/android17-generated/candidate-vendor-overlay-minigbm-rebuilt`.
 The original overlay, the tiled Mesa GBM candidate, and the validated linear
 snapshot were left intact. The new copy replaces five graphics artifacts with
 outputs from the regenerated Android 17 Jaguar graph:
@@ -34,7 +34,7 @@ in the pinned vendor file contexts; the packed tar also carries that SELinux
 label in its PAX metadata.
 
 The vendor candidate was packed at
-`/home/majorxghost/BOOT28-work/BOOT28/reports/vendor-minigbm-rebuilt.tar`.
+`$BOOT28_WORK/BOOT28/reports/vendor-minigbm-rebuilt.tar`.
 SHA-256: `869b32802ffc75fd0f6d622493f08a8f177da5a4de7401f9adf0c404805e6255`.
 The packer's archive metadata and rebuilt artifact hashes were inspected. A
 full extract-and-xattr verification could not run because this workspace does
@@ -51,6 +51,6 @@ These commands are POSIX-shell compatible and can be run from Bash, Fish, or
 another POSIX shell with the same inputs used to create the staged candidate:
 
 ```bash
-python3 /home/majorxghost/BOOT28-work/boot28-publish-current/scripts/stage-minigbm-vendor-candidate.py --source-overlay /home/majorxghost/BOOT28-work/android17-generated/candidate-vendor-overlay --build-vendor /home/majorxghost/BOOT28-work/aosp-graph-isolated/out/target/product/vsoc_x86_64_only/vendor --base-vendor-data /home/majorxghost/BOOT28-work/BOOT28/vendor-base-data --output /home/majorxghost/BOOT28-work/android17-generated/candidate-vendor-overlay-minigbm-rebuilt
-python3 /home/majorxghost/BOOT28-work/BOOT28/source/pack-vendor.py /home/majorxghost/BOOT28-work/BOOT28/vendor-base-data /home/majorxghost/BOOT28-work/BOOT28/verify-base /home/majorxghost/BOOT28-work/android17-generated/candidate-vendor-overlay-minigbm-rebuilt /home/majorxghost/BOOT28-work/BOOT28/reports/vendor-minigbm-rebuilt.tar
+python3 $BOOT28_WORK/boot28-publish-current/scripts/stage-minigbm-vendor-candidate.py --source-overlay $BOOT28_WORK/android17-generated/candidate-vendor-overlay --build-vendor $BOOT28_WORK/aosp-graph-isolated/out/target/product/vsoc_x86_64_only/vendor --base-vendor-data $BOOT28_WORK/BOOT28/vendor-base-data --output $BOOT28_WORK/android17-generated/candidate-vendor-overlay-minigbm-rebuilt
+python3 $BOOT28_WORK/BOOT28/source/pack-vendor.py $BOOT28_WORK/BOOT28/vendor-base-data $BOOT28_WORK/BOOT28/verify-base $BOOT28_WORK/android17-generated/candidate-vendor-overlay-minigbm-rebuilt $BOOT28_WORK/BOOT28/reports/vendor-minigbm-rebuilt.tar
 ```

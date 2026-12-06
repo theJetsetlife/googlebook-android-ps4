@@ -26,7 +26,7 @@ failure path and identifies the next concrete replacement: the Android 17
 Jaguar-built `liblzma.so` from the existing target output. Candidate 007 is
 not boot accepted.
 
-Evidence is in `/home/majorxghost/BOOT28-work/android17-generated/`:
+Evidence is in `$BOOT28_WORK/android17-generated/`:
 
 - `boot28-development-image-candidate-007/candidate.json`
 - `qemu-candidate-007-probe-001/result.json` and `serial.log` (180-second

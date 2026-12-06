@@ -13,8 +13,8 @@ Using the existing generated Soong/Ninja graph for
 Stable-C mapper target completed 1459/1459 actions and the AIDL allocator
 service completed 34/34 actions. Logs are retained on the build host at:
 
-- `/home/majorxghost/BOOT28-work/BOOT28/reports/minigbm-stablec-mapper-direct-build.log`
-- `/home/majorxghost/BOOT28-work/BOOT28/reports/minigbm-allocator-service-direct-build.log`
+- `$BOOT28_WORK/BOOT28/reports/minigbm-stablec-mapper-direct-build.log`
+- `$BOOT28_WORK/BOOT28/reports/minigbm-allocator-service-direct-build.log`
 
 The installed outputs and SHA-256 values are recorded in
 `minigbm-stablec-target-build.json`. They differ from the preserved integrated

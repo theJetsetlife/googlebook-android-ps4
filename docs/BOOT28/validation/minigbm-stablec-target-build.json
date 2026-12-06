@@ -6,11 +6,11 @@
   "targets": {
     "mapper.minigbm": {
       "actions": "1459/1459",
-      "log": "/home/majorxghost/BOOT28-work/BOOT28/reports/minigbm-stablec-mapper-direct-build.log"
+      "log": "$BOOT28_WORK/BOOT28/reports/minigbm-stablec-mapper-direct-build.log"
     },
     "android.hardware.graphics.allocator-service.minigbm": {
       "actions": "34/34",
-      "log": "/home/majorxghost/BOOT28-work/BOOT28/reports/minigbm-allocator-service-direct-build.log"
+      "log": "$BOOT28_WORK/BOOT28/reports/minigbm-allocator-service-direct-build.log"
     }
   },
   "artifacts": [
@@ -40,7 +40,7 @@
     }
   ],
   "integration_candidate": {
-    "path": "/home/majorxghost/BOOT28-work/BOOT28/vendor-directory-soong-hwc3",
+    "path": "$BOOT28_WORK/BOOT28/vendor-directory-soong-hwc3",
     "preserved": true,
     "comparison": "mapper.minigbm.so, allocator service, and libminigbm_gralloc.so hashes differ; existing candidate includes init, VINTF, and SELinux integration metadata"
   },

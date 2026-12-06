@@ -1,7 +1,7 @@
 {
   "date": "2026-12-02",
-  "ruby_apex": "/home/majorxghost/BOOT28-work/BOOT28/reports/vintf-check/system/system/apex/com.android.runtime.apex",
-  "android17_apex": "/home/majorxghost/BOOT28-work/aosp-graph-isolated/source/out/target/product/vsoc_x86_64_only/system/apex/com.android.runtime.apex",
+  "ruby_apex": "$BOOT28_WORK/BOOT28/reports/vintf-check/system/system/apex/com.android.runtime.apex",
+  "android17_apex": "$BOOT28_WORK/aosp-graph-isolated/source/out/target/product/vsoc_x86_64_only/system/apex/com.android.runtime.apex",
   "format": {
     "ruby": "EROFS",
     "android17": "ext4",

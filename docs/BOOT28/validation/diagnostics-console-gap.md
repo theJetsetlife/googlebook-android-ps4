@@ -19,7 +19,7 @@ output and candidate policy when integrating; source-level reasoning alone
 does not prove the service runs.
 
 The patch is prepared against the preserved OEM source at
-`/home/majorxghost/GB01/boot28-stage-v2/os/candidate/oem/init.gbrunch.rc`.
+`$GB01_ROOT/boot28-stage-v2/os/candidate/oem/init.gbrunch.rc`.
 It is not yet included in a signed candidate or the running probe.
 The persistlogs service separately exits 1 and its GBLOG mount is denied;
 this patch does not resolve persistent logging.

@@ -20,7 +20,7 @@ checkout.
 The pinned Android 17 `external/minigbm` source was patched in the isolated
 checkout and the Minigbm allocator, mapper, and gralloc targets completed all
 42 Ninja actions in
-`/home/majorxghost/BOOT28-work/BOOT28/reports/minigbm-linear-build.log`.
+`$BOOT28_WORK/BOOT28/reports/minigbm-linear-build.log`.
 The Jaguar compile command includes `-march=btver2`.
 
 Built product artifact SHA-256 values:

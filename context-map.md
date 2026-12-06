@@ -73,16 +73,16 @@ Paths are as last documented/observed; mount points can change. Check safely bef
 
 | Location | Contents | Trust/handling |
 |---|---|---|
-| `/home/majorxghost/BOOT28-work/boot28-publish-current` | Active Git worktree, branch `cleanroom` | Local uncommitted changes exist. Preserve them. |
-| `/run/media/majorxghost/BOOT28_BUILD` | Healthy 1 TB ext4 build volume (historically `/dev/sdc1`) with AOSP checkout, build evidence, QEMU, candidates, logs, caches | Main large project store. Confirm mount/health/free space before use; do not clean automatically. |
-| `/run/media/majorxghost/BOOT28_BUILD/aosp-source/android17-full` | Full AOSP Android 17 source, 1,087 pinned projects | Use only with the checked-in manifest and patch profile. Earlier docs report exact parity at a checkpoint. |
-| `/home/majorxghost/GB01/aosp-out` | Android Soong/Ninja output/cache; linked as source `out` | Expensive, valuable, and intentionally separate. Preserve. |
-| `/run/media/majorxghost/BOOT28_BUILD/kernel/` | Kernel builds including VAES-capable Jaguar validation kernel | Match exact kernel hash/config with candidate/runtime report. |
-| `/run/media/majorxghost/BOOT28_BUILD/candidates/` | Candidate inputs/output trees | Preserve immutable bases; use overlays for QEMU. Check `candidate.json`/hashes. |
-| `/run/media/majorxghost/BOOT28_BUILD/reports/` | QEMU serials, result JSON, ISA scans, build logs, detailed closures | Often more complete than checked-in summaries; some may be sensitive. Never paste secrets. |
-| `/home/majorxghost/GB01/` | Some output/candidate artifacts | Preserve. Do not assume all content is expendable. |
-| `/run/media/majorxghost/276eaec5-e001-40ca-a909-7eab06b48e7b1` | Historical 640 GB Toshiba/archive volume noted in older handoff | Historically read-only/failed checkout. User instructed stop searching for the key. Do not search, repair, or depend on this volume. |
-| `/run/media/majorxghost/781E-BE0E/BOOT28-complete-signing-backup-2026-12-05` | Known USB backup location for the development AVB key | Key copy is reported unencrypted. Never publish or upload it. User has prohibited further release-key search. |
+| `$BOOT28_WORK/boot28-publish-current` | Active Git worktree, branch `cleanroom` | Local uncommitted changes exist. Preserve them. |
+| `$BOOT28_BUILD_ROOT` | Healthy 1 TB ext4 build volume (historically `/dev/sdc1`) with AOSP checkout, build evidence, QEMU, candidates, logs, caches | Main large project store. Confirm mount/health/free space before use; do not clean automatically. |
+| `$BOOT28_BUILD_ROOT/aosp-source/android17-full` | Full AOSP Android 17 source, 1,087 pinned projects | Use only with the checked-in manifest and patch profile. Earlier docs report exact parity at a checkpoint. |
+| `$GB01_ROOT/aosp-out` | Android Soong/Ninja output/cache; linked as source `out` | Expensive, valuable, and intentionally separate. Preserve. |
+| `$BOOT28_BUILD_ROOT/kernel/` | Kernel builds including VAES-capable Jaguar validation kernel | Match exact kernel hash/config with candidate/runtime report. |
+| `$BOOT28_BUILD_ROOT/candidates/` | Candidate inputs/output trees | Preserve immutable bases; use overlays for QEMU. Check `candidate.json`/hashes. |
+| `$BOOT28_BUILD_ROOT/reports/` | QEMU serials, result JSON, ISA scans, build logs, detailed closures | Often more complete than checked-in summaries; some may be sensitive. Never paste secrets. |
+| `$GB01_ROOT/` | Some output/candidate artifacts | Preserve. Do not assume all content is expendable. |
+| `$BOOT28_ARCHIVE_ROOT` | Historical 640 GB Toshiba/archive volume noted in older handoff | Historically read-only/failed checkout. User instructed stop searching for the key. Do not search, repair, or depend on this volume. |
+| `$USB_MEDIA_ROOT/BOOT28-complete-signing-backup-2026-12-05` | Known USB backup location for the development AVB key | Key copy is reported unencrypted. Never publish or upload it. User has prohibited further release-key search. |
 
 ## 4. Source and build pipeline map
 

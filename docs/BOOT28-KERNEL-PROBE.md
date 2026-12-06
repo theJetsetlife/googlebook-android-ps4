@@ -2,7 +2,7 @@
 
 ## Artifact status
 
-The iteration 28 `bzImage` was built from the isolated ACK 6.18.21 snapshot with the BOOT28 PS4 AMDGPU bridge patch. The USB bundle is at `/run/media/majorxghost/781E-BE0E/BOOT28-kernel-probe/`; its `SHA256SUMS` covers the kernel, BOOT27 diagnostic initramfs, boot arguments, metadata and VRAM setting. The initramfs is inherited from BOOT27. This bundle probes kernel startup and PS4 hardware discovery; it is not a BOOT28 Android userspace image.
+The iteration 28 `bzImage` was built from the isolated ACK 6.18.21 snapshot with the BOOT28 PS4 AMDGPU bridge patch. The USB bundle is at `$USB_MEDIA_ROOT/BOOT28-kernel-probe/`; its `SHA256SUMS` covers the kernel, BOOT27 diagnostic initramfs, boot arguments, metadata and VRAM setting. The initramfs is inherited from BOOT27. This bundle probes kernel startup and PS4 hardware discovery; it is not a BOOT28 Android userspace image.
 
 ## Capture console output
 

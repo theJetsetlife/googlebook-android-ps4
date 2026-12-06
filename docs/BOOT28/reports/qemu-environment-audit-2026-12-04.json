@@ -10,7 +10,7 @@
       },
       "first_stage_observed": true,
       "panic_observed": false,
-      "evidence_directory": "/run/media/majorxghost/BOOT28_BUILD/qemu/candidate012-fast-kvm-002"
+      "evidence_directory": "$BOOT28_BUILD_ROOT/qemu/candidate012-fast-kvm-002"
     },
     "candidate012-strict-tcg-003": {
       "artifacts": {
@@ -21,7 +21,7 @@
       },
       "first_stage_observed": true,
       "panic_observed": true,
-      "evidence_directory": "/run/media/majorxghost/BOOT28_BUILD/qemu/candidate012-strict-tcg-003"
+      "evidence_directory": "$BOOT28_BUILD_ROOT/qemu/candidate012-strict-tcg-003"
     },
     "candidate012-strict-tcg-004": {
       "artifacts": {
@@ -32,7 +32,7 @@
       },
       "first_stage_observed": false,
       "panic_observed": false,
-      "evidence_directory": "/run/media/majorxghost/BOOT28_BUILD/qemu/candidate012-strict-tcg-004",
+      "evidence_directory": "$BOOT28_BUILD_ROOT/qemu/candidate012-strict-tcg-004",
       "abort": {
         "status": "aborted",
         "reason": "Operator-agent thermal stop; recorded host peak approximately 100.6 C",

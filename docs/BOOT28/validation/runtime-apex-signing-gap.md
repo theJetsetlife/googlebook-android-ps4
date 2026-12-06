@@ -29,7 +29,7 @@ Only public identity fingerprints are recorded in [the identity
 record](apex-development-public-identities.json).
 
 The upstream packaged `sign_apex` tool has now signed a runtime APEX candidate
-to `/home/majorxghost/BOOT28-work/android17-generated/runtime-apex-development-signed-001/com.android.runtime.apex`
+to `$BOOT28_WORK/android17-generated/runtime-apex-development-signed-001/com.android.runtime.apex`
 (SHA-256 `084aaf002c10e9a597d8b5209f12c0b3b73c2fdc96e812e429dd83272a12fccc`).
 `apksigner` verified the container's v3 signature; its certificate SHA-256 is
 `9948315b664468f95a00e40b691bfe8a1ce4abc7565a2cb2f71e15db2afbcf6c`. AVB

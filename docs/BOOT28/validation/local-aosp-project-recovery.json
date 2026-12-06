@@ -1,59 +1,59 @@
 {
   "purpose": "Recover only target-required AOSP projects from healthy local checked-out sources",
-  "destination": "/home/majorxghost/BOOT28-work/aosp-graph-isolated/source",
+  "destination": "$BOOT28_WORK/aosp-graph-isolated/source",
   "projects": [
     {
       "project": "external/libpng",
-      "source": "/home/majorxghost/GB01/aosp17-healthy/external/libpng",
+      "source": "$GB01_ROOT/aosp17-healthy/external/libpng",
       "source_commit": "f3997b4b299d808f122ab1d999556d57abf5540d",
       "method": "git archive HEAD into isolated source",
       "android_bp_files": 1
     },
     {
       "project": "external/cpu_features",
-      "source": "/home/majorxghost/GB01/aosp17-healthy/external/cpu_features",
+      "source": "$GB01_ROOT/aosp17-healthy/external/cpu_features",
       "source_commit": "76df2471cbea083fd15823ef051bbd85a7cddabb",
       "method": "git archive HEAD into isolated source",
       "android_bp_files": 1
     },
     {
       "project": "external/dlmalloc",
-      "source": "/home/majorxghost/GB01/aosp17-healthy/external/dlmalloc",
+      "source": "$GB01_ROOT/aosp17-healthy/external/dlmalloc",
       "source_commit": "01a95ac67e502c00c9d546c3ccee2a00313f90ee",
       "method": "git archive HEAD into isolated source",
       "android_bp_files": 1
     },
     {
       "project": "external/pcre",
-      "source": "/home/majorxghost/GB01/aosp17-healthy/external/pcre",
+      "source": "$GB01_ROOT/aosp17-healthy/external/pcre",
       "source_commit": "0198d28487954eb6dff5e2d086b3a635a4aa6e26",
       "method": "git archive HEAD into isolated source",
       "android_bp_files": 1
     },
     {
       "project": "external/zopfli",
-      "source": "/home/majorxghost/GB01/aosp17-healthy/external/zopfli",
+      "source": "$GB01_ROOT/aosp17-healthy/external/zopfli",
       "source_commit": "eef2dd4266802ab1b7f26cb72cb1fc9b8ed3f55b",
       "method": "git archive HEAD into isolated source",
       "android_bp_files": 1
     },
     {
       "project": "external/bouncycastle",
-      "source": "/home/majorxghost/GB01/aosp17-healthy/external/bouncycastle",
+      "source": "$GB01_ROOT/aosp17-healthy/external/bouncycastle",
       "source_commit": "c404048739e9a35cd51ad82906aadf910cca09dd",
       "method": "git archive HEAD into isolated source",
       "android_bp_files": 2
     },
     {
       "project": "frameworks/libs/native_bridge_support",
-      "source": "/home/majorxghost/GB01/aosp17-healthy/frameworks/libs/native_bridge_support",
+      "source": "$GB01_ROOT/aosp17-healthy/frameworks/libs/native_bridge_support",
       "source_commit": "3d6ed1bcc2f0be54f92cf40458253647e8891176",
       "method": "git archive HEAD into isolated source",
       "android_bp_files": 27
     },
     {
       "project": "system/memory/libdmabufheap",
-      "source": "/home/majorxghost/BOOT28-work/android17-sources/system/memory/libdmabufheap",
+      "source": "$BOOT28_WORK/android17-sources/system/memory/libdmabufheap",
       "source_commit": "09fe72b6ce0feead1b97c2859979b125f815d9b0",
       "method": "git archive HEAD into isolated source",
       "android_bp_files": 4

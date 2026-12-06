@@ -32,7 +32,7 @@
   "diagnostic_kernel_sha256": "6b7aba5efb6d34a7d90f80854771fd46d557325fc4434c37a25e9722e0b8687c",
   "diagnostic_kernel_config": "CONFIG_HW_RANDOM_VIRTIO=y",
   "diagnostic_qemu_rng_attached": true,
-  "diagnostic_result": "/run/media/majorxghost/BOOT28_BUILD/reports/candidate020-rust-closure/rng-virtio-001/result.json",
-  "diagnostic_serial": "/run/media/majorxghost/BOOT28_BUILD/reports/candidate020-rust-closure/rng-virtio-001/serial.log",
+  "diagnostic_result": "$BOOT28_BUILD_ROOT/reports/candidate020-rust-closure/rng-virtio-001/result.json",
+  "diagnostic_serial": "$BOOT28_BUILD_ROOT/reports/candidate020-rust-closure/rng-virtio-001/serial.log",
   "conclusion": "Without a guest hardware RNG, the Rust seeder reaches conditioner setup and receives ENODEV in two runs; init continues past the vendor BoringSSL self-test. With CONFIG_HW_RANDOM_VIRTIO and a QEMU virtio RNG device, no ENODEV or conditioner failure was logged before timeout, but successful conditioning was not observed. The casefolding_remover failure remains the first confirmed post-fs-data blocker. The causal link from entropy seeding to desktop startup remains unverified."
 }

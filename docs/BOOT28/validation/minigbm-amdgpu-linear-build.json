@@ -1,7 +1,7 @@
 {
   "date": "2026-12-02",
   "build": "Android 17 aosp_cf_x86_64_pc-cp2a-userdebug, TARGET_ARCH_VARIANT=jaguar",
-  "workspace": "/home/majorxghost/BOOT28-work/aosp-graph-isolated/source",
+  "workspace": "$BOOT28_WORK/aosp-graph-isolated/source",
   "patch": "patches/aosp17/0005-minigbm-amdgpu-linear-backend.patch",
   "targets": [
     "android.hardware.graphics.allocator-service.minigbm",

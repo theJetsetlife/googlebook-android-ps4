@@ -46,7 +46,7 @@
     "interpretation": "Self-test already ran successfully in Candidate 011. CPU, kernel, initramfs and image all changed between historical runs; CPU-only comparison is insufficient."
   },
   "corrected_qemu_bundle": {
-    "path": "/run/media/majorxghost/BOOT28_BUILD/candidates/candidate012-qemu-boot-002",
+    "path": "$BOOT28_BUILD_ROOT/candidates/candidate012-qemu-boot-002",
     "metadata": {
       "format": "BOOT28-QEMU-boot-bundle",
       "source_bundle": "existing BOOT27 PS4 boot bundle",

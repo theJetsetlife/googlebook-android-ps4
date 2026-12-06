@@ -2,7 +2,11 @@
 
 This repository develops an Android 17 port for the PlayStation 4 while preserving the Googlebook Ruby desktop environment. Work combines Android platform integration with the existing PS4 kernel, graphics, input, audio, and boot support.
 
-**Development status — 5 December 2026:** Candidate 016 passed APEX bootstrap with the 128-bit VAES emulation fix, then stopped later at an unresolved Rust symbol in `prng_seeder`. Candidate 017 contains the coordinated rebuild of all five system ELF consumers sharing the affected Abseil hash code; their static Jaguar ISA audit found no unsupported or undecoded instructions. Two valid strict Jaguar TCG runs and one separate host-CPU KVM diagnostic reached first-stage init, mounted system/vendor/product, and scanned 46 APEXes, then `apexd-bootstrap` exited with SIGSEGV. One TCG run also recorded an ext4 workqueue rescuer failure, which did not recur in the other two runs. The process crash cause is unresolved; the configured reboot is a consequence of the APEX bootstrap failure. Android boot completion, authorized ADB, Ruby startup, physical HDMI scanout, and Liverpool acceleration remain unverified. See the [Candidate 017 runtime report](docs/BOOT28/reports/candidate017-jaguar-runtime-2026-12-05.json).
+**Development status — 6 December 2026 (QEMU only):** Under strict Jaguar QEMU TCG with a virtio GPU, Android now reaches `system_server` (acceptance level 6). Candidate 024 restores the project's Jaguar-built BoringSSL in `/system` after Ruby's own copy was shown to call SHA-NI, AVX2 and BMI2 without CPUID checks, which starved Candidate 023. The current blocker is the same Ruby BoringSSL build bundled inside seven APEXes (`adbd`, `bt`, `configinfrastructure`, `conscrypt`, `ondevicepersonalization`, `tethering`, `wifi`): ADB accepts connections but never completes its handshake, and `system_server` is killed by its watchdog roughly every 155 s. Boot completion, Ruby desktop, physical PS4 behaviour, HDMI scanout and Liverpool acceleration remain unverified. See the [handoff](docs/BOOT28/HANDOFF.md).
+
+### Evidence levels
+
+Every claim in this repository is labelled by how it was established. *Implemented* means the code or configuration exists, *compiled* means it built, *QEMU-tested* means it ran under the strict Jaguar TCG profile, and *hardware-tested* means it ran on a PlayStation 4. A higher level is never implied by a lower one, and QEMU virtio graphics says nothing about Liverpool or Gladius.
 
 ## Start here
 
@@ -13,7 +17,10 @@ This repository develops an Android 17 port for the PlayStation 4 while preservi
 | Set up a reproducible source and build environment | [Clean-room build guide](docs/BOOT28/CLEANROOM-BUILD.md) |
 | Check pinned source revisions and local-only inputs | [Source lock](docs/BOOT28/SOURCE-LOCK.md) |
 | Find project documentation by topic | [Documentation index](docs/README.md) |
-| Prepare a code change | [Contributor guide](CONTRIBUTING.md) |
+| Rebuild a candidate from locked inputs | [`scripts/build-boot28-candidate.py`](scripts/build-boot28-candidate.py) with a recipe from [`docs/BOOT28/recipes/`](docs/BOOT28/recipes/) |
+| Check a binary for CPU-baseline code Jaguar cannot run | [`scripts/boot28-isa-guard-scan.py`](scripts/boot28-isa-guard-scan.py) (dispatch-aware) and [`scripts/boot28-isa-audit.py`](scripts/boot28-isa-audit.py) (every instruction) |
+| See which Ruby components assume ChromeOS or newer CPUs | [Ruby platform dependencies](docs/BOOT28/ruby-chromeos-platform-dependencies.md) |
+| Prepare a code change | [Contributor guide](CONTRIBUTING.md); CI runs [`cleanroom-checks`](.github/workflows/cleanroom-checks.yml) on every push |
 
 ## Project target
 

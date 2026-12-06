@@ -1,0 +1,75 @@
+{
+  "name": "candidate024-jaguar-boringssl",
+  "description": "Candidate 023 plus the project's btver2 BoringSSL libcrypto/libssl in system_a, and the PS4 GBVENDOR overlay with the ro.debuggable ADB gate.",
+  "ruby_bundle": "ruby-candidate016-v1",
+  "provenance_note": "system_base and source_image are derived inputs from earlier candidates; their construction is recorded in the Candidate 022 and 023 reports. The Ruby assets are verified against the bundle's ruby-image-bundle.lock.json.",
+  "inputs": {
+    "system_base": {"path": "${BUILD_ROOT}/candidates/candidate022-ruby-rust-restore/system/system-a-avb.img", "sha256": "dd92719d3a72399ef9eb010c4da2b4524d70283aa576850689da420270e7bd09"},
+    "source_image": {"path": "${BUILD_ROOT}/candidates/candidate023-ps4-platform-overlay/assembled/BOOT28-development.raw", "sha256": "d395e722087d32ea99474f6759c96400a762a653d63d33a287bac2765a7ef594"},
+    "jaguar_libcrypto": {"path": "${BUILD_ROOT}/inputs/boringssl-btver2-6f172f68/libcrypto.so", "sha256": "a2a00a9cc24cf5adc5abed1152aa8872045f618693fe289ac269821f9b6cfede"},
+    "jaguar_libssl": {"path": "${BUILD_ROOT}/inputs/boringssl-btver2-6f172f68/libssl.so", "sha256": "7f7530bbf905fb2c3c2f2d4157bbc5a1985ee781bad013e4382b91528a6331ee"},
+    "ruby_gbvendor": {"path": "${RUBY_BUNDLE}/assets/GBVENDOR.img", "sha256": "4f1f19ac8d9f4a620a66c92662b16ab2c5834c9088b7b6ad3fa2a4bd74a10b79"},
+    "ruby_vbmeta": {"path": "${RUBY_BUNDLE}/assets/partitions-vbmeta_a.img", "sha256": "e50f273c831b58eb5708fd5d68df29a5d29b56076d214e4f1487cbfd652f38e1"},
+    "ruby_vendor": {"path": "${RUBY_BUNDLE}/assets/partitions-vendor_a.img", "sha256": "871114788bc3d49403c52a75b8268cffa87a925bea0b9cc4ff5cd46a6967beb2"},
+    "ruby_boot": {"path": "${RUBY_BUNDLE}/assets/partitions-boot.img", "sha256": "243468e178b650cab5c22de14e6ec0e0ff7e3f3dc8855d45fec63e19cdbe3a23"},
+    "ruby_init_boot": {"path": "${RUBY_BUNDLE}/assets/partitions-init_boot.img", "sha256": "c5ca940d7482b000cbb0788310cf6cc850eaf07af3460b51e5423c013af23793"},
+    "ruby_product": {"path": "${RUBY_BUNDLE}/assets/partitions-product_a.img", "sha256": "5003b5b52d47b12016e8e1f78292e2fbb9a330ae1b2d705d98b8ccdedb8e8e4b"},
+    "ruby_pvmfw": {"path": "${RUBY_BUNDLE}/assets/partitions-pvmfw.img", "sha256": "9e557c168c4bbcc943de6f8ce1d3367cc49c47a23edf2b5bf8c96ed47707be8a"},
+    "ruby_system_dlkm": {"path": "${RUBY_BUNDLE}/assets/partitions-system_dlkm_a.img", "sha256": "942fbd4c6b9af84cf6971a21fb36e237b08eb227656650cdc0a552bc403f1f34"},
+    "ruby_system_ext": {"path": "${RUBY_BUNDLE}/assets/partitions-system_ext_a.img", "sha256": "da7fd503976de920eb556b56fcc05f6ff4a5af8a1ce8996f7c1591e0711fe0f1"},
+    "ruby_vendor_boot": {"path": "${RUBY_BUNDLE}/assets/partitions-vendor_boot.img", "sha256": "eebfa7877732a53fb7b9e5a36311683bfe67c8753effe2e13790092b78494125"},
+    "ruby_vendor_dlkm": {"path": "${RUBY_BUNDLE}/assets/partitions-vendor_dlkm_a.img", "sha256": "6f4089f008aa33d407c2a36bb38c307e478b4fa494d9ff34bc9e4ff44cb6a1cf"},
+    "fec": {"path": "${BUILD_ROOT}/tools/fec-host/fec", "sha256": "6a7397436b9c0ebbccf4c9d72ae5dd73830fff5c8ce324d0099ec9f6d1e659f3"},
+    "qemu": {"path": "${BUILD_ROOT}/qemu/source-11.1.3-osxsave/build/qemu-system-x86_64", "sha256": "ba953f95df416a4e6de9c33cf232c656ddf09afb9bed5fe82a64cae9f9b1e0b4"},
+    "qemu_kernel": {"path": "${BUILD_ROOT}/kernel/boot28-qemu-virtio-gpu-rng-20261205-002/bzImage", "sha256": "9a2252ea46b39017ca35ccf69173e0c4190772b1e675d28ae7897891e2d50667"},
+    "qemu_initramfs": {"path": "${BUILD_ROOT}/candidates/candidate012-qemu-boot-002/initramfs.cpio.gz", "sha256": "6a07862f0d16c67a8a7fc3ad6f5be88eb48bafea981157c5fd024d4dc87251eb"},
+    "qemu_bootargs": {"path": "${BUILD_ROOT}/reports/candidate020-rust-closure/resume-001/bootargs.txt", "sha256": "9e7f1d2bd0ae87e77cef116d37f7590afbed70f40ba69e1f1bfc432722ec5c10"}
+  },
+  "tools": {"fec": "input:fec"},
+  "system": {
+    "source": "input:system_base",
+    "replace": {
+      "system/lib64/libcrypto.so": "input:jaguar_libcrypto",
+      "system/lib64/libssl.so": "input:jaguar_libssl"
+    }
+  },
+  "gbvendor": {
+    "source": "input:ruby_gbvendor",
+    "replace": {
+      "bin/init.adbd-killer.sh": "repo:device/sony/ps4/vendor/init.adbd-killer.sh",
+      "etc/init/android.hardware.camera.provider@2.7-service-legacy-wrapper.rc": "repo:device/sony/ps4/vendor/etc/init/android.hardware.camera.provider@2.7-service-legacy-wrapper.rc",
+      "etc/init/android.hardware.camera.provider-usb-service.android-desktop.rc": "repo:device/sony/ps4/vendor/etc/init/android.hardware.camera.provider-usb-service.android-desktop.rc"
+    }
+  },
+  "vbmeta": {
+    "original": "input:ruby_vbmeta",
+    "vendor": "input:ruby_vendor",
+    "unchanged": {
+      "boot": "input:ruby_boot",
+      "init_boot": "input:ruby_init_boot",
+      "product": "input:ruby_product",
+      "pvmfw": "input:ruby_pvmfw",
+      "system_dlkm": "input:ruby_system_dlkm",
+      "system_ext": "input:ruby_system_ext",
+      "vendor_boot": "input:ruby_vendor_boot",
+      "vendor_dlkm": "input:ruby_vendor_dlkm"
+    }
+  },
+  "assemble": {"source_image": "input:source_image"},
+  "probe": {
+    "profile": "strict-jaguar-tcg",
+    "timeout_s": 1800,
+    "qemu_binary": "input:qemu",
+    "kernel": "input:qemu_kernel",
+    "initramfs": "input:qemu_initramfs",
+    "bootargs": "input:qemu_bootargs",
+    "flags": ["--virtio-gpu", "--virtio-rng"],
+    "adb_public_key_env": "BOOT28_ADB_PUBLIC_KEY"
+  },
+  "expected": {
+    "system": "4939ce24ad56ff64c087ec15f094a2c7d4648c8c692793dd2ded87bf1969265e",
+    "gbvendor": "cb26138fc04faf6016feeaeb2d8b9eb7db4244afc01f9c8da7508d5af133b063",
+    "vbmeta": "2e714ae74a2b07cbd77a9f9f7bcb59115138c3f66f1407e8fc6639b82cbd6dd1",
+    "assemble": "269b018b5448da681b3e8de15964dedcdedb070a16917a8d4da248b670bd1557"
+  }
+}

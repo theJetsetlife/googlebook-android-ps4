@@ -26,11 +26,11 @@
     "kati_graph_bytes": 1084694056,
     "siso_nothing_elapsed": "00:18.78",
     "storage_root_env": "BOOT28_BUILD_ROOT",
-    "storage_root_current_host": "/run/media/majorxghost/BOOT28_BUILD",
-    "aosp_source": "/run/media/majorxghost/BOOT28_BUILD/aosp-source/android17-full",
+    "storage_root_current_host": "$BOOT28_BUILD_ROOT",
+    "aosp_source": "$BOOT28_BUILD_ROOT/aosp-source/android17-full",
     "aosp_source_relative_to_storage_root": "aosp-source/android17-full",
     "out_dir": "$HOME/GB01/aosp-out",
-    "out_dir_alias": "AOSP_ROOT/out -> /home/majorxghost/GB01/aosp-out",
+    "out_dir_alias": "AOSP_ROOT/out -> $GB01_ROOT/aosp-out",
     "generated_configuration": {
       "Soong_AdbKeys": "device/sony/ps4/adb_keys",
       "PRODUCT_PRODUCT_PROPERTIES": [

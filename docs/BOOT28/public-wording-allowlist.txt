@@ -1,0 +1,12 @@
+# Files exempt from scripts/check-public-wording.py.
+# Only verbatim evidence belongs here: editing these would change recorded bytes.
+
+# Kernel configuration records; ack-boot24.config is hash-pinned in manifest.json.
+googlebook/ack-build13.config
+googlebook/kernel-boot24/ack-boot24.config
+
+# Captured serial and console logs, kept byte-exact as runtime evidence.
+docs/BOOT28/validation/logs/*.log
+
+# Build evidence copied from a compiled artifact set.
+artifacts/*

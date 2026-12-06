@@ -1,6 +1,6 @@
 {
   "method": "git archive exact files from healthy local aosp/android17-release Repo commit objects",
-  "destination": "/home/majorxghost/BOOT28-work/aosp-graph-isolated/source",
+  "destination": "$BOOT28_WORK/aosp-graph-isolated/source",
   "files": [
     {
       "project": "prebuilts/jdk/jdk8",

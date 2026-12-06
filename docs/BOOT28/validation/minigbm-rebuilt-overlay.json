@@ -1,10 +1,10 @@
 {
-  "overlay": "/home/majorxghost/BOOT28-work/android17-generated/candidate-vendor-overlay-minigbm-rebuilt",
+  "overlay": "$BOOT28_WORK/android17-generated/candidate-vendor-overlay-minigbm-rebuilt",
   "source_overlay_preserved": true,
   "linear_snapshot_preserved": true,
   "mesa_gbm_candidate_preserved": true,
   "tar": {
-    "path": "/home/majorxghost/BOOT28-work/BOOT28/reports/vendor-minigbm-rebuilt.tar",
+    "path": "$BOOT28_WORK/BOOT28/reports/vendor-minigbm-rebuilt.tar",
     "size_bytes": 767242240,
     "sha256": "869b32802ffc75fd0f6d622493f08a8f177da5a4de7401f9adf0c404805e6255",
     "signed_or_avb_verified": false
