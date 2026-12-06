@@ -2,6 +2,19 @@
 
 Updated 2026-12-05. This is the current engineering handoff for Android 17 and the Googlebook Ruby desktop on PlayStation 4. It supersedes older status notes where they conflict.
 
+## December 6 evening — virgl clears the watchdog; /data size and CONFIG_NET_KEY were next
+
+QEMU-only variant `candidate024q-virgl` (recipe `docs/BOOT28/recipes/candidate024q-virgl.json`) replaces the GBVENDOR Mesa with a build that adds the Gallium `virgl` driver. With `--virtio-gpu-gl` (QEMU `egl-headless`), SurfaceFlinger reports `renderer: virgl (AMD Radeon Graphics (radeonsi ...))` and `OpenGL ES 3.2 Mesa 26.3.1`; the softpipe-driven `system_server` watchdog loop is gone and `system_server` reaches `startOtherServices`.
+
+Two further blockers, both found through the UART shell and logcat written to `/data/local/tmp` (probe `--uart-logcat`, collected from the overlay after the run):
+
+- **`/data` full on first boot.** `preloads_copy.sh` (cppreopts) copies 3.7 GB of AICore model files into `/data/preloads/aicore`; the release image's blank `userdata` is 4 GiB and is formatted at that size. SettingsProvider then cannot create its database and `system_server` dies. A Googlebook install grows userdata to the disk; the probe's `--grow-userdata-gib` does that in the run's overlay. A PS4 installer must size userdata to the drive.
+- **`CONFIG_NET_KEY` missing.** `NetworkStatsService` calls `synchronizeKernelRCU`, which opens an `AF_KEY` socket; with `NET_KEY` off it fails with `-97` and `system_server` crashes (`FATAL EXCEPTION IN SYSTEM PROCESS: MobileDataStatsHandler`). It was the only fatal exception in a 26 MB logcat. `scripts/check-android-kernel-config.py` compares a config with Android's `android-base.config`: `googlebook/ack-build28.config` (the PS4 kernel) and the QEMU kernels miss 64 applicable options. `googlebook/kernel-config/android-base-fix.config` is the merge fragment; QEMU kernel `boot28-qemu-android-base-20261206-004` (bzImage `65db469b…`) applies it on top of the vsock kernel. `ASHMEM` stays off because ACK 6.18's ashmem needs `CONFIG_RUST` and no kernel Rust toolchain is installed. The PS4 kernel needs the same fragment.
+
+Candidate 025 (`docs/BOOT28/recipes/candidate025.json`) repacks the seven BoringSSL-carrying APEXes with the btver2 build and development keys; it builds reproducibly (disk `3d44126a…`) and is not yet booted.
+
+ADB over QEMU user networking still does not connect: the probe now configures `eth0` through the kernel `ip=` argument, but Android's policy routing has no rule for an interface netd does not manage, so replies never leave the guest. vsock needs the host to reboot into its installed kernel.
+
 ## December 6 later — Candidate 024: SHA-NI load gone; softpipe composition and unconfigured eth0 block QEMU boot
 
 Candidate 024 (system BoringSSL replaced by the btver2 build) cut emulated instructions about sevenfold and reaches `system_server`; it is rebuilt byte for byte by `scripts/build-boot28-candidate.py` from `docs/BOOT28/recipes/candidate024.json`. Diagnosed through Ruby's `apgetty` shell on the UART (`--serial-input-fifo`):

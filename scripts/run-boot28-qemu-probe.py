@@ -287,7 +287,10 @@ def grow_userdata_in_overlay(overlay, raw, extra_gib, workdir):
     subprocess.run(["sgdisk", "-e", "-d", "1", "-n", f"1:{start}:0", "-t", f"1:{type_guid}",
                     "-u", f"1:{unique_guid}", "-c", "1:userdata", str(edit)],
                    check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    subprocess.run(["sgdisk", "-v", str(edit)], check=True, stdout=subprocess.DEVNULL)
+    verify = subprocess.run(["sgdisk", "-v", str(edit)], capture_output=True, text=True)
+    # sgdisk -v can exit 0 while reporting a damaged table; require a clean verdict.
+    if verify.returncode != 0 or "No problems found" not in verify.stdout:
+        raise RuntimeError("edited GPT does not verify:\n" + verify.stdout + verify.stderr)
     layout = subprocess.check_output(["sgdisk", "-i", "1", str(edit)], text=True)
     with edit.open("rb") as gpt:
         primary = gpt.read(34 * sector)
@@ -304,6 +307,61 @@ def grow_userdata_in_overlay(overlay, raw, extra_gib, workdir):
     edit.unlink()
     return {"disk_bytes": new_size, "userdata_first_sector": start,
             "userdata_partition": layout.strip().splitlines()}
+
+
+UART_LOGCAT = "/data/local/tmp/boot28-logcat.txt"
+
+
+def start_uart_logcat(serial_path, fifo, stop_event):
+    """Start logcat through Ruby's UART shell once zygote has started.
+
+    /data is mounted by then; the file is collected from the overlay after
+    QEMU exits, so no guest networking is needed.
+    """
+    while not stop_event.wait(5):
+        try:
+            text = serial_path.read_text(encoding="utf-8", errors="replace")
+        except OSError:
+            continue
+        if "starting service 'zygote'" in text:
+            with open(fifo, "w") as shell:
+                shell.write(f"\n nohup logcat -b all -v threadtime -f {UART_LOGCAT} "
+                            "-r 16384 -n 8 >/dev/null 2>&1 &\n")
+            return
+
+
+def collect_uart_logcat(overlay, raw, userdata_layout, output):
+    """Copy the logcat files out of userdata in the disposable overlay."""
+    if userdata_layout:
+        first = userdata_layout["userdata_first_sector"]
+        sectors = (userdata_layout["disk_bytes"] // 512) - 34 - first
+    else:
+        info = subprocess.check_output(["sgdisk", "-i", "1", str(raw)], text=True)
+        first = int(re.search(r"First sector: (\d+)", info).group(1))
+        last = int(re.search(r"Last sector: (\d+)", info).group(1))
+        sectors = last - first + 1
+    image = output / "userdata-extract.img"
+    collected = []
+    try:
+        # The raw driver's offset/size window lets convert skip unallocated
+        # clusters and write a sparse file instead of 16+ GiB of zeros.
+        spec = (f"driver=raw,offset={first * 512},size={sectors * 512},"
+                f"file.driver=qcow2,file.file.filename={overlay}")
+        subprocess.run(["qemu-img", "convert", "--image-opts", spec, "-O", "raw",
+                        str(image)], check=True, stdout=subprocess.DEVNULL)
+        # The guest is killed without unmounting: replay the journal on the copy.
+        subprocess.run(["e2fsck", "-fy", str(image)], stdout=subprocess.DEVNULL,
+                       stderr=subprocess.DEVNULL)
+        listing = subprocess.run(["debugfs", "-R", "ls -p /local/tmp", str(image)],
+                                 capture_output=True, text=True).stdout
+        for name in re.findall(r"/(boot28-logcat\.txt(?:\.\d+)?)/", listing):
+            target = output / name
+            subprocess.run(["debugfs", "-R", f"dump /local/tmp/{name} {target}", str(image)],
+                           check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            collected.append(name)
+    finally:
+        image.unlink(missing_ok=True)
+    return sorted(collected, reverse=True)
 
 
 def adb_monitor(binary, serial, private_key, stop_event, output_dir):
@@ -443,6 +501,9 @@ def main():
     parser.add_argument("--grow-userdata-gib", type=int, default=0,
                         help="QEMU only: enlarge this run's overlay by N GiB and move the blank "
                              "userdata partition there, as an install would (candidate unchanged)")
+    parser.add_argument("--uart-logcat", action="store_true",
+                        help="start logcat through the UART shell into the guest's /data and "
+                             "collect it from the overlay after the run (implies --serial-input-fifo)")
     parser.add_argument("--serial-input-fifo", action="store_true",
                         help="create serial-in.fifo in the output directory and feed it to the "
                              "guest serial console; text written there reaches the UART "
@@ -465,6 +526,8 @@ def main():
     for port in (args.adb_host_port, args.adb_guest_port):
         if not 1 <= port <= 65535:
             parser.error("ADB ports must be between 1 and 65535")
+    if args.uart_logcat:
+        args.serial_input_fifo = True
     if args.virtio_gpu and args.virtio_gpu_gl:
         parser.error("choose at most one of --virtio-gpu and --virtio-gpu-gl")
     if args.virtio_gpu_gl and args.display == "none":
@@ -538,6 +601,12 @@ def main():
     words.extend(f"{key}={value}" for key, value in replacements.items())
     if "console=ttyS0,115200" not in words:
         words.append("console=ttyS0,115200")
+    if args.adb_public_key and args.adb_vsock_cid is None:
+        # QEMU user networking only: configure eth0 in the kernel before Android
+        # starts, so adbd's TCP listener is reachable through the host forward
+        # even while system_server (which owns Ethernet setup) is not running.
+        words = [w for w in words if not w.startswith("ip=")]
+        words.append("ip=10.0.2.15::10.0.2.2:255.255.255.0::eth0:off")
     command_line = " ".join(words)
     if len(command_line.encode()) > 2047:
         parser.error("Boot arguments exceed BOOT28 kernel command-line limit")
@@ -714,6 +783,9 @@ def main():
                 # Opened read-write so QEMU never sees end-of-file between writers.
                 serial_input = os.open(fifo, os.O_RDWR)
                 report["serial_input_fifo"] = str(fifo)
+                if args.uart_logcat:
+                    threading.Thread(target=start_uart_logcat,
+                                     args=(serial_path, fifo, adb_stop), daemon=True).start()
             qemu = subprocess.Popen(command, stdin=serial_input, stdout=serial_log,
                                     env=env,
                                     stderr=subprocess.STDOUT)
@@ -758,6 +830,11 @@ def main():
             report["adb_observation"] = json.loads(status.read_text())
         except (OSError, json.JSONDecodeError):
             report["adb_observation"] = {"error": "could not parse adb-status.json"}
+    if args.uart_logcat:
+        try:
+            report["uart_logcat_files"] = collect_uart_logcat(overlay, raw, userdata_layout, output)
+        except (OSError, subprocess.SubprocessError, AttributeError) as error:
+            report["uart_logcat_error"] = str(error)
     serial_text = (serial_path.read_text(encoding="utf-8", errors="replace")
                    if serial_path.exists() else "")
     serial_observations = {

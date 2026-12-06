@@ -1,0 +1,261 @@
+{
+  "name": "candidate025-jaguar-apex-boringssl",
+  "description": "Candidate 024 plus the seven Ruby APEXes that bundle BoringSSL (adbd, bt, configinfrastructure, conscrypt, ondevicepersonalization, tethering, wifi) repacked with the project's btver2 libcrypto/libssl and re-signed with development payload keys and the development container certificate.",
+  "ruby_bundle": "ruby-candidate016-v1",
+  "provenance_note": "system_base and source_image are derived inputs from earlier candidates; their construction is recorded in the Candidate 022 and 023 reports. The Ruby assets are verified against the bundle's ruby-image-bundle.lock.json. The source APEXes are byte copies of system_base's /system/apex files (inputs/ruby-system-apex-c022). APEX payload keys and the container key are development keys read from BOOT28_APEX_KEY_DIR; only public identities are recorded.",
+  "inputs": {
+    "system_base": {
+      "path": "${BUILD_ROOT}/candidates/candidate022-ruby-rust-restore/system/system-a-avb.img",
+      "sha256": "dd92719d3a72399ef9eb010c4da2b4524d70283aa576850689da420270e7bd09"
+    },
+    "source_image": {
+      "path": "${BUILD_ROOT}/candidates/candidate023-ps4-platform-overlay/assembled/BOOT28-development.raw",
+      "sha256": "d395e722087d32ea99474f6759c96400a762a653d63d33a287bac2765a7ef594"
+    },
+    "jaguar_libcrypto": {
+      "path": "${BUILD_ROOT}/inputs/boringssl-btver2-6f172f68/libcrypto.so",
+      "sha256": "a2a00a9cc24cf5adc5abed1152aa8872045f618693fe289ac269821f9b6cfede"
+    },
+    "jaguar_libssl": {
+      "path": "${BUILD_ROOT}/inputs/boringssl-btver2-6f172f68/libssl.so",
+      "sha256": "7f7530bbf905fb2c3c2f2d4157bbc5a1985ee781bad013e4382b91528a6331ee"
+    },
+    "ruby_gbvendor": {
+      "path": "${RUBY_BUNDLE}/assets/GBVENDOR.img",
+      "sha256": "4f1f19ac8d9f4a620a66c92662b16ab2c5834c9088b7b6ad3fa2a4bd74a10b79"
+    },
+    "ruby_vbmeta": {
+      "path": "${RUBY_BUNDLE}/assets/partitions-vbmeta_a.img",
+      "sha256": "e50f273c831b58eb5708fd5d68df29a5d29b56076d214e4f1487cbfd652f38e1"
+    },
+    "ruby_vendor": {
+      "path": "${RUBY_BUNDLE}/assets/partitions-vendor_a.img",
+      "sha256": "871114788bc3d49403c52a75b8268cffa87a925bea0b9cc4ff5cd46a6967beb2"
+    },
+    "ruby_boot": {
+      "path": "${RUBY_BUNDLE}/assets/partitions-boot.img",
+      "sha256": "243468e178b650cab5c22de14e6ec0e0ff7e3f3dc8855d45fec63e19cdbe3a23"
+    },
+    "ruby_init_boot": {
+      "path": "${RUBY_BUNDLE}/assets/partitions-init_boot.img",
+      "sha256": "c5ca940d7482b000cbb0788310cf6cc850eaf07af3460b51e5423c013af23793"
+    },
+    "ruby_product": {
+      "path": "${RUBY_BUNDLE}/assets/partitions-product_a.img",
+      "sha256": "5003b5b52d47b12016e8e1f78292e2fbb9a330ae1b2d705d98b8ccdedb8e8e4b"
+    },
+    "ruby_pvmfw": {
+      "path": "${RUBY_BUNDLE}/assets/partitions-pvmfw.img",
+      "sha256": "9e557c168c4bbcc943de6f8ce1d3367cc49c47a23edf2b5bf8c96ed47707be8a"
+    },
+    "ruby_system_dlkm": {
+      "path": "${RUBY_BUNDLE}/assets/partitions-system_dlkm_a.img",
+      "sha256": "942fbd4c6b9af84cf6971a21fb36e237b08eb227656650cdc0a552bc403f1f34"
+    },
+    "ruby_system_ext": {
+      "path": "${RUBY_BUNDLE}/assets/partitions-system_ext_a.img",
+      "sha256": "da7fd503976de920eb556b56fcc05f6ff4a5af8a1ce8996f7c1591e0711fe0f1"
+    },
+    "ruby_vendor_boot": {
+      "path": "${RUBY_BUNDLE}/assets/partitions-vendor_boot.img",
+      "sha256": "eebfa7877732a53fb7b9e5a36311683bfe67c8753effe2e13790092b78494125"
+    },
+    "ruby_vendor_dlkm": {
+      "path": "${RUBY_BUNDLE}/assets/partitions-vendor_dlkm_a.img",
+      "sha256": "6f4089f008aa33d407c2a36bb38c307e478b4fa494d9ff34bc9e4ff44cb6a1cf"
+    },
+    "fec": {
+      "path": "${BUILD_ROOT}/tools/fec-host/fec",
+      "sha256": "6a7397436b9c0ebbccf4c9d72ae5dd73830fff5c8ce324d0099ec9f6d1e659f3"
+    },
+    "qemu": {
+      "path": "${BUILD_ROOT}/qemu/source-11.1.3-osxsave/build/qemu-system-x86_64",
+      "sha256": "ba953f95df416a4e6de9c33cf232c656ddf09afb9bed5fe82a64cae9f9b1e0b4"
+    },
+    "qemu_kernel": {
+      "path": "${BUILD_ROOT}/kernel/boot28-qemu-virtio-gpu-rng-20261205-002/bzImage",
+      "sha256": "9a2252ea46b39017ca35ccf69173e0c4190772b1e675d28ae7897891e2d50667"
+    },
+    "qemu_initramfs": {
+      "path": "${BUILD_ROOT}/candidates/candidate012-qemu-boot-002/initramfs.cpio.gz",
+      "sha256": "6a07862f0d16c67a8a7fc3ad6f5be88eb48bafea981157c5fd024d4dc87251eb"
+    },
+    "qemu_bootargs": {
+      "path": "${BUILD_ROOT}/reports/candidate020-rust-closure/resume-001/bootargs.txt",
+      "sha256": "9e7f1d2bd0ae87e77cef116d37f7590afbed70f40ba69e1f1bfc432722ec5c10"
+    },
+    "signapk_jar": {
+      "path": "${BUILD_ROOT}/projects/android/gb01/aosp-out/host/linux-x86/framework/signapk.jar",
+      "sha256": "8a7b18420178ca25fa50ddda72a7866999ca1d26f8b3191667f33f1bf8ad1913"
+    },
+    "signapk_jni": {
+      "path": "${BUILD_ROOT}/projects/android/gb01/aosp-out/host/linux-x86/lib64/libconscrypt_openjdk_jni.so",
+      "sha256": "dd1b33e12430725c43db8710a4384c5b4db25caac87e5d0ddedcb1626f9e7b1e"
+    },
+    "apex_adbd": {
+      "path": "${BUILD_ROOT}/inputs/ruby-system-apex-c022/com.google.android.adbd.apex",
+      "sha256": "8a431349fd40bb2e2d2f1fb4f220d09423cf3ffe4ceebc5883813deb55c3fa75"
+    },
+    "apex_bt": {
+      "path": "${BUILD_ROOT}/inputs/ruby-system-apex-c022/com.google.android.bt.apex",
+      "sha256": "5c5afcbb5f1a83d60fa52de68f84f43f3fe907ec629e8804bf46f1c9ec36e43d"
+    },
+    "apex_configinfrastructure": {
+      "path": "${BUILD_ROOT}/inputs/ruby-system-apex-c022/com.google.android.configinfrastructure.apex",
+      "sha256": "a745a93738ac1cfab2373ba09e07cf858309cb98d6167f9562fec6a2bd249e8c"
+    },
+    "apex_conscrypt": {
+      "path": "${BUILD_ROOT}/inputs/ruby-system-apex-c022/com.google.android.conscrypt.apex",
+      "sha256": "cc416bdae26d5d98f482c2f192818dce3d293e19cd74d060d85922b98dcd4aa7"
+    },
+    "apex_ondevicepersonalization": {
+      "path": "${BUILD_ROOT}/inputs/ruby-system-apex-c022/com.google.android.ondevicepersonalization.apex",
+      "sha256": "d924337a134b0b2ebb421d4a2ce363192b6b2de821da36e0f161158bb558ba15"
+    },
+    "apex_tethering": {
+      "path": "${BUILD_ROOT}/inputs/ruby-system-apex-c022/com.google.android.tethering.apex",
+      "sha256": "6742765ce9f7949eb963ce1ea5c42799d797d8a4e6b449160a67efd10da2f0c1"
+    },
+    "apex_wifi": {
+      "path": "${BUILD_ROOT}/inputs/ruby-system-apex-c022/com.google.android.wifi.apex",
+      "sha256": "c52ca4d29df1c008e487a8cb95e63bbbba4df55c756480ae00f8d0db3ddad66b"
+    }
+  },
+  "tools": {
+    "fec": "input:fec",
+    "signapk_jar": "input:signapk_jar",
+    "signapk_jni": "input:signapk_jni"
+  },
+  "system": {
+    "source": "input:system_base",
+    "replace": {
+      "system/lib64/libcrypto.so": "input:jaguar_libcrypto",
+      "system/lib64/libssl.so": "input:jaguar_libssl",
+      "system/apex/com.google.android.adbd.apex": "apex:com.google.android.adbd.apex",
+      "system/apex/com.google.android.bt.apex": "apex:com.google.android.bt.apex",
+      "system/apex/com.google.android.configinfrastructure.apex": "apex:com.google.android.configinfrastructure.apex",
+      "system/apex/com.google.android.conscrypt.apex": "apex:com.google.android.conscrypt.apex",
+      "system/apex/com.google.android.ondevicepersonalization.apex": "apex:com.google.android.ondevicepersonalization.apex",
+      "system/apex/com.google.android.tethering.apex": "apex:com.google.android.tethering.apex",
+      "system/apex/com.google.android.wifi.apex": "apex:com.google.android.wifi.apex"
+    }
+  },
+  "gbvendor": {
+    "source": "input:ruby_gbvendor",
+    "replace": {
+      "bin/init.adbd-killer.sh": "repo:device/sony/ps4/vendor/init.adbd-killer.sh",
+      "etc/init/android.hardware.camera.provider@2.7-service-legacy-wrapper.rc": "repo:device/sony/ps4/vendor/etc/init/android.hardware.camera.provider@2.7-service-legacy-wrapper.rc",
+      "etc/init/android.hardware.camera.provider-usb-service.android-desktop.rc": "repo:device/sony/ps4/vendor/etc/init/android.hardware.camera.provider-usb-service.android-desktop.rc"
+    }
+  },
+  "vbmeta": {
+    "original": "input:ruby_vbmeta",
+    "vendor": "input:ruby_vendor",
+    "unchanged": {
+      "boot": "input:ruby_boot",
+      "init_boot": "input:ruby_init_boot",
+      "product": "input:ruby_product",
+      "pvmfw": "input:ruby_pvmfw",
+      "system_dlkm": "input:ruby_system_dlkm",
+      "system_ext": "input:ruby_system_ext",
+      "vendor_boot": "input:ruby_vendor_boot",
+      "vendor_dlkm": "input:ruby_vendor_dlkm"
+    }
+  },
+  "assemble": {
+    "source_image": "input:source_image"
+  },
+  "probe": {
+    "profile": "strict-jaguar-tcg",
+    "timeout_s": 1800,
+    "qemu_binary": "input:qemu",
+    "kernel": "input:qemu_kernel",
+    "initramfs": "input:qemu_initramfs",
+    "bootargs": "input:qemu_bootargs",
+    "flags": [
+      "--virtio-gpu",
+      "--virtio-rng",
+      "--uart-logcat",
+      "--grow-userdata-gib",
+      "16"
+    ],
+    "adb_public_key_env": "BOOT28_ADB_PUBLIC_KEY"
+  },
+  "expected": {
+    "apexes": {
+      "com.google.android.adbd.apex": "8b0a3fd9faf571dc18ce814b0fddc8db1ce6ff3b96212f2fe2d558446ef902c8",
+      "com.google.android.bt.apex": "282170232331c22c1d3499e0b979e3a1926c660a46c6684e4bfb9f43d7d2f87e",
+      "com.google.android.configinfrastructure.apex": "3970f390430bc7f5b2d629495c4954d4179b3ca1da099d7e0ee5afc470d05543",
+      "com.google.android.conscrypt.apex": "c10e64e97fcbb91ac90a03372a8acf2da4b883701c329e5ff8908641dd1470ab",
+      "com.google.android.ondevicepersonalization.apex": "463632d23bd8c4a5e94d8f54ccc5e5436ad38fcdf38058022347f876f75460bf",
+      "com.google.android.tethering.apex": "74fb3beedf236219a07c7067ab080e729c88371f062b75ec9052b7b6ba16842d",
+      "com.google.android.wifi.apex": "e90e54411c0afb69352079af840b8956db607a8b649a2e7e0bfb1d801bd28439"
+    },
+    "system": "72573e5da6b6da86017c92615f182f7d7fa4839eb10daf988093104e7151c299",
+    "gbvendor": "cb26138fc04faf6016feeaeb2d8b9eb7db4244afc01f9c8da7508d5af133b063",
+    "vbmeta": "9704743ddd51626bac67f41bbc12e697ad718e515aabea80b0d2b5a6bbea6613",
+    "assemble": "3d44126ab7cca4889284c073b8f9d112c1b828bc984b3d92444f39b42a19633d"
+  },
+  "apexes": {
+    "com.google.android.adbd.apex": {
+      "source": "input:apex_adbd",
+      "replace": {
+        "lib64/libcrypto.so": "input:jaguar_libcrypto"
+      },
+      "payload_key": "com.google.android.adbd.pem",
+      "container_key": "boot28-apex-container"
+    },
+    "com.google.android.bt.apex": {
+      "source": "input:apex_bt",
+      "replace": {
+        "lib64/libcrypto.so": "input:jaguar_libcrypto"
+      },
+      "payload_key": "com.google.android.bt.pem",
+      "container_key": "boot28-apex-container"
+    },
+    "com.google.android.configinfrastructure.apex": {
+      "source": "input:apex_configinfrastructure",
+      "replace": {
+        "lib64/libcrypto.so": "input:jaguar_libcrypto",
+        "lib64/libssl.so": "input:jaguar_libssl"
+      },
+      "payload_key": "com.google.android.configinfrastructure.pem",
+      "container_key": "boot28-apex-container"
+    },
+    "com.google.android.conscrypt.apex": {
+      "source": "input:apex_conscrypt",
+      "replace": {
+        "lib64/libcrypto.so": "input:jaguar_libcrypto",
+        "lib64/libssl.so": "input:jaguar_libssl"
+      },
+      "payload_key": "com.google.android.conscrypt.pem",
+      "container_key": "boot28-apex-container"
+    },
+    "com.google.android.ondevicepersonalization.apex": {
+      "source": "input:apex_ondevicepersonalization",
+      "replace": {
+        "lib64/libcrypto.so": "input:jaguar_libcrypto"
+      },
+      "payload_key": "com.google.android.ondevicepersonalization.pem",
+      "container_key": "boot28-apex-container"
+    },
+    "com.google.android.tethering.apex": {
+      "source": "input:apex_tethering",
+      "replace": {
+        "lib64/libcrypto.so": "input:jaguar_libcrypto",
+        "lib64/libssl.so": "input:jaguar_libssl"
+      },
+      "payload_key": "com.google.android.tethering.pem",
+      "container_key": "boot28-apex-container"
+    },
+    "com.google.android.wifi.apex": {
+      "source": "input:apex_wifi",
+      "replace": {
+        "lib64/libcrypto.so": "input:jaguar_libcrypto",
+        "lib64/libssl.so": "input:jaguar_libssl"
+      },
+      "payload_key": "com.google.android.wifi.pem",
+      "container_key": "boot28-apex-container"
+    }
+  }
+}
