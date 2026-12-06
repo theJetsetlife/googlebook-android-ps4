@@ -1,0 +1,58 @@
+{
+  "candidate_sha256": "a8b60b4e71a024e532e051081524c5000981ec2cca9ceec0a9ef84ee0791bcbb",
+  "profile": "strict-jaguar-tcg",
+  "service": "/system/bin/casefolding_remover",
+  "init_action": "/system/etc/init/hw/init.rc:961-962",
+  "property_waited_for": "ro.casefolding.adjusted=1",
+  "serial_evidence": [
+    "[   32.762074] init: Service 'casefolding_remover' (pid 415) exited with status 1 oneshot service took 0.215000 seconds in background"
+  ],
+  "closure_model": {
+    "library_search_paths": [
+      "/system/lib64",
+      "/system/lib64/bootstrap"
+    ],
+    "object_count": 33,
+    "unresolved_dt_needed": [],
+    "unresolved_strong_imports_by_object": {
+      "casefolding_remover": 28,
+      "librustix.dylib.so": 37,
+      "libandroid_os_casefoldingremover.dylib.so": 4,
+      "libbinder_rs.dylib.so": 14
+    },
+    "full_local_report": "/run/media/majorxghost/BOOT28_BUILD/reports/candidate020-rust-closure/resume-001/casefolding-system-closure.json"
+  },
+  "runtime_evidence": [
+    {
+      "run": "resume-001",
+      "result": "/run/media/majorxghost/BOOT28_BUILD/reports/candidate020-rust-closure/resume-001/result.json",
+      "serial": "/run/media/majorxghost/BOOT28_BUILD/reports/candidate020-rust-closure/resume-001/serial.log",
+      "kernel_sha256": "c7a6daa5de9337ff6772724b8b83e3c04743494873eda9b23110a452b2fbd4f5",
+      "apex_bootstrap_exit_status": 0,
+      "casefolding_remover_exit_status": 1,
+      "casefolding_remover_guest_time_s": 32.762,
+      "qemu_timeout_s": 420,
+      "unhandled_jaguar_instruction": false,
+      "init_sigill": false,
+      "boot_completed": false
+    },
+    {
+      "run": "rng-virtio-001",
+      "result": "/run/media/majorxghost/BOOT28_BUILD/reports/candidate020-rust-closure/rng-virtio-001/result.json",
+      "serial": "/run/media/majorxghost/BOOT28_BUILD/reports/candidate020-rust-closure/rng-virtio-001/serial.log",
+      "kernel_sha256": "6b7aba5efb6d34a7d90f80854771fd46d557325fc4434c37a25e9722e0b8687c",
+      "kernel_config": "CONFIG_HW_RANDOM_VIRTIO=y",
+      "qemu_virtio_rng_attached": true,
+      "apex_bootstrap_exit_status": 0,
+      "casefolding_remover_exit_status": 1,
+      "qemu_timeout_s": 90,
+      "hwrng_enodev_recorded": false,
+      "entropy_conditioner_completion_observed": false,
+      "unhandled_jaguar_instruction": false,
+      "init_sigill": false,
+      "boot_completed": false
+    }
+  ],
+  "binary_sha256": "084fc2e92549abcaac17c2abd39ef6fe10b859081279fd5e4af1b4ce0a3acbae",
+  "interpretation": "Two Jaguar-shaped QEMU runs reproduce casefolding_remover exit status 1 after successful APEX bootstrap. The second run enabled CONFIG_HW_RANDOM_VIRTIO and attached virtio-rng; it recorded no HWRNG ENODEV but did not establish conditioner completion. The ELF closure has no missing DT_NEEDED entries but has 83 strong Rust imports with no provider in the candidate system library set. A Rust provider/runtime mismatch is strongly indicated, but the guest linker diagnostic and exact namespace search remain unobserved."
+}

@@ -1,0 +1,38 @@
+{
+  "candidate": "020",
+  "profile": "strict-jaguar-tcg",
+  "candidate_sha256": "a8b60b4e71a024e532e051081524c5000981ec2cca9ceec0a9ef84ee0791bcbb",
+  "kernel_sha256": "c7a6daa5de9337ff6772724b8b83e3c04743494873eda9b23110a452b2fbd4f5",
+  "observations": {
+    "strict-jaguar-tcg-20261205": [
+      "[   20.991308] init: Service 'apexd-bootstrap' (pid 171) exited with status 0 waiting took 2.806000 seconds",
+      "[   23.722097] prng_seeder: Hanging forever because setup failed: Timed out initializing conditioner",
+      "[   23.723479]     1: HWRNG read failed",
+      "[   23.723648]     2: No such device (os error 19)",
+      "[   23.723817] init: Service 'boringssl_self_test64_vendor' (pid 299) exited with status 0 waiting took 0.306000 seconds",
+      "[   36.278639] apexd: Marking APEXd as activated"
+    ],
+    "resume-001": [
+      "[   21.157867] init: Service 'apexd-bootstrap' (pid 171) exited with status 0 waiting took 2.279000 seconds",
+      "[   23.752756] init: Service 'boringssl_self_test64_vendor' (pid 296) exited with status 0 waiting took 0.288000 seconds",
+      "[   23.769204] prng_seeder: Hanging forever because setup failed: Timed out initializing conditioner",
+      "[   23.770232]     1: HWRNG read failed",
+      "[   23.770340]     2: No such device (os error 19)",
+      "[   32.455233] apexd: Marking APEXd as activated"
+    ],
+    "rng-virtio-001": [
+      "Kernel config enabled CONFIG_HW_RANDOM_VIRTIO=y; the strict-Jaguar QEMU command attached virtio-rng-pci using host /dev/urandom.",
+      "prng_seeder started at guest time 21.197s; no HWRNG ENODEV or conditioner failure was logged before the 90-second probe timeout.",
+      "No explicit conditioner success or seeder completion was observed.",
+      "casefolding_remover still exited with status 1 at guest time 31.079s after successful APEX bootstrap."
+    ]
+  },
+  "guest_kernel_config": "# CONFIG_HW_RANDOM_VIRTIO is not set",
+  "qemu_rng_attached": false,
+  "diagnostic_kernel_sha256": "6b7aba5efb6d34a7d90f80854771fd46d557325fc4434c37a25e9722e0b8687c",
+  "diagnostic_kernel_config": "CONFIG_HW_RANDOM_VIRTIO=y",
+  "diagnostic_qemu_rng_attached": true,
+  "diagnostic_result": "/run/media/majorxghost/BOOT28_BUILD/reports/candidate020-rust-closure/rng-virtio-001/result.json",
+  "diagnostic_serial": "/run/media/majorxghost/BOOT28_BUILD/reports/candidate020-rust-closure/rng-virtio-001/serial.log",
+  "conclusion": "Without a guest hardware RNG, the Rust seeder reaches conditioner setup and receives ENODEV in two runs; init continues past the vendor BoringSSL self-test. With CONFIG_HW_RANDOM_VIRTIO and a QEMU virtio RNG device, no ENODEV or conditioner failure was logged before timeout, but successful conditioning was not observed. The casefolding_remover failure remains the first confirmed post-fs-data blocker. The causal link from entropy seeding to desktop startup remains unverified."
+}
