@@ -256,11 +256,10 @@ def collect_qmp_snapshot(sock_path, process, profile):
     raise RuntimeError(f"Could not collect QMP CPU/runtime report: {last_error}")
 
 
-def adb_monitor(binary, host_port, private_key, stop_event, output_dir):
+def adb_monitor(binary, serial, private_key, stop_event, output_dir):
     status_path = output_dir / "adb-status.json"
     log_path = output_dir / "adb-monitor.log"
     observations_path = output_dir / "android-observations.jsonl"
-    serial = f"127.0.0.1:{host_port}"
     result = {"enabled": True, "serial": serial, "authorized": False,
               "root": False, "boot_completed": False, "observations": 0}
     adb_env = adb_client_environment(private_key)
@@ -387,6 +386,10 @@ def main():
                         help="Android adbkey.pub already staged in the guest; selects its matching local private key and enables loopback-only forwarding")
     parser.add_argument("--adb-host-port", type=int, default=5555)
     parser.add_argument("--adb-guest-port", type=int, default=5555)
+    parser.add_argument("--adb-vsock-cid", type=int,
+                        help="attach vhost-vsock-pci with this guest CID and reach adbd at "
+                             "vsock:<cid>:<guest port>; independent of guest IP networking "
+                             "(needs CONFIG_VIRTIO_VSOCKETS in the guest kernel)")
     parser.add_argument("--serial-input-fifo", action="store_true",
                         help="create serial-in.fifo in the output directory and feed it to the "
                              "guest serial console; text written there reaches the UART "
@@ -524,6 +527,8 @@ def main():
     if args.adb_public_key:
         command.extend(["-netdev", f"user,id=net0,restrict=on,hostfwd=tcp:127.0.0.1:{args.adb_host_port}-:{args.adb_guest_port}",
                         "-device", "virtio-net-pci,netdev=net0"])
+    if args.adb_vsock_cid is not None:
+        command.extend(["-device", f"vhost-vsock-pci,guest-cid={args.adb_vsock_cid}"])
     if args.virtio_rng:
         command.extend(["-object", "rng-random,id=entropy0,filename=/dev/urandom",
                         "-device", "virtio-rng-pci,rng=entropy0"])
@@ -616,13 +621,15 @@ def main():
         report["host_gpu"] = "not detected"
     (output / "invocation.json").write_text(json.dumps(report, indent=2) + "\n")
 
+    adb_serial = (f"vsock:{args.adb_vsock_cid}:{args.adb_guest_port}"
+                  if args.adb_vsock_cid is not None else f"127.0.0.1:{args.adb_host_port}")
     adb_stop = threading.Event()
     adb_thread = None
     if args.adb_public_key:
         adb = shutil.which("adb")
         if adb:
             adb_thread = threading.Thread(target=adb_monitor,
-                                          args=(adb, args.adb_host_port, adb_private_key,
+                                          args=(adb, adb_serial, adb_private_key,
                                                 adb_stop, output),
                                           daemon=True)
             adb_thread.start()
