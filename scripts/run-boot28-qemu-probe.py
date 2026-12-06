@@ -387,6 +387,10 @@ def main():
                         help="Android adbkey.pub already staged in the guest; selects its matching local private key and enables loopback-only forwarding")
     parser.add_argument("--adb-host-port", type=int, default=5555)
     parser.add_argument("--adb-guest-port", type=int, default=5555)
+    parser.add_argument("--serial-input-fifo", action="store_true",
+                        help="create serial-in.fifo in the output directory and feed it to the "
+                             "guest serial console; text written there reaches the UART "
+                             "(for example Ruby's apgetty shell); output still goes to serial.log")
     parser.add_argument("--virtio-rng", action="store_true",
                         help="supply host kernel entropy to a guest built with CONFIG_HW_RANDOM_VIRTIO")
     parser.add_argument("--virtio-gpu", action="store_true",
@@ -633,7 +637,14 @@ def main():
             env = os.environ.copy()
             if args.qemu_module_dir:
                 env["QEMU_MODULE_DIR"] = str(args.qemu_module_dir.resolve(strict=True))
-            qemu = subprocess.Popen(command, stdin=subprocess.DEVNULL, stdout=serial_log,
+            serial_input = subprocess.DEVNULL
+            if args.serial_input_fifo:
+                fifo = output / "serial-in.fifo"
+                os.mkfifo(fifo, 0o600)
+                # Opened read-write so QEMU never sees end-of-file between writers.
+                serial_input = os.open(fifo, os.O_RDWR)
+                report["serial_input_fifo"] = str(fifo)
+            qemu = subprocess.Popen(command, stdin=serial_input, stdout=serial_log,
                                     env=env,
                                     stderr=subprocess.STDOUT)
             (output / "qmp-snapshot.json").write_text(

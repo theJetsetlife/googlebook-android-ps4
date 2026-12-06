@@ -2,6 +2,14 @@
 
 Updated 2026-12-05. This is the current engineering handoff for Android 17 and the Googlebook Ruby desktop on PlayStation 4. It supersedes older status notes where they conflict.
 
+## December 6 later — Candidate 024: SHA-NI load gone; softpipe composition and unconfigured eth0 block QEMU boot
+
+Candidate 024 (system BoringSSL replaced by the btver2 build) cut emulated instructions about sevenfold and reaches `system_server`; it is rebuilt byte for byte by `scripts/build-boot28-candidate.py` from `docs/BOOT28/recipes/candidate024.json`. Diagnosed through Ruby's `apgetty` shell on the UART (`--serial-input-fifo`):
+
+- **Watchdog cause is software composition, not crypto.** SurfaceFlinger reports `renderer: softpipe` (Mesa 26.3.1). The QEMU diagnostic GPU is `virtio-gpu-pci` without VirGL and the project Mesa build contains only `radeonsi,softpipe`, so composition runs on Mesa's reference rasterizer. `RenderEngine` stays runnable (about 145 s CPU by 200 s), HWC3 `onVsync` one-way callbacks back up until SurfaceFlinger's binder buffer is full, and the `system_server` watchdog kills it every ~155 s. On PS4, `radeonsi` is the intended driver; this is a QEMU-environment limit. Next: a QEMU-only Mesa variant with `virgl` and a `--virtio-gpu-gl` run.
+- **ADB `offline` is unconfigured networking.** `adbd` listens on `tcp:5555` and `vsock:5555`, but `eth0` stays DOWN without an address, so QEMU user-network forwarding has no guest endpoint. Next: a `vhost-vsock-pci` device and `adb connect vsock:<cid>:5555`.
+- **Seven APEXes carry Ruby's baseline BoringSSL** (`adbd`, `bt`, `configinfrastructure`, `conscrypt`, `ondevicepersonalization`, `tethering`, `wifi`; libcrypto `dc4f7362…`). The guard scan reports 98 baseline exported functions in it. Not yet shown to execute in this boot; it remains a Jaguar compatibility defect to fix.
+
 ## December 6 — Candidate 023: camera loop cleared; Ruby libcrypto's SHA-NI baseline starves the boot
 
 Report: [`candidate023-ps4-platform-overlay-2026-12-06.json`](reports/candidate023-ps4-platform-overlay-2026-12-06.json).
