@@ -6,13 +6,28 @@ runs through the kernel's instruction emulator. Built for the jaguar arch
 variant, Skia's baseline becomes avx:: and the AVX2/AVX-512 variants are
 reached only through CPUID dispatch.
 
-Three changes make this build's dynamic interface match Ruby's copy:
-getMimeType() is exported in namespace android (libjnigraphics imports it
-that way), the force-invert-colour accessibility flag library is not linked
-(Ruby's build has no such flag; the feature reads as off), and the
-out-of-process-rendering buffer unregistration is dropped because Ruby's
-libgui has no GraphicBuffersUnregisterInfo (that path runs only after
-OoprClient::enableOutOfProcessRendering()).
+Ruby's framework is built from newer source than this tree. These changes
+make the library's dynamic interface and its JNI contract match Ruby's
+system image, as read from Ruby's libhwui.so and framework.jar:
+
+* getMimeType() is exported in namespace android (libjnigraphics imports
+  it that way).
+* The force-invert-colour accessibility flag library is not linked; Ruby's
+  build has no such flag and the feature reads as off.
+* Out-of-process-rendering buffer unregistration is dropped: Ruby's libgui
+  has no GraphicBuffersUnregisterInfo. HardwareRenderer gains Ruby's
+  nEnableOopr/nIsOoprEnabled.
+* Bitmap: the Java constructor takes (id, sourceId, nativePtr, ...);
+  nativeCreateFromParcel takes the source id that Java reads first;
+  nativeSkipFromParcel is added; nativeCopyAshmemConfig and the source-id
+  accessors are not registered.
+* ImageDecoder: the Java constructor receives the MIME type, default color
+  space and nine-patch padding; nDecodeBitmap takes Ruby's packed option
+  flags (1 alpha mask, 2 extended, 4 conserve memory, 8 post-process,
+  32 mutable, 64 unpremultiplied) and an allocation limit.
+* RenderNode.PositionUpdateListener.callPositionChanged2 receives whether
+  the node is rotated by 90 or 270 degrees.
+* Paint registers the nGetRunCharacterAdvance overload without RunInfo.
 
 diff --git a/frameworks/base/libs/hwui/Android.bp b/frameworks/base/libs/hwui/Android.bp
 index e0a9407582b2..2f41040cc50c 100644
@@ -87,6 +102,128 @@ index 9d1fe2a9668d..705404fde233 100644
  }
  
  void OoprClient::deregisterBuffer(const sk_sp<SkImage>& image) {
+diff --git a/frameworks/base/libs/hwui/jni/Bitmap.cpp b/frameworks/base/libs/hwui/jni/Bitmap.cpp
+index d97d1bca4616..30bbb72e3f39 100644
+--- a/frameworks/base/libs/hwui/jni/Bitmap.cpp
++++ b/frameworks/base/libs/hwui/jni/Bitmap.cpp
+@@ -256,7 +256,7 @@ jobject createBitmap(JNIEnv* env, Bitmap* bitmap, int bitmapCreateFlags, jbyteAr
+                      jobject ninePatchInsets, int density) {
+     static jmethodID gBitmap_constructorMethodID =
+         GetMethodIDOrDie(env, gBitmap_class,
+-            "<init>", "(JJIIIZ[BLandroid/graphics/NinePatch$InsetStruct;Z)V");
++            "<init>", "(JJJIIIZ[BLandroid/graphics/NinePatch$InsetStruct;Z)V");
+ 
+     bool isMutable = bitmapCreateFlags & kBitmapCreateFlag_Mutable;
+     bool isPremultiplied = bitmapCreateFlags & kBitmapCreateFlag_Premultiplied;
+@@ -270,6 +270,7 @@ jobject createBitmap(JNIEnv* env, Bitmap* bitmap, int bitmapCreateFlags, jbyteAr
+     }
+     jobject obj = env->NewObject(gBitmap_class, gBitmap_constructorMethodID,
+                                  static_cast<jlong>(bitmap->getId()),
++                                 static_cast<jlong>(bitmap->getSourceId()),
+                                  reinterpret_cast<jlong>(bitmapWrapper), bitmap->width(),
+                                  bitmap->height(), density, isPremultiplied, ninePatchChunk,
+                                  ninePatchInsets, fromMalloc);
+@@ -515,7 +516,7 @@ static jobject Bitmap_copyAshmem(JNIEnv* env, jobject, jlong srcHandle) {
+     return ret;
+ }
+ 
+-static jobject Bitmap_copyAshmemConfig(JNIEnv* env, jobject, jlong srcHandle, jint dstConfigHandle) {
++[[maybe_unused]] static jobject Bitmap_copyAshmemConfig(JNIEnv* env, jobject, jlong srcHandle, jint dstConfigHandle) {
+     SkBitmap src;
+     reinterpret_cast<BitmapWrapper*>(srcHandle)->getSkBitmap(&src);
+     SkColorType dstCT = GraphicsJNI::legacyBitmapConfigToColorType(dstConfigHandle);
+@@ -852,7 +853,11 @@ static bool validateImageInfo(const SkImageInfo& info, int32_t rowBytes) {
+     return SkBitmap().setInfo(info, rowBytes);
+ }
+ 
+-static jobject Bitmap_createFromParcel(JNIEnv* env, jobject, jobject parcel) {
++// Ruby's Bitmap.CREATOR reads the Java-side id (written by writeToParcel
++// before the native data) and passes it here; the native data carries the
++// same id, which is what the bitmap's source id is set from.
++static jobject Bitmap_createFromParcel(JNIEnv* env, jobject, jobject parcel,
++                                       jlong /*javaSourceId*/) {
+ #ifdef __linux__ // Only Linux support parcel
+     if (parcel == NULL) {
+         jniThrowNullPointerException(env, "parcel cannot be null");
+@@ -972,6 +977,36 @@ static jobject Bitmap_createFromParcel(JNIEnv* env, jobject, jobject parcel) {
+ #endif
+ }
+ 
++// Reads past one bitmap written by Bitmap_writeToParcel without creating it.
++static void Bitmap_skipFromParcel(JNIEnv* env, jobject, jobject parcel) {
++#ifdef __linux__ // Only Linux support parcel
++    if (parcel == NULL) {
++        jniThrowNullPointerException(env, "parcel cannot be null");
++        return;
++    }
++    ScopedParcel p(env, parcel);
++    p.readInt32();  // isMutable
++    p.readInt32();  // colorType
++    p.readInt32();  // alphaType
++    p.readData();   // color space
++    p.readInt32();  // width
++    p.readInt32();  // height
++    p.readInt32();  // rowBytes
++    p.readInt32();  // density
++    p.readInt64();  // source id
++    p.readInt64();  // parcel id
++    binder_status_t error = readBlob(
++            p.get(), [](std::unique_ptr<int8_t[]>, int32_t) { return STATUS_OK; },
++            [](android::base::unique_fd, int32_t) { return STATUS_OK; });
++    if (error != STATUS_OK) {
++        jniThrowExceptionFmt(env, BadParcelableException, "Failed to read from Parcel, error=%d",
++                             error);
++    }
++#else
++    jniThrowRuntimeException(env, "Cannot use parcels outside of Linux");
++#endif
++}
++
+ #ifdef __linux__  // Only Linux support parcel
+ // Returns whether this bitmap should be written to the parcel as mutable.
+ static bool shouldParcelAsMutable(SkBitmap& bitmap, AParcel* parcel) {
+@@ -1394,12 +1429,12 @@ static void Bitmap_setGainmap(JNIEnv*, jobject, jlong bitmapHandle, jlong gainma
+     bitmapHolder->bitmap().setGainmap(sp<uirenderer::Gainmap>::fromExisting(gainmap));
+ }
+ 
+-static jlong Bitmap_getSourceId(JNIEnv*, jobject, jlong bitmapHandle) {
++[[maybe_unused]] static jlong Bitmap_getSourceId(JNIEnv*, jobject, jlong bitmapHandle) {
+     LocalScopedBitmap bitmapHolder(bitmapHandle);
+     return bitmapHolder.valid() ? bitmapHolder->bitmap().getSourceId() : UNDEFINED_BITMAP_ID;
+ }
+ 
+-static void Bitmap_setSourceId(JNIEnv*, jobject, jlong bitmapHandle, jlong sourceId) {
++[[maybe_unused]] static void Bitmap_setSourceId(JNIEnv*, jobject, jlong bitmapHandle, jlong sourceId) {
+     LocalScopedBitmap bitmapHolder(bitmapHandle);
+     if (bitmapHolder.valid()) {
+         bitmapHolder->bitmap().setSourceId(sourceId);
+@@ -1414,7 +1449,6 @@ static const JNINativeMethod gBitmapMethods[] = {
+         {"nativeCreateEmptyAshmemBitmap", "(IIIJ)Landroid/graphics/Bitmap;",
+          (void*)Bitmap_createEmptyAshmemBitmap},
+         {"nativeCopyAshmem", "(J)Landroid/graphics/Bitmap;", (void*)Bitmap_copyAshmem},
+-        {"nativeCopyAshmemConfig", "(JI)Landroid/graphics/Bitmap;", (void*)Bitmap_copyAshmemConfig},
+         {"nativeGetAshmemFD", "(J)I", (void*)Bitmap_getAshmemFd},
+         {"nativeGetNativeFinalizer", "()J", (void*)Bitmap_getNativeFinalizer},
+         {"nativeGetNativeNoop", "()J", (void*)Bitmap_getNativeNoop},
+@@ -1431,7 +1465,8 @@ static const JNINativeMethod gBitmapMethods[] = {
+         {"nativeSetPremultiplied", "(JZ)V", (void*)Bitmap_setPremultiplied},
+         {"nativeHasMipMap", "(J)Z", (void*)Bitmap_hasMipMap},
+         {"nativeSetHasMipMap", "(JZ)V", (void*)Bitmap_setHasMipMap},
+-        {"nativeCreateFromParcel", "(Landroid/os/Parcel;)Landroid/graphics/Bitmap;",
++        {"nativeSkipFromParcel", "(Landroid/os/Parcel;)V", (void*)Bitmap_skipFromParcel},
++        {"nativeCreateFromParcel", "(Landroid/os/Parcel;J)Landroid/graphics/Bitmap;",
+          (void*)Bitmap_createFromParcel},
+         {"nativeWriteToParcel", "(JILandroid/os/Parcel;)Z", (void*)Bitmap_writeToParcel},
+         {"nativeExtractAlpha", "(JJ[I)Landroid/graphics/Bitmap;", (void*)Bitmap_extractAlpha},
+@@ -1461,8 +1496,6 @@ static const JNINativeMethod gBitmapMethods[] = {
+         {"nativeSetImmutable", "(J)V", (void*)Bitmap_setImmutable},
+         {"nativeExtractGainmap", "(J)Landroid/graphics/Gainmap;", (void*)Bitmap_extractGainmap},
+         {"nativeSetGainmap", "(JJ)V", (void*)Bitmap_setGainmap},
+-        {"nativeGetSourceId", "(J)J", (void*)Bitmap_getSourceId},
+-        {"nativeSetSourceId", "(JJ)V", (void*)Bitmap_setSourceId},
+ 
+         // ------------ @CriticalNative ----------------
+         {"nativeIsImmutable", "(J)Z", (void*)Bitmap_isImmutable},
 diff --git a/frameworks/base/libs/hwui/jni/BitmapFactory.cpp b/frameworks/base/libs/hwui/jni/BitmapFactory.cpp
 index 8b43f1db84af..05cb5e3b06fe 100644
 --- a/frameworks/base/libs/hwui/jni/BitmapFactory.cpp
@@ -100,6 +237,106 @@ index 8b43f1db84af..05cb5e3b06fe 100644
      switch (format) {
          case SkEncodedImageFormat::kBMP:
              return "image/bmp";
+diff --git a/frameworks/base/libs/hwui/jni/ImageDecoder.cpp b/frameworks/base/libs/hwui/jni/ImageDecoder.cpp
+index aa329fb2496a..c72734156b75 100644
+--- a/frameworks/base/libs/hwui/jni/ImageDecoder.cpp
++++ b/frameworks/base/libs/hwui/jni/ImageDecoder.cpp
+@@ -161,9 +161,22 @@ static jobject native_create(JNIEnv* env, std::unique_ptr<SkStream> stream,
+     const bool isNinePatch = peeker->mPatch != nullptr;
+     ImageDecoder* decoder = new ImageDecoder(std::move(androidCodec), std::move(peeker),
+                                              SkCodec::kYes_ZeroInitialized);
++    // Ruby's ImageDecoder receives the MIME type, default color space and
++    // nine-patch padding at construction instead of querying them later.
++    jstring mimeType = getMimeTypeAsJavaString(env, decoder->mCodec->getEncodedFormat());
++    auto outColorType = decoder->mCodec->computeOutputColorType(kN32_SkColorType);
++    sk_sp<SkColorSpace> outColorSpace = decoder->mCodec->computeOutputColorSpace(outColorType);
++    jobject colorSpace = GraphicsJNI::getColorSpace(env, outColorSpace.get(), outColorType);
++    jobject padding = nullptr;
++    if (isNinePatch) {
++        jclass rectClass = env->FindClass("android/graphics/Rect");
++        padding = env->NewObject(rectClass, env->GetMethodID(rectClass, "<init>", "()V"));
++        env->DeleteLocalRef(rectClass);
++        reinterpret_cast<NinePatchPeeker*>(decoder->mPeeker.get())->getPadding(env, padding);
++    }
+     return env->NewObject(gImageDecoder_class, gImageDecoder_constructorMethodID,
+                           reinterpret_cast<jlong>(decoder), decoder->width(), decoder->height(),
+-                          animated, isNinePatch);
++                          animated, isNinePatch, mimeType, colorSpace, padding);
+ }
+ 
+ // Gets the 'handle' field from a FileDescriptor object. This field is only
+@@ -273,13 +286,19 @@ jint postProcessAndRelease(JNIEnv* env, jobject jimageDecoder, std::unique_ptr<C
+     return env->CallIntMethod(jimageDecoder, gImageDecoder_postProcessMethodID, jcanvas);
+ }
+ 
++// Ruby's ImageDecoder.decodeBitmapInternal packs the boolean options into
++// one int: 1 alpha mask, 2 extended range, 4 conserve memory, 8 post-process,
++// 32 mutable, 64 unpremultiplied.
+ static jobject ImageDecoder_nDecodeBitmap(JNIEnv* env, jobject /*clazz*/, jlong nativePtr,
+-                                          jobject jdecoder, jboolean jpostProcess,
+-                                          jint targetWidth, jint targetHeight, jobject jsubset,
+-                                          jboolean requireMutable, jint allocator,
+-                                          jboolean requireUnpremul, jboolean preferRamOverQuality,
+-                                          jboolean asAlphaMask, jlong colorSpaceHandle,
+-                                          jboolean extended, jlong allocationLimit) {
++                                          jobject jdecoder, jint targetWidth, jint targetHeight,
++                                          jobject jsubset, jint allocator, jint decodeFlags,
++                                          jlong colorSpaceHandle, jlong allocationLimit) {
++    const bool asAlphaMask = decodeFlags & 1;
++    const bool extended = decodeFlags & 2;
++    const bool preferRamOverQuality = decodeFlags & 4;
++    const bool jpostProcess = decodeFlags & 8;
++    const bool requireMutable = decodeFlags & 32;
++    const bool requireUnpremul = decodeFlags & 64;
+     ATRACE_CALL();
+     auto* decoder = reinterpret_cast<ImageDecoder*>(nativePtr);
+     if (!decoder->setTargetSize(targetWidth, targetHeight)) {
+@@ -567,7 +586,7 @@ static jobject ImageDecoder_nGetSampledSize(JNIEnv* env, jobject /*clazz*/, jlon
+     return env->NewObject(gSize_class, gSize_constructorMethodID, size.width(), size.height());
+ }
+ 
+-static void ImageDecoder_nGetPadding(JNIEnv* env, jobject /*clazz*/, jlong nativePtr,
++[[maybe_unused]] static void ImageDecoder_nGetPadding(JNIEnv* env, jobject /*clazz*/, jlong nativePtr,
+                                      jobject outPadding) {
+     auto* decoder = reinterpret_cast<ImageDecoder*>(nativePtr);
+     reinterpret_cast<NinePatchPeeker*>(decoder->mPeeker.get())->getPadding(env, outPadding);
+@@ -577,12 +596,12 @@ static void ImageDecoder_nClose(JNIEnv* /*env*/, jobject /*clazz*/, jlong native
+     delete reinterpret_cast<ImageDecoder*>(nativePtr);
+ }
+ 
+-static jstring ImageDecoder_nGetMimeType(JNIEnv* env, jobject /*clazz*/, jlong nativePtr) {
++[[maybe_unused]] static jstring ImageDecoder_nGetMimeType(JNIEnv* env, jobject /*clazz*/, jlong nativePtr) {
+     auto* decoder = reinterpret_cast<ImageDecoder*>(nativePtr);
+     return getMimeTypeAsJavaString(env, decoder->mCodec->getEncodedFormat());
+ }
+ 
+-static jobject ImageDecoder_nGetColorSpace(JNIEnv* env, jobject /*clazz*/, jlong nativePtr) {
++[[maybe_unused]] static jobject ImageDecoder_nGetColorSpace(JNIEnv* env, jobject /*clazz*/, jlong nativePtr) {
+     auto* codec = reinterpret_cast<ImageDecoder*>(nativePtr)->mCodec.get();
+     auto colorType = codec->computeOutputColorType(kN32_SkColorType);
+     sk_sp<SkColorSpace> colorSpace = codec->computeOutputColorSpace(colorType);
+@@ -595,18 +614,16 @@ static const JNINativeMethod gImageDecoderMethods[] = {
+     { "nCreate",        "([BIIZLandroid/graphics/ImageDecoder$Source;)Landroid/graphics/ImageDecoder;", (void*) ImageDecoder_nCreateByteArray },
+     { "nCreate",        "(Ljava/io/InputStream;[BZLandroid/graphics/ImageDecoder$Source;)Landroid/graphics/ImageDecoder;", (void*) ImageDecoder_nCreateInputStream },
+     { "nCreate",        "(Ljava/io/FileDescriptor;JZLandroid/graphics/ImageDecoder$Source;)Landroid/graphics/ImageDecoder;", (void*) ImageDecoder_nCreateFd },
+-    { "nDecodeBitmap",  "(JLandroid/graphics/ImageDecoder;ZIILandroid/graphics/Rect;ZIZZZJZJ)Landroid/graphics/Bitmap;",
++    { "nDecodeBitmap",  "(JLandroid/graphics/ImageDecoder;IILandroid/graphics/Rect;IIJJ)Landroid/graphics/Bitmap;",
+                                                                  (void*) ImageDecoder_nDecodeBitmap },
+     { "nGetSampledSize","(JI)Landroid/util/Size;",               (void*) ImageDecoder_nGetSampledSize },
+-    { "nGetPadding",    "(JLandroid/graphics/Rect;)V",           (void*) ImageDecoder_nGetPadding },
+     { "nClose",         "(J)V",                                  (void*) ImageDecoder_nClose},
+-    { "nGetMimeType",   "(J)Ljava/lang/String;",                 (void*) ImageDecoder_nGetMimeType },
+-    { "nGetColorSpace", "(J)Landroid/graphics/ColorSpace;",      (void*) ImageDecoder_nGetColorSpace },
+ };
+ 
+ int register_android_graphics_ImageDecoder(JNIEnv* env) {
+     gImageDecoder_class = MakeGlobalRefOrDie(env, FindClassOrDie(env, "android/graphics/ImageDecoder"));
+-    gImageDecoder_constructorMethodID = GetMethodIDOrDie(env, gImageDecoder_class, "<init>", "(JIIZZ)V");
++    gImageDecoder_constructorMethodID = GetMethodIDOrDie(env, gImageDecoder_class, "<init>",
++            "(JIIZZLjava/lang/String;Landroid/graphics/ColorSpace;Landroid/graphics/Rect;)V");
+     gImageDecoder_postProcessMethodID = GetMethodIDOrDie(env, gImageDecoder_class, "postProcessAndRelease", "(Landroid/graphics/Canvas;)I");
+     gImageDecoder_isP010SupportedForHEVCMethodID =
+             GetStaticMethodIDOrDie(env, gImageDecoder_class, "isP010SupportedForHEVC", "()Z");
 diff --git a/frameworks/base/libs/hwui/jni/MimeType.h b/frameworks/base/libs/hwui/jni/MimeType.h
 index fdd510cfeb79..6089a9f155ad 100644
 --- a/frameworks/base/libs/hwui/jni/MimeType.h
@@ -111,6 +348,111 @@ index fdd510cfeb79..6089a9f155ad 100644
 +namespace android {
  ANDROID_API const char* getMimeType(SkEncodedImageFormat);
 +}  // namespace android
+diff --git a/frameworks/base/libs/hwui/jni/Paint.cpp b/frameworks/base/libs/hwui/jni/Paint.cpp
+index 3fbd95b1d74e..79c3f3998ac6 100644
+--- a/frameworks/base/libs/hwui/jni/Paint.cpp
++++ b/frameworks/base/libs/hwui/jni/Paint.cpp
+@@ -553,6 +553,15 @@ namespace PaintGlue {
+         return result;
+     }
+ 
++    static jfloat getRunCharacterAdvance___CIIIIZI_FI_F_noRunInfo(
++            JNIEnv* env, jclass clazz, jlong paintHandle, jcharArray text, jint start, jint end,
++            jint contextStart, jint contextEnd, jboolean isRtl, jint offset, jfloatArray advances,
++            jint advancesIndex, jobject drawBounds) {
++        return getRunCharacterAdvance___CIIIIZI_FI_F(env, clazz, paintHandle, text, start, end,
++                                                     contextStart, contextEnd, isRtl, offset,
++                                                     advances, advancesIndex, drawBounds, nullptr);
++    }
++
+     static jfloat getRunCharacterAdvance___CIIIIZI_FI_F(JNIEnv* env, jclass, jlong paintHandle,
+                                                         jcharArray text, jint start, jint end,
+                                                         jint contextStart, jint contextEnd,
+@@ -1196,6 +1205,8 @@ static const JNINativeMethod methods[] = {
+          (void*)PaintGlue::getCharArrayBounds},
+         {"nHasGlyph", "(JILjava/lang/String;)Z", (void*)PaintGlue::hasGlyph},
+         {"nGetRunAdvance", "(J[CIIIIZI)F", (void*)PaintGlue::getRunAdvance___CIIIIZI_F},
++        {"nGetRunCharacterAdvance", "(J[CIIIIZI[FILandroid/graphics/RectF;)F",
++         (void*)PaintGlue::getRunCharacterAdvance___CIIIIZI_FI_F_noRunInfo},
+         {"nGetRunCharacterAdvance",
+          "(J[CIIIIZI[FILandroid/graphics/RectF;Landroid/graphics/Paint$RunInfo;)F",
+          (void*)PaintGlue::getRunCharacterAdvance___CIIIIZI_FI_F},
+diff --git a/frameworks/base/libs/hwui/jni/android_graphics_HardwareRenderer.cpp b/frameworks/base/libs/hwui/jni/android_graphics_HardwareRenderer.cpp
+index 35161f70eaca..f74a8b336da3 100644
+--- a/frameworks/base/libs/hwui/jni/android_graphics_HardwareRenderer.cpp
++++ b/frameworks/base/libs/hwui/jni/android_graphics_HardwareRenderer.cpp
+@@ -67,6 +67,7 @@
+ #include "JvmErrorReporter.h"
+ #include "android_graphics_HardwareRendererObserver.h"
+ #include "utils/ForceDark.h"
++#include "hwui/OutOfProcessRendering.h"
+ #include "utils/SharedLib.h"
+ namespace hwui_flags = com::android::graphics::hwui::flags;
+ 
+@@ -1166,7 +1167,17 @@ static jboolean android_view_ThreadedRenderer_isWebViewOverlaysEnabled(JNIEnv* e
+ 
+ const char* const kClassPathName = "android/graphics/HardwareRenderer";
+ 
++static void android_view_ThreadedRenderer_enableOopr(JNIEnv*, jclass) {
++    uirenderer::OoprClient::getInstance()->enableOutOfProcessRendering();
++}
++
++static jboolean android_view_ThreadedRenderer_isOoprEnabled(JNIEnv*, jclass) {
++    return uirenderer::OoprClient::getInstance()->isEnabled();
++}
++
+ static const JNINativeMethod gMethods[] = {
++        {"nEnableOopr", "()V", (void*)android_view_ThreadedRenderer_enableOopr},
++        {"nIsOoprEnabled", "()Z", (void*)android_view_ThreadedRenderer_isOoprEnabled},
+         {"nRotateProcessStatsBuffer", "()V",
+          (void*)android_view_ThreadedRenderer_rotateProcessStatsBuffer},
+         {"nSetProcessStatsBuffer", "(I)V",
+diff --git a/frameworks/base/libs/hwui/jni/android_graphics_RenderNode.cpp b/frameworks/base/libs/hwui/jni/android_graphics_RenderNode.cpp
+index 1ac0e79939fe..b5b26cf5c114 100644
+--- a/frameworks/base/libs/hwui/jni/android_graphics_RenderNode.cpp
++++ b/frameworks/base/libs/hwui/jni/android_graphics_RenderNode.cpp
+@@ -22,6 +22,7 @@
+ #include <RenderNode.h>
+ #include <TreeInfo.h>
+ #include <effects/StretchEffect.h>
++#include <utils/MathUtils.h>
+ #include <gui/TraceUtils.h>
+ #include <hwui/Paint.h>
+ #include <renderthread/CanvasContext.h>
+@@ -584,6 +585,14 @@ struct {
+     jmethodID callPositionLost;
+ } gPositionListener;
+ 
++// Ruby's PositionUpdateListener takes whether the node is drawn rotated by
++// 90 or 270 degrees (its width and height swap on screen).
++static bool isRotated90or270(const Matrix4& transform) {
++    return MathUtils::isZero(transform[Matrix4::kScaleX]) &&
++           MathUtils::isZero(transform[Matrix4::kScaleY]) &&
++           !MathUtils::isZero(transform[Matrix4::kSkewX]);
++}
++
+ static void android_view_RenderNode_requestPositionUpdates(JNIEnv* env, jobject,
+         jlong renderNodePtr, jobject listener) {
+     class PositionListenerTrampoline : public RenderNode::PositionListener {
+@@ -675,7 +684,8 @@ static void android_view_RenderNode_requestPositionUpdates(JNIEnv* env, jobject,
+                         static_cast<jint>(clipBounds.fLeft), static_cast<jint>(clipBounds.fTop),
+                         static_cast<jint>(clipBounds.fRight), static_cast<jint>(clipBounds.fBottom),
+                         static_cast<jint>(props.getWidth()), static_cast<jint>(props.getHeight()),
+-                        static_cast<jboolean>(shouldDisableClip));
++                        static_cast<jboolean>(shouldDisableClip),
++                        static_cast<jboolean>(isRotated90or270(transform)));
+             }
+             if (!keepListening) {
+                 env->DeleteGlobalRef(mListener);
+@@ -897,7 +907,7 @@ int register_android_view_RenderNode(JNIEnv* env) {
+     gPositionListener.callPositionChanged = GetStaticMethodIDOrDie(
+             env, clazz, "callPositionChanged", "(Ljava/lang/ref/WeakReference;JIIII)Z");
+     gPositionListener.callPositionChanged2 = GetStaticMethodIDOrDie(
+-            env, clazz, "callPositionChanged2", "(Ljava/lang/ref/WeakReference;JIIIIIIIIIIZ)Z");
++            env, clazz, "callPositionChanged2", "(Ljava/lang/ref/WeakReference;JIIIIIIIIIIZZ)Z");
+     gPositionListener.callApplyStretch = GetStaticMethodIDOrDie(
+             env, clazz, "callApplyStretch", "(Ljava/lang/ref/WeakReference;JFFFFFFFFFF)Z");
+     gPositionListener.callPositionLost = GetStaticMethodIDOrDie(
 diff --git a/frameworks/base/libs/hwui/libhwui.map.txt b/frameworks/base/libs/hwui/libhwui.map.txt
 index 463582cb29f7..fa13f91a32b6 100644
 --- a/frameworks/base/libs/hwui/libhwui.map.txt

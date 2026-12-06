@@ -8,6 +8,17 @@ In `candidate024q-virgl-004` the display stays off. SurfaceFlinger has the virti
 
 Ruby's `libhwui.so` contains only the `avx2::` and `ml4::` raster-pipeline variants (from its `.gnu_debugdata` symbols). Skia was built with AVX2 as the baseline, so there is no SSE path to dispatch to on Jaguar, and every software-rendered pixel is emulated. This affects the PS4 too. The pinned AOSP tree has a `gb01_ps4` product with the `jaguar` arch variant (`-march=btver2 -mno-avx2 -mno-bmi2 -mno-fma`), whose Soong out directory now lives on the build drive; its ninja files still name the old out path, which a symlink at that path satisfies. `libhwui` for `android_x86_64_jaguar_shared` is being built from it. Its exports and JNI registrations must be compared with Ruby's before it can replace Ruby's copy, because Ruby's framework is not AOSP's.
 
+## December 7 — Jaguar libhwui and Ruby's JNI contract (candidate024q-virgl-005)
+
+A Jaguar `libhwui.so` built from the pinned tree (`gb01_ps4`, `jaguar` variant) has an AVX1 Skia baseline (`avx::`) with the AVX2 and AVX-512 variants reached only through CPUID dispatch. After patch 0017's first three changes, its SONAME, DT_NEEDED and 168 exported symbols match Ruby's copy. Every C++ import resolves in Ruby's libraries. In `candidate024q-virgl-005` (004 plus this library), zygote then aborted in `register_android_graphics_Bitmap`: Ruby's `framework.jar` has no `Bitmap.nativeCopyAshmemConfig`. Ruby's framework is built from newer, non-public source, and public AOSP `main` still has the old declarations. Comparing the native declarations in Ruby's `framework.jar` with this library's registration tables, and Ruby's bytecode for the callers, found differences in five classes:
+- the `Bitmap` constructor and parcel natives;
+- the `ImageDecoder` constructor and `nDecodeBitmap`, which now takes packed option flags;
+- the rotation flag in `RenderNode.PositionUpdateListener.callPositionChanged2`;
+- the `HardwareRenderer` OOPR natives;
+- one `Paint` overload.
+
+Patch 0017 now implements Ruby's contract for all of them. With the patched source, all 968 registered natives and all 122 Java field and method lookups exist with the same signatures in Ruby's `framework.jar`, and every Ruby native in those classes is registered. This is a static check; the next candidate boots the rebuilt library.
+
 ## December 7 — candidate024q-virgl-004: stable boot completion, Ruby setup wizard focused
 
 With the Jaguar `libz.so` (verified in the guest by hash `35ca4721…`), `candidate024q-virgl-004` reached `sys.boot_completed=1` with `system_server` on a single pid (1500) throughout: no watchdog kill for the first time. `dumpsys window` reports `mCurrentFocus` and `topResumedActivity` as `com.google.android.desktop.setupwizard/.user.DesktopWelcomeActivity`, Ruby's own first-run screen, on user 10. Evidence level: QEMU (strict Jaguar TCG, virgl host GPU), not hardware. Display content is not yet verified: `screencap` returns a blank white image and QMP `screendump` reports that the display output is not active, so acceptance level 7 (Ruby interactive) remains open.
