@@ -1,6 +1,6 @@
 {
-  "name": "candidate024q-virgl-002",
-  "description": "QEMU-only diagnostic variant of Candidate 024, as candidate024q-virgl plus a QEMU-only vendor init file (device/sony/ps4/qemu/init.boot28-qemu.rc) that copies androidboot.hw_timeout_multiplier to ro.hw_timeout_multiplier, the AOSP property that scales the system_server watchdog and other hardware timeouts on slow virtual platforms. Probed with QEMU kernel 005 (Android base configuration, Rust ashmem). Never for PS4.",
+  "name": "candidate024q-virgl-003",
+  "description": "QEMU-only diagnostic variant of Candidate 024, as candidate024q-virgl plus the QEMU-only vendor file device/sony/ps4/qemu/init.boot28-qemu.rc. The probe boots with androidboot.init_rc pointing at that file, which imports /oem/init.gbrunch.rc unchanged and copies androidboot.hw_timeout_multiplier to ro.hw_timeout_multiplier (the AOSP property that scales the system_server watchdog and other hardware timeouts on slow virtual platforms). Probed with QEMU kernel 005 and ADB over vsock. Never for PS4. Supersedes candidate024q-virgl-002, whose added file was never read because init.gbrunch.rc imports a fixed list of rc files.",
   "ruby_bundle": "ruby-candidate016-v1",
   "provenance_note": "system_base and source_image are derived inputs from earlier candidates; their construction is recorded in the Candidate 022 and 023 reports. The Ruby assets are verified against the bundle's ruby-image-bundle.lock.json.",
   "inputs": {
@@ -182,15 +182,19 @@
       "--grow-userdata-gib",
       "16",
       "--hw-timeout-multiplier",
-      "4"
+      "4",
+      "--init-rc",
+      "/vendor/etc/init/init.boot28-qemu.rc",
+      "--adb-vsock-cid",
+      "3"
     ],
     "adb_public_key_env": "BOOT28_ADB_PUBLIC_KEY"
   },
   "expected": {
     "system": "4939ce24ad56ff64c087ec15f094a2c7d4648c8c692793dd2ded87bf1969265e",
     "vbmeta": "2e714ae74a2b07cbd77a9f9f7bcb59115138c3f66f1407e8fc6639b82cbd6dd1",
-    "gbvendor": "f641ca8efec0fbba94ec7debaaef43174e1973f2e1f04631abe9824948388a34",
-    "assemble": "9f773d14d884e8d2d0430c5e32bc7d44f090b9709ba469d5f27471c13c49ded4"
+    "gbvendor": "65e49898a08f26773a78564aab627cd75029e4d082476f68496b37bcb5245ea6",
+    "assemble": "1f9b6855eca8654ea8955b441af676bbc172940b4c5a207cc59d333df6403806"
   },
   "qemu_only": true
 }

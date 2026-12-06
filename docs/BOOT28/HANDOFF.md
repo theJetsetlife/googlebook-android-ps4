@@ -2,6 +2,14 @@
 
 Updated 2026-12-05. This is the current engineering handoff for Android 17 and the Googlebook Ruby desktop on PlayStation 4. It supersedes older status notes where they conflict.
 
+## December 7 — authenticated root ADB over vsock; timeout scaling via init_rc
+
+After the host rebooted into a kernel whose `vhost_vsock` module is installed, `candidate024q-virgl-002` booted with `--adb-vsock-cid 3`. `adb connect vsock:3:5555` gave an authorized device (`product:ruby model:Lenovo_Googlebook_15`) and `adb shell id` returned `uid=0(root) ... context=u:r:su:s0` using the probe's public key. That is acceptance level 5 (authenticated ADB and runtime diagnostics) under strict Jaguar QEMU TCG. Kernel 005 has `CONFIG_VIRTIO_VSOCKETS=y`; Ruby's `vmw_vsock_virtio_transport.ko` from `system_dlkm` is rejected by this kernel as expected.
+
+The same run reached `sys.boot_completed=1` only after three `system_server` watchdog kills (main thread twice, `android.io` once) and no other fatal exception. The file added to GBVENDOR was never read: Ruby boots with `androidboot.init_rc=/oem/init.gbrunch.rc`, and that upstream gbrunch file imports a fixed list of 50 of the 71 rc files in `/vendor/etc/init`. So `ro.hw_timeout_multiplier` stayed unset.
+
+`candidate024q-virgl-003` (disk `1f9b6855…`) replaces 002. Its `init.boot28-qemu.rc` imports `/oem/init.gbrunch.rc` unchanged and adds the `ro.hw_timeout_multiplier` action. The probe boots it with `--init-rc /vendor/etc/init/init.boot28-qemu.rc`. No PS4 file changes.
+
 ## December 6 late night — ashmem in QEMU; watchdog timeouts under TCG
 
 With kernel 005 (`1dc851f5…`), `candidate024q-virgl` reached `sys.boot_completed=1` again, `/dev/ashmem` exists and the `ashmem_create_region failed` errors are gone (probe r6). `system_server` was still killed twice by its 60 s watchdog after boot: once with the main thread waiting for the package manager lock, once with the display thread waiting for the `WallpaperManagerService` lock. These are lock waits made long by TCG emulation, not crashes.
@@ -10,8 +18,8 @@ AOSP scales the watchdog and other hardware timeouts by `ro.hw_timeout_multiplie
 
 Next actions:
 
-1. Boot `candidate024q-virgl-002` through its recipe's probe step (kernel 005, `--hw-timeout-multiplier 4`) and check that `system_server` keeps one pid after `sys.boot_completed`.
-2. With the host on a kernel whose `vhost_vsock` module is installed, rerun with `--adb-vsock-cid` for authenticated ADB (acceptance level 5).
+1. (Done 7 December, see above: 002 booted, the multiplier was not applied; 003 replaces it.)
+2. (Done 7 December: authenticated root ADB over vsock.)
 3. Look for the Ruby desktop (level 7): focused window, `screencap`.
 4. Boot Candidate 025 (re-signed APEXes) the same way.
 5. Apply `googlebook/kernel-config/android-base-fix.config` and the Rust/ashmem settings to the PS4 kernel as a new config file; build with the clang 21 toolchain in `googlebook/kernel-config/README.md`.

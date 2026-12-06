@@ -505,6 +505,10 @@ def main():
                         help="QEMU only: pass androidboot.hw_timeout_multiplier=N, which a "
                              "QEMU candidate's vendor init copies to ro.hw_timeout_multiplier "
                              "to scale Android watchdog and hardware timeouts under TCG")
+    parser.add_argument("--init-rc",
+                        help="QEMU only: boot with androidboot.init_rc=PATH, a guest path to an rc "
+                             "file that imports the normal boot rc (for example a QEMU candidate's "
+                             "/vendor/etc/init/init.boot28-qemu.rc)")
     parser.add_argument("--uart-logcat", action="store_true",
                         help="start logcat through the UART shell into the guest's /data and "
                              "collect it from the overlay after the run (implies --serial-input-fifo)")
@@ -603,6 +607,11 @@ def main():
              and not word.startswith("netconsole=")
              and not word.startswith("androidboot.qemu.adb.pubkey=")]
     words.extend(f"{key}={value}" for key, value in replacements.items())
+    if args.init_rc:
+        if not args.init_rc.startswith("/") or any(c.isspace() for c in args.init_rc):
+            parser.error("--init-rc must be an absolute guest path without spaces")
+        words = [w for w in words if not w.startswith("androidboot.init_rc=")]
+        words.append(f"androidboot.init_rc={args.init_rc}")
     if args.hw_timeout_multiplier:
         if args.hw_timeout_multiplier < 1:
             parser.error("--hw-timeout-multiplier must be at least 1")
