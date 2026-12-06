@@ -256,6 +256,56 @@ def collect_qmp_snapshot(sock_path, process, profile):
     raise RuntimeError(f"Could not collect QMP CPU/runtime report: {last_error}")
 
 
+def grow_userdata_in_overlay(overlay, raw, extra_gib, workdir):
+    """Give Android a larger /data in this run's disposable overlay only.
+
+    Ruby ships userdata blank and formats it on first boot at the partition's
+    size; a Googlebook install grows it to fill the disk. Here the overlay is
+    enlarged and userdata (partition 1, same type, GUID and name) is moved to
+    the new space at the end. The old 4 GiB range is left unpartitioned and the
+    candidate image is not modified.
+    """
+    sector = 512
+    base = raw.stat().st_size
+    new_size = (base + extra_gib * (1 << 30) + (1 << 20) - 1) // (1 << 20) * (1 << 20)
+    edit = workdir / "gpt-edit.img"
+    with raw.open("rb") as source, edit.open("wb") as target:
+        # Primary GPT plus the original backup GPT at its original offset, so
+        # the table is valid before sgdisk -e relocates the backup.
+        target.write(source.read(34 * sector))
+        source.seek(base - 33 * sector)
+        target.seek(base - 33 * sector)
+        target.write(source.read(33 * sector))
+        target.truncate(new_size)
+    info = subprocess.check_output(["sgdisk", "-i", "1", str(edit)], text=True)
+    def field(name):
+        return re.search(rf"^{name}:\s+(\S+)", info, re.MULTILINE).group(1)
+    type_guid, unique_guid = field("Partition GUID code"), field("Partition unique GUID")
+    if "'userdata'" not in info:
+        raise RuntimeError("partition 1 is not userdata; refusing to move it")
+    start = (base // sector + 2047) // 2048 * 2048
+    subprocess.run(["sgdisk", "-e", "-d", "1", "-n", f"1:{start}:0", "-t", f"1:{type_guid}",
+                    "-u", f"1:{unique_guid}", "-c", "1:userdata", str(edit)],
+                   check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    subprocess.run(["sgdisk", "-v", str(edit)], check=True, stdout=subprocess.DEVNULL)
+    layout = subprocess.check_output(["sgdisk", "-i", "1", str(edit)], text=True)
+    with edit.open("rb") as gpt:
+        primary = gpt.read(34 * sector)
+        gpt.seek(new_size - 33 * sector)
+        backup = gpt.read(33 * sector)
+    (workdir / "gpt-primary.bin").write_bytes(primary)
+    (workdir / "gpt-backup.bin").write_bytes(backup)
+    subprocess.run(["qemu-img", "resize", "-f", "qcow2", str(overlay), str(new_size)],
+                   check=True, stdout=subprocess.DEVNULL)
+    subprocess.run(["qemu-io", "-f", "qcow2",
+                    "-c", f"write -s {workdir / 'gpt-primary.bin'} 0 {len(primary)}",
+                    "-c", f"write -s {workdir / 'gpt-backup.bin'} {new_size - len(backup)} {len(backup)}",
+                    str(overlay)], check=True, stdout=subprocess.DEVNULL)
+    edit.unlink()
+    return {"disk_bytes": new_size, "userdata_first_sector": start,
+            "userdata_partition": layout.strip().splitlines()}
+
+
 def adb_monitor(binary, serial, private_key, stop_event, output_dir):
     status_path = output_dir / "adb-status.json"
     log_path = output_dir / "adb-monitor.log"
@@ -390,6 +440,9 @@ def main():
                         help="attach vhost-vsock-pci with this guest CID and reach adbd at "
                              "vsock:<cid>:<guest port>; independent of guest IP networking "
                              "(needs CONFIG_VIRTIO_VSOCKETS in the guest kernel)")
+    parser.add_argument("--grow-userdata-gib", type=int, default=0,
+                        help="QEMU only: enlarge this run's overlay by N GiB and move the blank "
+                             "userdata partition there, as an install would (candidate unchanged)")
     parser.add_argument("--serial-input-fifo", action="store_true",
                         help="create serial-in.fifo in the output directory and feed it to the "
                              "guest serial console; text written there reaches the UART "
@@ -400,7 +453,7 @@ def main():
                         help="attach a 2D Virtio GPU for independent Android DRM diagnostics")
     parser.add_argument("--virtio-gpu-gl", action="store_true",
                         help="attach VirGL and render through the host GPU; not Liverpool validation")
-    parser.add_argument("--display", choices=("none", "gtk"), default="none")
+    parser.add_argument("--display", choices=("none", "gtk", "egl-headless"), default="none")
     args = parser.parse_args()
     signal.signal(signal.SIGTERM, handle_shutdown_signal)
     signal.signal(signal.SIGINT, handle_shutdown_signal)
@@ -415,11 +468,13 @@ def main():
     if args.virtio_gpu and args.virtio_gpu_gl:
         parser.error("choose at most one of --virtio-gpu and --virtio-gpu-gl")
     if args.virtio_gpu_gl and args.display == "none":
-        if not os.environ.get("DISPLAY"):
-            parser.error("VirGL requires an available GTK display backed by the host GPU")
-        args.display = "gtk"
-    if args.virtio_gpu_gl and args.display != "gtk":
-        parser.error("--virtio-gpu-gl currently requires --display gtk")
+        # VirGL needs a GL-capable display backend; egl-headless renders on the
+        # host GPU's render node without a window or $DISPLAY.
+        args.display = "egl-headless"
+    if args.virtio_gpu_gl and args.display not in ("gtk", "egl-headless"):
+        parser.error("--virtio-gpu-gl requires --display gtk or egl-headless")
+    if args.display == "egl-headless" and not args.virtio_gpu_gl:
+        parser.error("--display egl-headless is only useful with --virtio-gpu-gl")
 
     binary = shutil.which(args.qemu_binary)
     if not binary:
@@ -511,13 +566,19 @@ def main():
             or backing_chain[-1].get("format") != "raw"
             or Path(backing_chain[-1].get("filename", "")).resolve(strict=True) != raw):
         parser.error("Disposable QCOW2 overlay does not resolve to the requested raw candidate")
+    userdata_layout = None
+    if args.grow_userdata_gib:
+        if not 1 <= args.grow_userdata_gib <= 512:
+            parser.error("--grow-userdata-gib must be between 1 and 512")
+        userdata_layout = grow_userdata_in_overlay(overlay, raw, args.grow_userdata_gib, output)
     machine = "pc-q35-11.1"
     accelerator = "tcg,thread=multi" if args.profile == "strict-jaguar-tcg" else "kvm"
     cpu = STRICT_CPU if args.profile == "strict-jaguar-tcg" else "host"
     qmp_socket = output / "qmp.sock"
     command = [binary, "-machine", machine, "-accel", accelerator,
                "-cpu", cpu, "-m", "8192", "-smp", SMP_TOPOLOGY,
-               "-display", "gtk,gl=on" if args.virtio_gpu_gl else args.display,
+               "-display", (f"{args.display},gl=on" if args.display == "gtk" and args.virtio_gpu_gl
+                           else args.display),
                "-monitor", "none", "-serial", "stdio", "-no-reboot",
                "-nodefaults", "-device", "ich9-ahci,id=sata",
                "-drive", f"if=none,id=bootdisk,file={overlay},format=qcow2,cache=none",
@@ -612,6 +673,8 @@ def main():
                 sha256_file_cached(path)
         else:
             report[f"{label}_sha256"] = sha256_file(path)
+    if userdata_layout:
+        report["qemu_userdata_overlay"] = userdata_layout
     try:
         report["host_gpu"] = subprocess.check_output(
             ["glxinfo", "-B"], text=True, stderr=subprocess.DEVNULL, timeout=5)

@@ -5,6 +5,7 @@ A recipe (docs/BOOT28/recipes/*.json) names every input by path and SHA-256 and
 lists the partition changes that make the candidate. This driver verifies all
 inputs first, then runs the existing single-purpose tools in order:
 
+    apexes    scripts/build-boot28-apex-candidate.py      (only if the recipe has apexes)
     system    scripts/build-runtime-system-candidate.py
     gbvendor  scripts/build-ruby-vendor-candidate.py
     vbmeta    scripts/build-boot28-dev-vbmeta.py
@@ -18,7 +19,9 @@ byte or stops at the first divergence.
 Recipe paths may use ${BUILD_ROOT} (env BOOT28_BUILD_ROOT), ${RUBY_BUNDLE}
 (env BOOT28_RUBY_BUNDLE, default ${BUILD_ROOT}/cleanroom-bundles/<bundle>) and
 ${REPO} (this checkout). The development AVB private key is taken from env
-BOOT28_AVB_KEY and is never copied, printed or written to any output.
+BOOT28_AVB_KEY and is never copied, printed or written to any output. APEX
+payload and container keys are read by file name from env BOOT28_APEX_KEY_DIR.
+A system replacement may name 'apex:<file>', the output of the apexes step.
 
 Nothing here writes to a block device. Outputs go to a new work directory.
 """
@@ -36,8 +39,8 @@ import subprocess
 import sys
 
 REPO = Path(__file__).resolve().parents[1]
-STEPS = ("system", "gbvendor", "vbmeta", "assemble", "probe")
-DEFAULT_STEPS = ("system", "gbvendor", "vbmeta", "assemble")
+STEPS = ("apexes", "system", "gbvendor", "vbmeta", "assemble", "probe")
+DEFAULT_STEPS = ("apexes", "system", "gbvendor", "vbmeta", "assemble")
 UNCHANGED_PARTITIONS = ("boot", "init_boot", "product", "pvmfw", "system_dlkm",
                         "system_ext", "vendor_boot", "vendor_dlkm")
 
@@ -94,9 +97,25 @@ def load_recipe(path: Path) -> dict:
     return recipe
 
 
-def resolve_ref(ref: str, inputs: dict[str, Path]) -> Path:
-    """'input:<name>' names a hashed input; 'repo:<path>' a file in this checkout."""
+def apex_output(work: Path, name: str) -> Path:
+    return work / "apexes" / Path(name).stem / name
+
+
+def apex_key_dir() -> Path:
+    value = os.environ.get("BOOT28_APEX_KEY_DIR")
+    if not value:
+        raise RecipeError("set BOOT28_APEX_KEY_DIR to the development APEX key directory")
+    return Path(value).expanduser().resolve(strict=True)
+
+
+def resolve_ref(ref: str, inputs: dict[str, Path], work: Path | None = None) -> Path:
+    """'input:<name>' names a hashed input; 'repo:<path>' a file in this checkout;
+    'apex:<file>' an APEX produced by this recipe's apexes step."""
     kind, _, name = ref.partition(":")
+    if kind == "apex":
+        if work is None:
+            return Path("/")
+        return apex_output(work, name)
     if kind == "input":
         if name not in inputs:
             raise RecipeError(f"unknown input '{name}'")
@@ -147,12 +166,30 @@ def step_commands(step: str, recipe: dict, inputs: dict[str, Path], work: Path,
                   tools: dict[str, str]) -> list[str]:
     py = sys.executable
     scripts = REPO / "scripts"
+    if step == "apexes":
+        commands = []
+        keys = apex_key_dir()
+        signapk = resolve_ref(recipe["tools"]["signapk_jar"], inputs)
+        conscrypt_jni = resolve_ref(recipe["tools"]["signapk_jni"], inputs)
+        for name, spec in sorted(recipe.get("apexes", {}).items()):
+            cmd = [py, str(scripts / "build-boot28-apex-candidate.py"),
+                   "--apex", str(resolve_ref(spec["source"], inputs))]
+            for target, ref in sorted(spec["replace"].items()):
+                cmd += ["--replacement", f"{target}={resolve_ref(ref, inputs)}"]
+            cmd += ["--payload-key", str(keys / spec["payload_key"]),
+                    "--container-key", str(keys / spec["container_key"]),
+                    "--signapk-jar", str(signapk), "--signapk-lib-dir", str(conscrypt_jni.parent),
+                    "--avbtool", tools["avbtool"], "--fsck-erofs", tools["fsck.erofs"],
+                    "--mkfs-erofs", tools["mkfs.erofs"],
+                    "--output", str(apex_output(work, name).parent)]
+            commands.append(fakeroot(cmd))
+        return commands
     if step == "system":
         spec = recipe["system"]
         cmd = [py, str(scripts / "build-runtime-system-candidate.py"),
                "--system-partition", str(resolve_ref(spec["source"], inputs))]
         for target, ref in sorted(spec.get("replace", {}).items()):
-            cmd += ["--replace-file", f"{target}={resolve_ref(ref, inputs)}"]
+            cmd += ["--replace-file", f"{target}={resolve_ref(ref, inputs, work)}"]
         cmd += ["--output", str(work / "system"), "--avbtool", tools["avbtool"],
                 "--fec", str(resolve_ref(recipe["tools"]["fec"], inputs))]
         return fakeroot(cmd)
@@ -227,6 +264,20 @@ def check_recipe(recipe: dict) -> None:
             recipe["vbmeta"]["original"], recipe["vbmeta"]["vendor"],
             recipe["assemble"]["source_image"], recipe["tools"]["fec"]]
     refs += list(recipe["system"].get("replace", {}).values())
+    apexes = recipe.get("apexes", {})
+    if apexes:
+        refs += [recipe["tools"]["signapk_jar"], recipe["tools"]["signapk_jni"]]
+    for name, spec in apexes.items():
+        if not name.endswith(".apex") or "/" in name:
+            raise RecipeError(f"apexes key must be an .apex file name: {name}")
+        if not spec.get("replace") or "payload_key" not in spec or "container_key" not in spec:
+            raise RecipeError(f"apex {name} needs replace, payload_key and container_key")
+        refs += [spec["source"], *spec["replace"].values()]
+        if f"apex:{name}" not in recipe["system"].get("replace", {}).values():
+            raise RecipeError(f"apex {name} is built but not installed by the system step")
+    for ref in recipe["system"].get("replace", {}).values():
+        if ref.startswith("apex:") and ref[5:] not in apexes:
+            raise RecipeError(f"{ref} has no entry in apexes")
     refs += list(recipe["gbvendor"].get("replace", {}).values())
     refs += list(recipe["vbmeta"]["unchanged"].values())
     probe = recipe.get("probe") or {}
@@ -243,6 +294,8 @@ def check_recipe(recipe: dict) -> None:
     for step in STEP_OUTPUT:
         if step not in recipe["expected"]:
             raise RecipeError(f"expected hash for step '{step}' is missing")
+    if apexes and set(recipe["expected"].get("apexes", {})) != set(apexes):
+        raise RecipeError("expected.apexes must list a hash for every built APEX")
 
 
 STEP_OUTPUT = {
@@ -302,9 +355,14 @@ def main() -> int:
 
         results: dict[str, dict] = {}
         for step in steps:
-            cmd = step_commands(step, recipe, inputs, args.work, tools)
-            printable = " ".join(shlex.quote(part) for part in cmd)
-            print(f"\n== {step}\n{printable}", flush=True)
+            if step == "apexes" and not recipe.get("apexes"):
+                continue
+            commands = step_commands(step, recipe, inputs, args.work, tools)
+            if step != "apexes":
+                commands = [commands]
+            print(f"\n== {step}", flush=True)
+            for cmd in commands:
+                print(" ".join(shlex.quote(part) for part in cmd), flush=True)
             if args.dry_run:
                 continue
             output_dir = args.work / STEP_OUTPUT.get(step, step).split("/")[0]
@@ -313,10 +371,25 @@ def main() -> int:
             args.work.mkdir(parents=True, exist_ok=True)
             log = args.work / f"{step}.log"
             with log.open("w") as handle:
-                code = subprocess.run(cmd, stdout=handle, stderr=subprocess.STDOUT,
-                                      cwd=REPO).returncode
-            if code != 0:
-                raise RecipeError(f"step {step} exited {code}; see {log}")
+                for cmd in commands:
+                    code = subprocess.run(cmd, stdout=handle, stderr=subprocess.STDOUT,
+                                          cwd=REPO).returncode
+                    if code != 0:
+                        raise RecipeError(f"step {step} exited {code}; see {log}")
+            if step == "apexes":
+                wanted = recipe["expected"].get("apexes", {})
+                produced = {name: sha256_file(apex_output(args.work, name))
+                            for name in sorted(recipe["apexes"])}
+                diverged = {n: h for n, h in produced.items() if wanted.get(n) and wanted[n] != h}
+                results[step] = {"sha256": produced, "expected": wanted or None,
+                                 "reproduced": (not diverged and set(wanted) == set(produced))
+                                 if wanted else None}
+                for name, digest in produced.items():
+                    state = ("reproduced" if wanted.get(name) == digest else
+                             "DIVERGED" if wanted.get(name) else "no expectation recorded")
+                    print(f"   {name} {digest} ({state})", flush=True)
+                if diverged:
+                    raise RecipeError(f"APEX outputs diverged from the recipe: {sorted(diverged)}")
             if step in STEP_OUTPUT:
                 produced = sha256_file(args.work / STEP_OUTPUT[step])
                 expected = recipe["expected"].get(step)

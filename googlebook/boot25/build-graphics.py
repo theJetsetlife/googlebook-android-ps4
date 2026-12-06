@@ -158,6 +158,9 @@ def meson_build(meson,src,build,cross,opts,dest,jobs,env):
 
 PROP='79d3f689f4df0deda4493f2be37436ea713b34dc14c36363e46c3de4968b96bd'
 OLD={'lib64/libminigbm_gralloc.so':'d48536951fd0e9643e71a5c8843e90833ce3e212e182782185470e2fbbfad673','lib64/libgbm.so':'64a0f2537a5917822cb3f538dc74229e7ccf4ca45a30265bb97f742678ba294e'}
+# virgl is for QEMU virtio-gpu-gl diagnostics only; PS4 images use GALLIUM.
+GALLIUM='radeonsi,softpipe'
+GALLIUM_QEMU='radeonsi,softpipe,virgl'
 REQUIRED={'libEGL_mesa.so','libGLESv1_CM_mesa.so','libGLESv2_mesa.so','libgallium_dri.so','libgbm_mesa.so'}
 PROPS={'ro.hardware.egl':('angle','mesa'),'ro.gfx.angle.supported':('true','false'),'ro.hwui.use_vulkan':('true','false'),'debug.renderengine.vulkan':('true','false'),'debug.renderengine.backend':('','skiaglthreaded'),'debug.renderengine.graphite_desktop_optin':('true','false'),'debug.sf.renderengine_gpu_stats':('true','false'),'vendor.hwc.drm.enable_color_pipeline':('true','false'),'vendor.hwc.drm.persistent_hdr':('true','false'),'vendor.hwc.use_log_gamma_lut':('true','false'),'ro.hardware.vulkan':('intel','radeon')}
 ADD={'ro.vendor.hwc.use_overlay_planes':'false','debug.minigbm.amdgpu.linear_only':'true','ro.hardware.hwcomposer':'drm'}
@@ -394,6 +397,7 @@ def main():
  p.add_argument('--ps4-repo',type=Path,help='Optional existing PS4 Git repo containing pinned commit; otherwise fetch automatically')
  p.add_argument('--jobs',type=int,default=2)
  p.add_argument('--backend',choices=['native','linear'],default='native',help='Native AMDGPU/GBM is default; linear alternative remains experimental')
+ p.add_argument('--qemu-virgl',action='store_true',help='QEMU-only variant: also build the Gallium virgl driver for virtio-gpu-gl test runs; never install on PS4')
  p.add_argument('--prepare-only',action='store_true',help='Fetch pinned sources and apply both Mesa patches, no compiler build')
  p.add_argument('--self-test',action='store_true',help='Run local regression fixtures, no downloads')
  a=p.parse_args()
@@ -422,6 +426,7 @@ def main():
 def build(a,w,v,out):
  cache=w/'downloads';cache.mkdir(exist_ok=True);src=w/'sources';src.mkdir(exist_ok=True)
  profile='portable-v1' if a.api_level==DEFAULT_API else f'portable-v1-api{a.api_level}'
+ if a.qemu_virgl:profile+='-qemu-virgl'
  b=w/profile/a.backend;b.mkdir(parents=True,exist_ok=True)
  # Resolve and verify both PS4 patches before any expensive compilation.
  repo=a.ps4_repo.expanduser().resolve() if a.ps4_repo else clone(PS4_REPO,PS4,src/'ps4-patches')
@@ -441,6 +446,7 @@ def build(a,w,v,out):
  arc=download('https://dri.freedesktop.org/libdrm/libdrm-2.4.133.tar.xz',cache/'libdrm-2.4.133.tar.xz')
  cfg={'builder':VERSION,'script_sha256':sha(Path(__file__).resolve()),'staging_sha256':sha(Path(__file__).with_name('stage_graphics.py')),'work':str(b),'vendor':str(v),'vendor_hashes':vendor_hashes,'ndk':str(ndk),'ndk_properties':(ndk/'source.properties').read_text(),'compiler':output(cc,'--version'),'mesa':MESA_SHA,'libdrm':sha(arc),'ps4':PS4,'churro':CHURRO,'openbook':OPENBOOK,'elfutils':ELF,'backend':a.backend,'flags':FLAGS,'python_packages':PYTHON_PACKAGES,'amd_patch':hashlib.sha256(amd_patch).hexdigest()}
  if a.api_level!=DEFAULT_API:cfg['api_level']=a.api_level
+ if a.qemu_virgl:cfg['gallium_drivers']=GALLIUM_QEMU
  key=hashlib.sha256(json.dumps(cfg,sort_keys=True).encode()).hexdigest()
  state=b/'build-inputs.json'
  if state.is_file():check(json.loads(state.read_text())==cfg,'Build inputs changed. Move '+str(b)+' aside or use a new workspace; download caches can remain.')
@@ -520,7 +526,7 @@ cpp_args = {FLAGS.split()!r}
   for f in mini_outputs:validate_elf(f)
   finish(b,'minigbm',mini_outputs)
 
- dest=b/'mesa-install';opts=['--prefix=/vendor','--libdir=lib64','--datadir=etc','--buildtype=release','-Db_ndebug=true','-Dplatforms=android',f'-Dplatform-sdk-version={a.api_level}','-Dandroid-stub=true','-Dandroid-libbacktrace=disabled','-Dandroid-strict=true','-Dgallium-drivers=radeonsi,softpipe','-Dvulkan-drivers=amd','-Dllvm=disabled','-Damd-use-llvm=false','-Degl=enabled','-Dgles1=enabled','-Dgles2=enabled','-Degl-lib-suffix=_mesa','-Dgles-lib-suffix=_mesa','-Dgbm=enabled','-Dglx=disabled','-Dgallium-va=disabled','-Dvideo-codecs=','-Dxmlconfig=disabled','-Dexpat=disabled','-Dzstd=disabled','-Dvalgrind=disabled','-Dlibunwind=disabled','-Dlmsensors=disabled','-Dbuild-tests=false','-Dtools=']
+ dest=b/'mesa-install';opts=['--prefix=/vendor','--libdir=lib64','--datadir=etc','--buildtype=release','-Db_ndebug=true','-Dplatforms=android',f'-Dplatform-sdk-version={a.api_level}','-Dandroid-stub=true','-Dandroid-libbacktrace=disabled','-Dandroid-strict=true','-Dgallium-drivers='+(GALLIUM_QEMU if a.qemu_virgl else GALLIUM),'-Dvulkan-drivers=amd','-Dllvm=disabled','-Damd-use-llvm=false','-Degl=enabled','-Dgles1=enabled','-Dgles2=enabled','-Degl-lib-suffix=_mesa','-Dgles-lib-suffix=_mesa','-Dgbm=enabled','-Dglx=disabled','-Dgallium-va=disabled','-Dvideo-codecs=','-Dxmlconfig=disabled','-Dexpat=disabled','-Dzstd=disabled','-Dvalgrind=disabled','-Dlibunwind=disabled','-Dlmsensors=disabled','-Dbuild-tests=false','-Dtools=']
  # Ninja retains successful objects if a build is interrupted. An unfinished install
  # is never treated as a completed build.
  mesa_stamp=b/'mesa-install.done.json'
