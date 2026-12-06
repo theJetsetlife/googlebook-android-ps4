@@ -1,0 +1,78 @@
+{
+  "candidate": "candidate023-ps4-platform-overlay",
+  "date": "2026-12-06",
+  "purpose": "Apply the two PS4 platform adaptations from Candidate 022 to GBVENDOR: the ADB listener decision that no longer reads ChromeOS firmware, and disabled auto-start for Ruby's two camera providers whose OpenCV baseline requires AVX2 and FMA3.",
+  "construction": {
+    "source_candidate_sha256": "f2781645e893ce14c6c46198ccc56dfa608de93e9990ae0ee252b3e4034ab5eb",
+    "vendor_tool": "scripts/build-ruby-vendor-candidate.py (run under fakeroot with --allow-fakeroot)",
+    "gbvendor_replacements": [
+      "bin/init.adbd-killer.sh",
+      "etc/init/android.hardware.camera.provider@2.7-service-legacy-wrapper.rc",
+      "etc/init/android.hardware.camera.provider-usb-service.android-desktop.rc"
+    ],
+    "gbvendor_erofs_sha256": "2409d8c9c15ad6c4f529972445c0049a89f1b7a558c8043cb65872ed9e6a9a33",
+    "system_a_sha256": "dd92719d3a72399ef9eb010c4da2b4524d70283aa576850689da420270e7bd09",
+    "vbmeta_a_sha256": "989aa2361c4bdf5d13722285f1aae66693ca5b6d03a84df505fef2698e7379d1",
+    "candidate_sha256": "d395e722087d32ea99474f6759c96400a762a653d63d33a287bac2765a7ef594",
+    "avb_verify_image": "passed (development key only; does not establish PS4 bootloader trust)",
+    "bytes_outside_changed_partition_ranges_unchanged": true,
+    "physical_storage_written": false
+  },
+  "runtime": {
+    "run": "c023/gpu-adb-001",
+    "profile": "strict-jaguar-tcg with virtio-gpu-pci, virtio-rng-pci and loopback ADB forwarding",
+    "kernel_sha256": "9a2252ea46b39017ca35ccf69173e0c4190772b1e675d28ae7897891e2d50667",
+    "kernel_note": "Same QEMU-only diagnostic kernel as Candidate 022 gpu-adb-002; not a PS4 deployment kernel.",
+    "timeout_s": 1800,
+    "last_guest_timestamp_s": 1797.5,
+    "observations": {
+      "camera_provider_starts": 0,
+      "camera_provider_sigsegv": 0,
+      "zygote_start_count": 1,
+      "system_server_running": true,
+      "adbd_killer_init_exit_status": 0,
+      "ro_vendor_adbd_unsafe_trigger_fired": false,
+      "adb_authorized": false,
+      "servicemanager_sigpipe_s": 581.6,
+      "framework_teardown": "servicemanager onrestart chain restarted apexd, audioserver, gatekeeperd and killed zygote at 952 s and cameraserver at 1026 s",
+      "traced_exit_status_1_count": 28,
+      "timberslide_exit_status_1_count": 31,
+      "emulated_instruction_counter_final": 735051776,
+      "boot_completed": false,
+      "unhandled_jaguar_instruction": false,
+      "init_sigill": false,
+      "kernel_panic": false
+    },
+    "camera_fix_result": "Confirmed under QEMU: neither camera provider started, no SIGSEGV, and the 'updatable components' teardown seen at 753 s in Candidate 022 did not come from the camera.",
+    "earliest_failure": "The guest is starved by trapped SHA-NI emulation. Binder getService2 calls took 16 to 24 s, a single service start took about 90 s, and init's property socket timed out (sys_prop: timeout waiting for uid 1000). servicemanager then received SIGPIPE at 581.6 s; its onrestart chain tore the framework down."
+  },
+  "sha_ni_root_cause": {
+    "summary": "Ruby's /system/lib64/libcrypto.so (BoringSSL FIPS build, Build ID 197265bb84dc0b522548a01e0f816b09) calls its SHA-256 SHA-NI block routine unconditionally. Every process that loads libcrypto runs the FIPS integrity HMAC-SHA256 over the module at load time, so each process start executes on the order of a million SHA-NI instructions, each a #UD trap into the kernel Jaguar emulator.",
+    "attribution_method": "Kernel jaguar_isa samples log the faulting instruction pointer. 56 of the 57 distinct page offsets of trapped SHA256RNDS2/MSG1/MSG2 instructions match SHA-NI instruction offsets in Ruby's libcrypto.so; all 56 lie in the stripped FIPS module code that follows the exported FIPS_module_hash symbol.",
+    "static_evidence": "Disassembly shows the SHA-256 update paths calling the SHA-NI routine directly, with no CPUID test. The project's own BoringSSL build for btver2 (libcrypto SHA-256 a2a00a9cc24cf5adc5abed1152aa8872045f618693fe289ac269821f9b6cfede, revision 6f172f68409721f9e895a6c48d19f021690abbb7) tests CPUID leaf 7 EBX bit 29 (test $0x20000000) before calling the same routine and otherwise takes the SSSE3/AVX path.",
+    "processes_most_sampled": [
+      "cp",
+      "log",
+      "fsync",
+      "mv",
+      "init",
+      "system_server"
+    ],
+    "evidence_label": "QEMU-tested attribution plus static disassembly",
+    "not_done": "No CPUID change and no patching of Ruby's binary. The Jaguar emulator already executes these instructions correctly; the defect is the cost, not correctness.",
+    "process_source": "The cp, mv, fsync and log processes come from /system/bin/cppreopts.sh, Android's first-boot copy of preopted dex files, which runs those toybox commands once per file. Each toybox process loads libcrypto, so ordinary first-boot work multiplied the integrity-check cost."
+  },
+  "adb_result": {
+    "summary": "The PS4 script ran and exited 0 but did not set ro.vendor.adbd.unsafe. ro.debuggable=1 took effect, but Ruby's user /product/build.prop loads after the userdebug system build.prop and overrides ro.build.type from 'userdebug' to 'user' (init: Overriding previous property 'ro.build.type'). The script's additional build-type condition therefore failed.",
+    "fix": "device/sony/ps4/vendor/init.adbd-killer.sh now gates on ro.debuggable alone, the property Android itself uses as the debuggability gate. ro.adb.secure=1 and /product adb_keys still govern authentication. tests/test_ps4_adbd_killer.py covers the mixed-partition case and the non-debuggable case for every build type."
+  },
+  "next_candidate": "Candidate 024: Candidate 023 plus the btver2 BoringSSL libcrypto.so and libssl.so in system_a and the corrected ADB script in GBVENDOR. Every libcrypto and libssl import of Ruby's 67 libcrypto and 10 libssl consumers in system_a resolves against the btver2 build (0 missing symbols).",
+  "not_established": [
+    "authenticated ADB session",
+    "logcat",
+    "boot_completed",
+    "Ruby desktop",
+    "physical PS4 behaviour",
+    "native GCN acceleration"
+  ]
+}

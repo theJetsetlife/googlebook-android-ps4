@@ -3,7 +3,7 @@
 Ruby's shipped /vendor/bin/init.adbd-killer.sh reads the ChromeOS firmware GBB
 ADB guard with futility, which cannot execute on PlayStation 4 hardware. The PS4
 replacement keeps the vendor's ro.vendor.adbd.unsafe property contract and
-decides from the Android build configuration instead. These tests pin that
+decides from ro.debuggable instead. These tests pin that
 decision so a later edit cannot silently enable an external ADB listener on a
 production user build.
 """
@@ -43,8 +43,14 @@ def run_script(secure: str, debuggable: str, build_type: str) -> str:
 
 class ADBGuardDecisionTests(unittest.TestCase):
     def test_userdebug_development_build_enables_external_listener(self):
-        # Ruby's own system/build.prop reports this combination.
         self.assertEqual(run_script("1", "1", "userdebug"),
+                         f"SETPROP {TRIGGER_PROPERTY} 1")
+
+    def test_debuggable_system_with_user_product_enables_listener(self):
+        # Observed in Candidate 023: the userdebug system sets ro.debuggable=1,
+        # then Ruby's user /product/build.prop overrides ro.build.type to
+        # "user". The build-type string is not a reliable gate.
+        self.assertEqual(run_script("1", "1", "user"),
                          f"SETPROP {TRIGGER_PROPERTY} 1")
 
     def test_eng_build_enables_external_listener(self):
@@ -59,9 +65,10 @@ class ADBGuardDecisionTests(unittest.TestCase):
     def test_production_user_build_does_not_enable_external_listener(self):
         self.assertEqual(run_script("1", "0", "user"), "")
 
-    def test_debuggable_user_build_does_not_enable_external_listener(self):
-        # Defence in depth: a debuggable flag alone must not open a user build.
-        self.assertEqual(run_script("1", "1", "user"), "")
+    def test_non_debuggable_build_stays_closed_whatever_its_build_type(self):
+        for build_type in ("user", "userdebug", "eng", "unknown"):
+            with self.subTest(build_type=build_type):
+                self.assertEqual(run_script("1", "0", build_type), "")
 
     def test_missing_properties_default_to_closed(self):
         self.assertEqual(run_script("1", "0", "unknown"), "")

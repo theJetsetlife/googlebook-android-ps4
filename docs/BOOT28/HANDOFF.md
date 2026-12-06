@@ -2,6 +2,24 @@
 
 Updated 2026-12-05. This is the current engineering handoff for Android 17 and the Googlebook Ruby desktop on PlayStation 4. It supersedes older status notes where they conflict.
 
+## December 6 — Candidate 023: camera loop cleared; Ruby libcrypto's SHA-NI baseline starves the boot
+
+Report: [`candidate023-ps4-platform-overlay-2026-12-06.json`](reports/candidate023-ps4-platform-overlay-2026-12-06.json).
+
+- **Camera fix confirmed under QEMU.** Neither camera provider starts and there
+  are no SIGSEGVs.
+- **New blocker: SHA-NI emulation cost.** Ruby's `libcrypto.so` calls its SHA-NI
+  SHA-256 routine with no CPUID test, and the BoringSSL FIPS integrity HMAC runs
+  at every library load. 56 of 57 trapped instruction offsets match that library.
+  First-boot `cppreopts.sh` spawns `cp`, `mv`, `fsync` and `log` once per file, so
+  the guest was starved: Binder calls took 16 to 24 s, `servicemanager` died of
+  SIGPIPE at 581 s, and its `onrestart` chain tore the framework down. The
+  project's btver2 BoringSSL build tests CPUID first, and all system consumers'
+  imports resolve against it, so Candidate 024 restores it.
+- **ADB gate corrected.** Ruby's user `/product/build.prop` overrides
+  `ro.build.type` to `user` after the userdebug system sets it, so the PS4 ADB
+  script now gates on `ro.debuggable` only. Authentication is unchanged.
+
 ## December 5 late — Candidate 022 reaches System Server; camera crash loop is the next blocker
 
 Candidate 022 with a DRM device attached reaches acceptance gate 6 under strict

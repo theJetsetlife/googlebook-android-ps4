@@ -43,11 +43,14 @@ SECURE="$(getprop ro.secure 1)"
 if [ "${SECURE}" -eq "0" ]; then
   ADB_ENABLED=1
 else
-  # PS4 has no ChromeOS GBB to consult. Restrict the decision to a development
-  # build: userdebug and eng builds set ro.debuggable=1, user builds set 0.
+  # PS4 has no ChromeOS GBB to consult. Restrict the decision to a debuggable
+  # build: userdebug and eng system images set ro.debuggable=1, user builds 0.
+  # ro.debuggable is the gate Android itself uses for adbd root. ro.build.type
+  # is not consulted: it is overridden by whichever partition's build.prop
+  # loads last, and Ruby's user /product reports "user" even when the system
+  # image is userdebug.
   DEBUGGABLE="$(getprop ro.debuggable 0)"
-  BUILD_TYPE="$(getprop ro.build.type unknown)"
-  if [ "${DEBUGGABLE}" -eq "1" ] && [ "${BUILD_TYPE}" != "user" ]; then
+  if [ "${DEBUGGABLE}" -eq "1" ]; then
     ADB_ENABLED=1
   fi
 fi
