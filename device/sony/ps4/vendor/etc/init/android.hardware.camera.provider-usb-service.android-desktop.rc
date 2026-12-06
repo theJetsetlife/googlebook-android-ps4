@@ -1,0 +1,35 @@
+# BOOT28 PS4 override of Ruby's USB camera provider init declaration.
+#
+# Only the "disabled" keyword is added. The service declaration, its AIDL
+# interface, user, groups, ioprio, capabilities, task profiles and the uvcvideo
+# "on boot" writes are unchanged, so the HAL stays declared and can be started
+# by name once its dependency is satisfied:
+#
+#     setprop ctl.start vendor.camera.provider-usb
+#
+# This provider shares the failure of the legacy wrapper: it loads
+# /vendor/lib64/libcros_ml_core_internal.so, whose OpenCV 4.13.0 build requires
+# an AVX2 and FMA3 CPU baseline that AMD Jaguar does not implement, so its
+# static initializer dies with SIGSEGV. Observed in Candidate 022 under strict
+# Jaguar QEMU TCG: 27 SIGSEGVs. Four crashes before sys.boot_completed made init
+# treat it as a failing updatable component and start tearing the boot down.
+#
+# PlayStation 4 does expose USB ports, so a USB camera is physically possible
+# here. This override therefore records a software dependency, not absent
+# hardware: the provider can be re-enabled as soon as a Jaguar-compatible build
+# of the ChromeOS ML core library exists. See
+# docs/BOOT28/ruby-chromeos-platform-dependencies.md.
+
+service vendor.camera.provider-usb /vendor/bin/hw/android.hardware.camera.provider-usb-service.android-desktop
+    interface aidl android.hardware.camera.provider.ICameraProvider/usb/0
+    class hal
+    user cameraserver
+    group audio camera input drmrpc usb
+    ioprio rt 4
+    capabilities SYS_NICE
+    task_profiles CameraServiceCapacity MaxPerformance
+    disabled
+
+on boot
+    write /sys/module/uvcvideo/parameters/hwtimestamps 1
+    write /sys/module/uvcvideo/parameters/nodrop 1

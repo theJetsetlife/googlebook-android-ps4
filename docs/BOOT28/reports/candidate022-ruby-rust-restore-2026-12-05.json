@@ -1,0 +1,122 @@
+{
+  "candidate": "candidate022-ruby-rust-restore",
+  "date": "2026-12-05",
+  "purpose": "Restore one coherent Rust runtime set (Ruby's own) after Candidate 020's mixed Rust 1.93.1/Ruby provider set left casefolding_remover failing dynamic linking.",
+  "root_cause_addressed": {
+    "summary": "Ruby's Rust objects and the pinned AOSP rebuilds use different rustc versions, so v0 StableCrateId disambiguators in mangled symbols differ. Ruby's prebuilt Rust consumers cannot be rebuilt from the pinned tree (it carries rustc 1.91.1/1.92.0/1.93.1 only; Soong default 1.93.1), so the only internally consistent provider set is Ruby's own.",
+    "mechanism_of_hang": "casefolding_remover exited 1 through the bionic linker error path, so ro.casefolding.adjusted was never set and init's wait_for_prop (no timeout) blocked post-fs-data.",
+    "evidence_label": "QEMU-tested (strict Jaguar TCG)"
+  },
+  "construction": {
+    "base_candidate_sha256": "a8b60b4e71a024e532e051081524c5000981ec2cca9ceec0a9ef84ee0791bcbb",
+    "system_tool": "scripts/build-runtime-system-candidate.py",
+    "assembly_tool": "scripts/assemble-boot28-development-image.py",
+    "replacements": {
+      "count": 60,
+      "description": "55 Rust *.dylib.so libraries plus aconfigd-system, prng_seeder, keystore2, libcrypto.so and libssl.so, restored byte-identical from the checksum-locked Ruby system partition (private input; hashes, uid/gid/mode and SELinux labels recorded in the local system candidate manifest).",
+      "additions": 0
+    },
+    "static_gate": "44/51 pass; zero regressions relative to the unmodified Ruby baseline",
+    "system_a_sha256": "dd92719d3a72399ef9eb010c4da2b4524d70283aa576850689da420270e7bd09",
+    "vbmeta_a_sha256": "989aa2361c4bdf5d13722285f1aae66693ca5b6d03a84df505fef2698e7379d1",
+    "super_sha256": "fe0747017d0795b4422684dc29f56f7af1db1f824a437d4528dc5ff98c223b38",
+    "candidate_sha256": "f2781645e893ce14c6c46198ccc56dfa608de93e9990ae0ee252b3e4034ab5eb",
+    "avb_verify_image": "passed (development key only; does not establish PS4 bootloader trust)",
+    "lp_metadata_matches_preserved_candidate": true,
+    "bytes_outside_changed_partition_ranges_unchanged": true,
+    "product_a_sha256": "5003b5b52d47b12016e8e1f78292e2fbb9a330ae1b2d705d98b8ccdedb8e8e4b",
+    "product_a_note": "Same product image as candidate012-product-004: staged AOSP adb_keys and persist.adb.tcp.port=5555."
+  },
+  "runtime": {
+    "run": "strict-jaguar-tcg-001",
+    "profile": "strict-jaguar-tcg (family 22 / model 17 / stepping 3, TCG multi-threaded, 8 vCPU, 8 GiB)",
+    "qemu_version": "11.1.3 (OSXSAVE + VAES patched build)",
+    "kernel_sha256": "c7a6daa5de9337ff6772724b8b83e3c04743494873eda9b23110a452b2fbd4f5",
+    "initramfs_sha256": "6a07862f0d16c67a8a7fc3ad6f5be88eb48bafea981157c5fd024d4dc87251eb",
+    "graphics_device": "none",
+    "virtio_rng": false,
+    "timeout_s": 600,
+    "last_guest_timestamp_s": 597.0,
+    "observations": {
+      "apexd_bootstrap_exit_status": 0,
+      "casefolding_remover_exit_status": 0,
+      "casefolding_wait_for_property_ms": 233,
+      "post_fs_data_completed": true,
+      "services_started": ["servicemanager", "vold", "keystore2", "apgetty", "zygote", "surfaceflinger", "adbd"],
+      "graphics_allocator_exit_status_1_count": 42,
+      "zygote_start_count": 42,
+      "system_server_observed": false,
+      "camera_provider_sigsegv": {"vendor.camera-provider-2-7-legacy-wrapper": 31, "vendor.camera.provider-usb": 27},
+      "prng_seeder_message": "HWRNG not available within timeout, parking thread (no virtio-rng attached; Ruby binary)",
+      "unhandled_jaguar_instruction": false,
+      "init_sigill": false,
+      "kernel_panic": false,
+      "boot_completed": false
+    },
+    "earliest_failure": "vendor.graphics.allocator (Ruby minigbm) exits 1 while no /dev/dri node exists; its onrestart restarts surfaceflinger, which cycles zygote.",
+    "interpretation": "Candidate 022 resolves the Candidate 020 casefolding blocker. The allocator failure is expected for a guest without any DRM device: Ruby's libminigbm_gralloc.so contains amdgpu, radeon, virtio_gpu, vkms, evdi, mediatek and rockchip backends and probes /dev/dri. A virtio-gpu run is required to separate allocator behaviour from missing hardware; it does not validate Liverpool acceleration."
+  },
+  "runtime_virtio_gpu": {
+    "run": "gpu-adb-002",
+    "profile": "strict-jaguar-tcg with virtio-gpu-pci, virtio-rng-pci and loopback ADB forwarding",
+    "kernel": "boot28-qemu-virtio-gpu-rng-20261205-002",
+    "kernel_sha256": "9a2252ea46b39017ca35ccf69173e0c4190772b1e675d28ae7897891e2d50667",
+    "kernel_note": "QEMU-only diagnostic kernel: adds CONFIG_DRM_VIRTIO_GPU=y and CONFIG_HW_RANDOM_VIRTIO=y and clears CONFIG_EXTRA_FIRMWARE. Not a PS4 deployment kernel. Identical ISA-emulator source as the deployment kernel (tracked diff byte-identical).",
+    "timeout_s": 900,
+    "observations": {
+      "virtio_gpu_initialized": "[drm] Initialized virtio_gpu 0.1.0 on minor 0; fb0 virtio_gpudrmfb; 1 scanout; -virgl +edid",
+      "casefolding_remover_exit_status": 0,
+      "prng_seeder_failure_logged": false,
+      "graphics_allocator_exit_status_1_count": 0,
+      "graphics_allocator_served": "IAllocator/default found by hal_graphics_composer_default",
+      "surfaceflinger_started": true,
+      "surfaceflinger_killed": false,
+      "surfaceflinger_display": "setDesiredMode 0 {fps=60.00 Hz}; power mode 2 set on physical display 0",
+      "zygote_start_count": 1,
+      "zygote_killed": false,
+      "system_server_running": true,
+      "system_server_hals_resolved": ["memtrack", "power", "light", "system suspend"],
+      "adbd_started": true,
+      "adb_authorized": false,
+      "boot_completed": false,
+      "unhandled_jaguar_instruction": false,
+      "init_sigill": false,
+      "kernel_panic": false
+    },
+    "acceptance_change": "Attaching any DRM device removes the Candidate 022 allocator failure entirely, so that failure was absent hardware, not an allocator defect. Gate level 6 (ART, Zygote, System Server initialize) is reached under QEMU. This is virtio graphics, so it establishes nothing about Liverpool or Gladius acceleration.",
+    "earliest_failure": "Both camera providers crash-loop. At 753 s init reported \"process with updatable components 'vendor.camera-provider-2-7-legacy-wrapper' exited 4 times before boot completed\" and binder transactions began failing as the boot was torn down. The camera crash loop is therefore a boot-completion blocker, not a cosmetic failure.",
+    "adb_blocker_root_cause": {
+      "summary": "Ruby's /vendor/bin/init.adbd-killer.sh decides external ADB access by reading the ChromeOS firmware GBB ADB guard with futility; PS4 has no ChromeOS firmware, so ro.vendor.adbd.unsafe is never set, service.adb.listen_addrs stays tcp:localhost:5555, and adbd binds only to the guest loopback where QEMU host forwarding cannot reach it.",
+      "evidence": "adbd started at 125.5 s; adb reported device offline for every attempt; adb-status.json records authorized=false, observations=0.",
+      "fix": "device/sony/ps4/vendor/init.adbd-killer.sh, applied in Candidate 023. Keeps the vendor property contract; authentication via ro.adb.secure=1 and staged /product adb_keys is unchanged.",
+      "regression_test": "tests/test_ps4_adbd_killer.py"
+    },
+    "isa_emulation_load": {
+      "emulated_instruction_counter_at_515s": 159383552,
+      "kinds_observed": {
+        "14": "K_SHA256RNDS2",
+        "15": "K_SHA256MSG1",
+        "16": "K_SHA256MSG2",
+        "5": "K_VNNI_WSSD",
+        "9": "K_VAES"
+      },
+      "processes": ["cp", "log", "init", "netd", "fsync", "mediaserver", "TextureLoadThread"],
+      "interpretation": "SHA-NI is being executed by ordinary system processes and trapped to the kernel Jaguar emulator. Ruby's restored libcrypto.so contains 56 SHA-NI instructions inside the BoringSSL FIPS module region. Attribution of the faulting instruction pointers to a specific mapping is NOT yet established and needs /proc/<pid>/maps over ADB.",
+      "note": "The AVX2 code in the same library is not being emulated, so AVX2 runtime dispatch appears correct while the SHA-NI path is reached. This is an open question, not a conclusion.",
+      "performance_implication": "Every such instruction takes a #UD trap and kernel emulation. On physical Jaguar this is a real throughput cost that must be measured before any performance claim.",
+      "evidence_label": "QEMU-tested (counter and process names observed); cause unverified"
+    }
+  },
+  "opencv_baseline_finding": {
+    "library": "GBVENDOR /lib64/libcros_ml_core_internal.so",
+    "library_sha256": "a400cbaac9571b83cb7e6ad554406a7da91c483b737d09b8a2af52a3f7399871",
+    "opencv_version": "4.13.0",
+    "compiled_baseline": ["SSE", "SSE2", "SSE3", "SSSE3", "SSE4_1", "POPCNT", "SSE4_2", "AVX", "AVX2", "FMA3", "FP16"],
+    "jaguar_missing": ["AVX2", "FMA3"],
+    "note": "The embedded CMake build-information string reports 'Baseline: SSE SSE2 SSE3', which does not match the compiled check array; the array governs runtime. The detection routine itself uses AVX2 instructions. Earlier Candidate 011 notes describing an 'AVX baseline' are corrected by this finding.",
+    "method": "Static disassembly of the baseline check (feature IDs decoded from the 12-entry array). REA/Ghidra corroboration pending.",
+    "evidence_label": "Statically verified; runtime banner not yet captured (needs logcat)",
+    "not_done": "No CPUID spoofing and no OPENCV_SKIP_CPU_BASELINE_CHECK: skipping the check would execute AVX2/FMA3 baseline code."
+  },
+  "not_established": ["authenticated ADB session", "logcat", "system_server", "boot_completed", "Ruby desktop", "physical PS4 behaviour", "native GCN acceleration"]
+}

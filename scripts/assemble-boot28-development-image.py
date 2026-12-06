@@ -401,7 +401,10 @@ def main():
                                 "readback_sha256": digest_range(raw_candidate, init_boot_offset,
                                                                  args.init_boot_image.stat().st_size)}}
                if args.init_boot_image is not None else {}),
-            "vbmeta_a": {"sha256": sha256(args.vbmeta_image), "bytes": VBMETA_A_SIZE},
+            "vbmeta_a": {"sha256": sha256(args.vbmeta_image),
+                         "payload_bytes": args.vbmeta_image.stat().st_size,
+                         "bytes": VBMETA_A_SIZE,
+                         "readback_sha256": sha256(vbmeta_partition)},
         },
         "lp_metadata_matches_preserved_candidate": True,
         "lpunpack_partition_sha256": extracted_hashes,

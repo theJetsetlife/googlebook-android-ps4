@@ -1,0 +1,245 @@
+{
+ "purpose": "Checksum lock for proprietary firmware embedded by the PS4 kernel (CONFIG_EXTRA_FIRMWARE). Hashes only; firmware bytes must never be committed or released.",
+ "kernel_requirement_count": 39,
+ "requirements": {
+  "mrvl/sd8897_uapsta.bin": "missing",
+  "mrvl/sd8797_uapsta.bin": "available: operator-supplied firmware-main (sha256 c5b84ce8f70072f9f11173f448d574655ff2506595cb8dc113f6d8110272ad66)",
+  "mediatek/mt7668pr2h.bin": "missing",
+  "EEPROM_MT7668.bin": "missing",
+  "EEPROM_MT7668_e1.bin": "missing",
+  "mt7668_patch_e1_hdr.bin": "missing",
+  "mt7668_patch_e2_hdr.bin": "missing",
+  "TxPwrLimit_MT76x8.dat": "missing",
+  "wifi.cfg": "missing",
+  "WIFI_RAM_CODE2_SDIO_MT7668.bin": "missing",
+  "WIFI_RAM_CODE2_USB_MT7668.bin": "missing",
+  "WIFI_RAM_CODE_MT7668.bin": "missing",
+  "amdgpu/liverpool_ce.bin": "available: per-console GPU dumps (identical across 4 Belize/Baikal consoles)",
+  "amdgpu/liverpool_me.bin": "available: per-console GPU dumps (identical across 4 Belize/Baikal consoles)",
+  "amdgpu/liverpool_mec.bin": "available: per-console GPU dumps (identical across 4 Belize/Baikal consoles)",
+  "amdgpu/liverpool_mec2.bin": "available: per-console GPU dumps (identical across 4 Belize/Baikal consoles)",
+  "amdgpu/liverpool_pfp.bin": "available: per-console GPU dumps (identical across 4 Belize/Baikal consoles)",
+  "amdgpu/liverpool_rlc.bin": "available: per-console GPU dumps (identical across 4 Belize/Baikal consoles)",
+  "amdgpu/liverpool_sdma.bin": "available: per-console GPU dumps (identical across 4 Belize/Baikal consoles)",
+  "amdgpu/liverpool_sdma1.bin": "available: per-console GPU dumps (identical across 4 Belize/Baikal consoles)",
+  "amdgpu/liverpool_refresh_uvd.bin": "missing",
+  "amdgpu/liverpool_vce.bin": "missing",
+  "amdgpu/gladius_a_ce.bin": "unresolved: dump provides one Gladius CP set; driver selects a/b from register 0x203e bit 0; revision of the dumped set unknown",
+  "amdgpu/gladius_a_me.bin": "unresolved: dump provides one Gladius CP set; driver selects a/b from register 0x203e bit 0; revision of the dumped set unknown",
+  "amdgpu/gladius_a_mec.bin": "unresolved: dump provides one Gladius CP set; driver selects a/b from register 0x203e bit 0; revision of the dumped set unknown",
+  "amdgpu/gladius_a_mec2.bin": "unresolved: dump provides one Gladius CP set; driver selects a/b from register 0x203e bit 0; revision of the dumped set unknown",
+  "amdgpu/gladius_a_pfp.bin": "unresolved: dump provides one Gladius CP set; driver selects a/b from register 0x203e bit 0; revision of the dumped set unknown",
+  "amdgpu/gladius_b_ce.bin": "unresolved: dump provides one Gladius CP set; driver selects a/b from register 0x203e bit 0; revision of the dumped set unknown",
+  "amdgpu/gladius_b_me.bin": "unresolved: dump provides one Gladius CP set; driver selects a/b from register 0x203e bit 0; revision of the dumped set unknown",
+  "amdgpu/gladius_b_mec.bin": "unresolved: dump provides one Gladius CP set; driver selects a/b from register 0x203e bit 0; revision of the dumped set unknown",
+  "amdgpu/gladius_b_mec2.bin": "unresolved: dump provides one Gladius CP set; driver selects a/b from register 0x203e bit 0; revision of the dumped set unknown",
+  "amdgpu/gladius_b_pfp.bin": "unresolved: dump provides one Gladius CP set; driver selects a/b from register 0x203e bit 0; revision of the dumped set unknown",
+  "amdgpu/gladius_rlc.bin": "available: Baikal CUH-7216B Pro dump",
+  "amdgpu/gladius_sdma.bin": "available: Baikal CUH-7216B Pro dump",
+  "amdgpu/gladius_sdma1.bin": "available: Baikal CUH-7216B Pro dump",
+  "amdgpu/gladius_uvd.bin": "missing",
+  "amdgpu/gladius_vce.bin": "missing",
+  "regulatory.db": "available: host linux-firmware/wireless-regdb",
+  "regulatory.db.p7s": "available: host linux-firmware/wireless-regdb"
+ },
+ "observed_per_console_dumps": {
+  "Baikal-B1-CUH-2016B-Slim": {
+   "amdgpu/liverpool_ce.bin": {
+    "sha256": "22a2ec4f43a3b97abb16afeffade5d244b015c738d431437ff6a3ded1dc92336",
+    "bytes": 8832
+   },
+   "amdgpu/liverpool_me.bin": {
+    "sha256": "033849ef137a3628fb6d690089d4b6133ca3f6e070de26f62a95a9903aa5d0ae",
+    "bytes": 17024
+   },
+   "amdgpu/liverpool_mec.bin": {
+    "sha256": "a80faf14822249fbcb006346ede97d010a75d11bf9da28e67e0f58fd69b9d121",
+    "bytes": 17024
+   },
+   "amdgpu/liverpool_mec2.bin": {
+    "sha256": "a80faf14822249fbcb006346ede97d010a75d11bf9da28e67e0f58fd69b9d121",
+    "bytes": 17024
+   },
+   "amdgpu/liverpool_pfp.bin": {
+    "sha256": "0e73c1941db9bfd44162f254d8305de49de7a26749d90b47b41c56b79b705a23",
+    "bytes": 17024
+   },
+   "amdgpu/liverpool_rlc.bin": {
+    "sha256": "8c26efaac42f508042b8db0ed04efe7a2ee5e30ad3ae139f0846fbb3cf85abca",
+    "bytes": 6400
+   },
+   "amdgpu/liverpool_sdma.bin": {
+    "sha256": "8716f882cbb8b4446e7c3a20d6509e8984df65c7b771fca89b48ac4e6502b9bf",
+    "bytes": 4456
+   },
+   "amdgpu/liverpool_sdma1.bin": {
+    "sha256": "591c45ce34a433bd319e8061dfb5fce79ae0404209f8180f2ef5edc6fd761758",
+    "bytes": 4456
+   },
+   "edid/my_edid.bin": {
+    "sha256": "86bf4d999dccfdcddd7bf1d5e2eb5df3c86a98174e4fb41208437944eef04cc7",
+    "bytes": 256
+   }
+  },
+  "Baikal-B1-CUH-2216A-Slim": {
+   "amdgpu/liverpool_ce.bin": {
+    "sha256": "22a2ec4f43a3b97abb16afeffade5d244b015c738d431437ff6a3ded1dc92336",
+    "bytes": 8832
+   },
+   "amdgpu/liverpool_me.bin": {
+    "sha256": "033849ef137a3628fb6d690089d4b6133ca3f6e070de26f62a95a9903aa5d0ae",
+    "bytes": 17024
+   },
+   "amdgpu/liverpool_mec.bin": {
+    "sha256": "a80faf14822249fbcb006346ede97d010a75d11bf9da28e67e0f58fd69b9d121",
+    "bytes": 17024
+   },
+   "amdgpu/liverpool_mec2.bin": {
+    "sha256": "a80faf14822249fbcb006346ede97d010a75d11bf9da28e67e0f58fd69b9d121",
+    "bytes": 17024
+   },
+   "amdgpu/liverpool_pfp.bin": {
+    "sha256": "0e73c1941db9bfd44162f254d8305de49de7a26749d90b47b41c56b79b705a23",
+    "bytes": 17024
+   },
+   "amdgpu/liverpool_rlc.bin": {
+    "sha256": "8c26efaac42f508042b8db0ed04efe7a2ee5e30ad3ae139f0846fbb3cf85abca",
+    "bytes": 6400
+   },
+   "amdgpu/liverpool_sdma.bin": {
+    "sha256": "8716f882cbb8b4446e7c3a20d6509e8984df65c7b771fca89b48ac4e6502b9bf",
+    "bytes": 4456
+   },
+   "amdgpu/liverpool_sdma1.bin": {
+    "sha256": "591c45ce34a433bd319e8061dfb5fce79ae0404209f8180f2ef5edc6fd761758",
+    "bytes": 4456
+   },
+   "edid/my_edid.bin": {
+    "sha256": "4d300029bbd7183f612b5bee5d48fd38ea513a4baf4d922bbbcbd3af638dae21",
+    "bytes": 256
+   }
+  },
+  "Baikal-B1-CUH-7216B-PRO": {
+   "amdgpu/gladius_ce.bin": {
+    "sha256": "22a2ec4f43a3b97abb16afeffade5d244b015c738d431437ff6a3ded1dc92336",
+    "bytes": 8832
+   },
+   "amdgpu/gladius_me.bin": {
+    "sha256": "033849ef137a3628fb6d690089d4b6133ca3f6e070de26f62a95a9903aa5d0ae",
+    "bytes": 17024
+   },
+   "amdgpu/gladius_mec.bin": {
+    "sha256": "0638f53c340d69d6eb6fd25e3e6e90b36708c6ae641758ec2a69aa7b7c1dfbe9",
+    "bytes": 17024
+   },
+   "amdgpu/gladius_mec2.bin": {
+    "sha256": "0638f53c340d69d6eb6fd25e3e6e90b36708c6ae641758ec2a69aa7b7c1dfbe9",
+    "bytes": 17024
+   },
+   "amdgpu/gladius_pfp.bin": {
+    "sha256": "ff93c9858c6f6ff38223814dad699620aac7843d35eac1e01fc0614e5c767b7c",
+    "bytes": 17024
+   },
+   "amdgpu/gladius_rlc.bin": {
+    "sha256": "b3601d5c587b804bef9af3607bb6ff2f13bc4d984e1e0a2e8821c843de5d3edc",
+    "bytes": 8448
+   },
+   "amdgpu/gladius_sdma.bin": {
+    "sha256": "06dbfcd788975b1a703c7849bde51abf1ab1a4afb06bac2aca3de8bfeb44bdb5",
+    "bytes": 4456
+   },
+   "amdgpu/gladius_sdma1.bin": {
+    "sha256": "a5acc8a3f87e597809a2c3b69a6d8b2106935875397a888b7af496223ad25640",
+    "bytes": 4456
+   },
+   "edid/my_edid.bin": {
+    "sha256": "789feb046022d437a7bc9375bdc1e7efd1dd6b76e5471c49ec373d41bf466a6e",
+    "bytes": 256
+   }
+  },
+  "Belize-B0-CUH-1215A-Phat": {
+   "amdgpu/liverpool_ce.bin": {
+    "sha256": "22a2ec4f43a3b97abb16afeffade5d244b015c738d431437ff6a3ded1dc92336",
+    "bytes": 8832
+   },
+   "amdgpu/liverpool_me.bin": {
+    "sha256": "033849ef137a3628fb6d690089d4b6133ca3f6e070de26f62a95a9903aa5d0ae",
+    "bytes": 17024
+   },
+   "amdgpu/liverpool_mec.bin": {
+    "sha256": "a80faf14822249fbcb006346ede97d010a75d11bf9da28e67e0f58fd69b9d121",
+    "bytes": 17024
+   },
+   "amdgpu/liverpool_mec2.bin": {
+    "sha256": "a80faf14822249fbcb006346ede97d010a75d11bf9da28e67e0f58fd69b9d121",
+    "bytes": 17024
+   },
+   "amdgpu/liverpool_pfp.bin": {
+    "sha256": "0e73c1941db9bfd44162f254d8305de49de7a26749d90b47b41c56b79b705a23",
+    "bytes": 17024
+   },
+   "amdgpu/liverpool_rlc.bin": {
+    "sha256": "8c26efaac42f508042b8db0ed04efe7a2ee5e30ad3ae139f0846fbb3cf85abca",
+    "bytes": 6400
+   },
+   "amdgpu/liverpool_sdma.bin": {
+    "sha256": "8716f882cbb8b4446e7c3a20d6509e8984df65c7b771fca89b48ac4e6502b9bf",
+    "bytes": 4456
+   },
+   "amdgpu/liverpool_sdma1.bin": {
+    "sha256": "591c45ce34a433bd319e8061dfb5fce79ae0404209f8180f2ef5edc6fd761758",
+    "bytes": 4456
+   },
+   "edid/my_edid.bin": {
+    "sha256": "7b8e4caeb94696058ca51181818c2b8e1b58f88a99915fea8a89d74626ff548d",
+    "bytes": 256
+   }
+  },
+  "Belize-B0-CUH-2016b-Slim": {
+   "amdgpu/liverpool_ce.bin": {
+    "sha256": "22a2ec4f43a3b97abb16afeffade5d244b015c738d431437ff6a3ded1dc92336",
+    "bytes": 8832
+   },
+   "amdgpu/liverpool_me.bin": {
+    "sha256": "033849ef137a3628fb6d690089d4b6133ca3f6e070de26f62a95a9903aa5d0ae",
+    "bytes": 17024
+   },
+   "amdgpu/liverpool_mec.bin": {
+    "sha256": "a80faf14822249fbcb006346ede97d010a75d11bf9da28e67e0f58fd69b9d121",
+    "bytes": 17024
+   },
+   "amdgpu/liverpool_mec2.bin": {
+    "sha256": "a80faf14822249fbcb006346ede97d010a75d11bf9da28e67e0f58fd69b9d121",
+    "bytes": 17024
+   },
+   "amdgpu/liverpool_pfp.bin": {
+    "sha256": "0e73c1941db9bfd44162f254d8305de49de7a26749d90b47b41c56b79b705a23",
+    "bytes": 17024
+   },
+   "amdgpu/liverpool_rlc.bin": {
+    "sha256": "8c26efaac42f508042b8db0ed04efe7a2ee5e30ad3ae139f0846fbb3cf85abca",
+    "bytes": 6400
+   },
+   "amdgpu/liverpool_sdma.bin": {
+    "sha256": "8716f882cbb8b4446e7c3a20d6509e8984df65c7b771fca89b48ac4e6502b9bf",
+    "bytes": 4456
+   },
+   "amdgpu/liverpool_sdma1.bin": {
+    "sha256": "591c45ce34a433bd319e8061dfb5fce79ae0404209f8180f2ef5edc6fd761758",
+    "bytes": 4456
+   },
+   "edid/my_edid.bin": {
+    "sha256": "1b082567738ba06842e27a0c4204bdde14c3a3f1e017354992951c607d8c9061",
+    "bytes": 256
+   }
+  }
+ },
+ "observations": [
+  "Liverpool CE/ME/MEC/MEC2/PFP/RLC/SDMA/SDMA1 are byte-identical across Belize CUH-1215A, Belize CUH-2016B, Baikal CUH-2016B and Baikal CUH-2216A.",
+  "Gladius (Baikal CUH-7216B Pro) CE and ME equal Liverpool; MEC, PFP, RLC, SDMA, SDMA1 differ.",
+  "MEC and MEC2 are byte-identical on both GPUs.",
+  "EDID files differ per console and describe the attached display, not the console.",
+  "No Aeolia console dump is present; Aeolia firmware identity is unverified."
+ ],
+ "portable_build_input": "Set CONFIG_EXTRA_FIRMWARE_DIR from a build variable pointing at a verified local directory; the previously recorded workstation directory no longer exists."
+}

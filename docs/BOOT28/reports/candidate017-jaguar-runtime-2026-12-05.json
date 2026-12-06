@@ -17,7 +17,10 @@
       "physical_storage_written": false
     },
     "system_partition_sha256": "6bf1280106a02658572470dafde9d035c57d10e11c1c73d9d688782f8dc13214",
-    "vbmeta_partition_sha256": "dd142154369d8f66f14cb7e69e9f1a9b5ed24bdc9c4e0c9d3d261c0c87282c2b"
+    "vbmeta_signed_payload_bytes": 12288,
+    "vbmeta_signed_payload_sha256": "dd142154369d8f66f14cb7e69e9f1a9b5ed24bdc9c4e0c9d3d261c0c87282c2b",
+    "vbmeta_partition_bytes": 4194304,
+    "vbmeta_partition_sha256": "7873f3000f4b71c049641ba4c94527a21794a61d713d1adde0ba75506608d239"
   },
   "build": {
     "consumer_report": "ps4-jaguar-isa-consumer-build-2026-12-05.json",

@@ -1,0 +1,43 @@
+# BOOT28 PS4 override of Ruby's camera provider init declaration.
+#
+# Only the "disabled" keyword is added. The service, its executable, user,
+# group, capabilities, rlimits and task profiles are unchanged, so the HAL stays
+# declared and can still be started by name for diagnostics:
+#
+#     setprop ctl.start vendor.camera-provider-2-7-legacy-wrapper
+#
+# Why it must not start automatically on PS4
+# -----------------------------------------
+# This provider loads /vendor/lib64/libcros_ml_core_internal.so, which embeds
+# OpenCV 4.13.0 compiled with a CPU baseline that requires AVX2 and FMA3. AMD
+# Jaguar implements neither. The library's static initializer runs
+# cv::HWFeatures::initialize(), which fails the baseline check and calls
+# cv::error(-215); that path then writes through a null pointer, so the process
+# dies with SIGSEGV before serving any request. Observed in Candidate 022 under
+# strict Jaguar QEMU TCG: 31 SIGSEGVs with the backtrace
+# cv::error -> cv::HWFeatures::initialize -> _GLOBAL__sub_I_system.cpp ->
+# linker64 call_constructors.
+#
+# Because the restart loop reached four crashes before sys.boot_completed, init
+# classified the process as a failing updatable component and began tearing the
+# boot down. The crash loop therefore blocks boot completion outright.
+#
+# OPENCV_SKIP_CPU_BASELINE_CHECK is deliberately NOT used: it would suppress the
+# check while leaving the compiled AVX2 and FMA3 code paths executable. The PS4
+# kernel ISA emulator covers only VPERMPS and the VBROADCASTSS/SD/F128 lane
+# moves, not the AVX2 integer instructions this library uses, so those paths
+# would fault as SIGILL instead.
+#
+# PlayStation 4 has no built-in camera. Camera support stays externally blocked
+# until the ChromeOS ML core is available as a Jaguar-compatible build; that
+# library is proprietary and cannot be recompiled here. Tracked in
+# docs/BOOT28/ruby-chromeos-platform-dependencies.md.
+
+service vendor.camera-provider-2-7-legacy-wrapper /vendor/bin/hw/android.hardware.camera.provider@2.7-service-legacy-wrapper
+    class hal
+    user system
+    group system
+    capabilities SYS_NICE
+    rlimit rtprio 10 10
+    task_profiles CameraServiceCapacity CameraServicePerformance
+    disabled

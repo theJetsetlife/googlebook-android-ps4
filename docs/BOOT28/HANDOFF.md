@@ -2,6 +2,83 @@
 
 Updated 2026-12-05. This is the current engineering handoff for Android 17 and the Googlebook Ruby desktop on PlayStation 4. It supersedes older status notes where they conflict.
 
+## December 5 late — Candidate 022 reaches System Server; camera crash loop is the next blocker
+
+Candidate 022 with a DRM device attached reaches acceptance gate 6 under strict
+Jaguar QEMU TCG: ART, Zygote and `system_server` all initialize. Candidate 023 is
+assembling to clear the next blocker. Reports:
+[`candidate022-ruby-rust-restore-2026-12-05.json`](reports/candidate022-ruby-rust-restore-2026-12-05.json),
+[`ruby-chromeos-platform-dependencies.md`](ruby-chromeos-platform-dependencies.md).
+
+- **The graphics allocator failure was absent hardware, not a defect.** With
+  `virtio-gpu-pci` attached, `vendor.graphics.allocator` exits 1 zero times
+  (42 times without it) and serves `IAllocator/default`. SurfaceFlinger then
+  starts, selects a 60 Hz mode and sets power mode 2, and Zygote starts once and
+  is never killed. Ruby's `libminigbm_gralloc.so` probes `/dev/dri/renderD128+`
+  then `/dev/dri/card0+` and stores a null driver when every `drv_create` fails;
+  its `onrestart restart surfaceflinger` is what produced the earlier cycling.
+  This is virtio graphics and says nothing about Liverpool or Gladius.
+- **`system_server` runs** and resolves memtrack, power, light and system-suspend
+  HALs. QEMU-tested only.
+- **Boot completion is blocked by Ruby's camera providers.** Both crash in
+  `cv::HWFeatures::initialize()` inside GBVENDOR `libcros_ml_core_internal.so`
+  (OpenCV 4.13.0), which calls `cv::error(-215)` and then writes through a null
+  pointer. The compiled baseline requires AVX2 and FMA3; Jaguar has neither. The
+  tombstone backtrace places the failure in `linker64 call_constructors` during
+  dynamic linking, so the library loads at process startup and camera presence is
+  irrelevant. At 753 s init reported the provider "exited 4 times before boot
+  completed" and began tearing the boot down, so this crash loop is a
+  boot-completion blocker. This corrects the Candidate 011 "AVX baseline" note.
+  `OPENCV_SKIP_CPU_BASELINE_CHECK` is deliberately not used: the kernel ISA
+  emulator covers only `VPERMPS` and the `VBROADCASTSS/SD/F128` lane moves, not
+  the AVX2 integer instructions this library uses, so suppressing the check would
+  convert a clean error into SIGILL. Candidate 023 marks both providers
+  `disabled` while leaving them declared and startable by name; camera support is
+  externally blocked pending a Jaguar-compatible build of a proprietary library.
+- **Authenticated ADB was blocked by a ChromeOS firmware dependency.** Ruby's
+  `/vendor/bin/init.adbd-killer.sh` reads the GBB ADB guard with
+  `futility gbb --get --flash --flags`. PS4 has no ChromeOS firmware, so
+  `ro.vendor.adbd.unsafe` is never set, `service.adb.listen_addrs` stays
+  `tcp:localhost:5555`, and adbd binds only to the guest loopback where QEMU host
+  forwarding cannot reach it (`authorized=false`, 0 observations).
+  `device/sony/ps4/vendor/init.adbd-killer.sh` keeps the vendor's property
+  contract and replaces only the firmware read; `ro.adb.secure=1` and the staged
+  `/product` `adb_keys` still gate access. Regression test:
+  `tests/test_ps4_adbd_killer.py`.
+- **Open: heavy SHA-NI emulation.** The kernel Jaguar emulator counted over 159
+  million emulated instructions by 515 s, dominated by `SHA256RNDS2`,
+  `SHA256MSG1` and `SHA256MSG2` in ordinary processes (`cp`, `log`, `init`,
+  `netd`), plus AVX-VNNI in a texture thread. Ruby's restored `libcrypto.so`
+  contains 56 SHA-NI instructions in the BoringSSL FIPS module region, but the
+  faulting instruction pointers are not yet attributed to a mapping; that needs
+  `/proc/<pid>/maps` over ADB. AVX2 in the same library is not emulated, so AVX2
+  dispatch appears correct while the SHA-NI path is reached. Performance cost on
+  physical Jaguar is unmeasured.
+- **Open: `/vendor` is mounted directly on `GBVENDOR` with no dm-verity**, and
+  vbmeta carries no GBVENDOR descriptor (53 retained descriptors cover boot,
+  init_boot, product, pvmfw, system, system_dlkm, system_ext, vendor,
+  vendor_boot, vendor_dlkm). That is why the Candidate 023 vendor overlay needs
+  no re-signing, and it is a development-configuration gap to close before any
+  production claim.
+- **Tooling:** `scripts/build-ruby-vendor-candidate.py` now accepts
+  `--allow-fakeroot`, matching `build-runtime-system-candidate.py`, so an
+  unprivileged cleanroom host can repack the vendor EROFS; the metadata
+  round-trip passed and SELinux labels, modes and ownership were preserved.
+  `scripts/run-boot28-qemu-probe.py` now rejects an output path too long for a
+  108-byte UNIX socket before creating anything, which silently aborted one run.
+
+## December 5 late — Candidate 022 clears the casefolding blocker
+
+Current candidate: Candidate 022 (`candidate022-ruby-rust-restore`, SHA-256 `f2781645e893ce14c6c46198ccc56dfa608de93e9990ae0ee252b3e4034ab5eb`). Report: [`reports/candidate022-ruby-rust-restore-2026-12-05.json`](reports/candidate022-ruby-rust-restore-2026-12-05.json).
+
+- Cause of the Candidate 020 hang: `casefolding_remover` failed dynamic linking (exit 1), so `ro.casefolding.adjusted` was never set and init's untimed `wait_for_prop` blocked post-fs-data. Ruby's Rust objects and the pinned AOSP rebuilds (rustc 1.93.1) disagree on v0 crate disambiguators. The pinned tree cannot rebuild Ruby's prebuilt Rust consumers, so Candidate 022 restores Ruby's own coherent set: 60 files (55 Rust dylibs, `aconfigd-system`, `prng_seeder`, `keystore2`, `libcrypto.so`, `libssl.so`) byte-identical from the locked Ruby system partition.
+- QEMU-tested, strict Jaguar TCG, no GPU device (600 s): `casefolding_remover` exits 0, post-fs-data completes, and keystore2, apgetty, Zygote, SurfaceFlinger and adbd start. No SIGILL, unhandled Jaguar instruction or panic.
+- Earliest remaining failure: Ruby's minigbm `vendor.graphics.allocator` exits 1 with no `/dev/dri` node; its `onrestart` cycles SurfaceFlinger and Zygote (42 cycles), and `system_server` is not reached. Ruby's minigbm includes `amdgpu` and `virtio_gpu` backends, so the next diagnostic run attaches virtio-gpu (userspace diagnostic only, not Liverpool validation).
+- Camera providers (`camera-provider-2-7-legacy-wrapper`, `camera.provider-usb`) SIGSEGV repeatedly. Statically, the OpenCV 4.13.0 baseline compiled into GBVENDOR `libcros_ml_core_internal.so` requires AVX2 and FMA3, which Jaguar lacks. That corrects the Candidate 011 "AVX baseline" note. The runtime banner still needs logcat.
+- Candidate 021 (`candidate021-casefold-diagnostic`) is incomplete (assembly interrupted, no `candidate.json`) and was never booted; it is preserved, not superseded by inference.
+- Reproducibility gap (open): the audited PS4 kernel config sets `CONFIG_EXTRA_FIRMWARE` (Liverpool/Gladius amdgpu, MT7668 and Marvell Wi-Fi, regulatory.db) with `CONFIG_EXTRA_FIRMWARE_DIR` pointing at a workstation directory that no longer exists. The firmware is proprietary and must not enter Git; it needs to become a documented, checksum-locked external input with a portable directory variable. The QEMU-only diagnostic kernel `boot28-qemu-virtio-gpu-rng-20261205-002` clears `CONFIG_EXTRA_FIRMWARE` (QEMU emulates none of that hardware) and adds `CONFIG_DRM_VIRTIO_GPU=y` and `CONFIG_HW_RANDOM_VIRTIO=y`; it is never a PS4 deployment kernel.
+- Candidate 022 already carries the ADB-staged product image (`candidate012-product-004`), so authenticated ADB over the loopback-forwarded port is the next diagnostic step.
+
 ## December 5 continuation — corrected Jaguar CPU profile and Candidate 017 blocker
 
 The strict QEMU CPU profile now uses the Aeolia evidence sample's AMD Family 22, Model 17, Stepping 3 identity and enables AES-NI/PCLMULQDQ. The local `Console Hacking 2015: Penguins on Aeolia` dump reports AES, PCLMULQDQ, AVX, F16C, BMI1 and XSAVEOPT, while AMD's GDC 2024 Jaguar matrix and LLVM's `btver2` table corroborate the Jaguar feature baseline. InstLatx64 independently lists Sony PS4 Jaguar as `00710FXX`, without a linked detailed dump. This remains one console sample, not an all-SKU guarantee. QEMU TCG cannot expose `fxsr-opt`, `osvw`, `topoext`, or `misalignsse`; these are reported as unmodeled.
@@ -21,6 +98,12 @@ Candidate 017 has SHA-256 `3101ae150bda2d0865ce3cd4cc209fdf337cf26d27d5070b9b5c9
 Two strict Jaguar TCG runs and one separate fast-KVM diagnostic used the same Candidate 017 image, rebuilt VAES-capable kernel (`c7a6daa5de9337ff6772724b8b83e3c04743494873eda9b23110a452b2fbd4f5`), QEMU 11.1.3 binary, and generated bootargs. All three reached Android first-stage init, mounted system/vendor/product, and scanned 46 preinstalled APEXes. All three then observed `apexd-bootstrap` exit with SIGSEGV, followed by init's configured `bootstrap-apexd-failed` reboot. That reboot is a consequence of the bootstrap failure, not a separate root cause. Run 001 also recorded an ext4 workqueue rescuer creation error (`-EINTR`) and loop38 mount failure; neither the other TCG run nor the KVM run reproduced those messages, while the APEX bootstrap SIGSEGV recurred.
 
 None of the three runs logged an unhandled Jaguar instruction, init SIGILL, or kernel panic. None reached `sys.boot_completed=1`, authenticated ADB, or Ruby startup. The KVM reproduction weakens a TCG-only CPU-model explanation, but does not establish the failing code path or rule out a shared runtime-dispatch defect. The ext4 workqueue error is intermittent and not established as the SIGSEGV cause. No process backtrace was captured, so the direct cause remains unresolved. The run IDs, hashes, exact classifications, and excluded bad-input attempt are recorded in [the Candidate 017 runtime report](reports/candidate017-jaguar-runtime-2026-12-05.json). Candidate 016's earlier Rust `prng_seeder` symbol failure remains a later, separate blocker.
+
+## Candidate 018 runtime — December 5
+
+Candidate 018 (`d6b73170…f919bfe`) was run under the pinned strict-Jaguar TCG profile using the rebuilt VAES-capable kernel and the verified development-signed image. The raw candidate was the read-only QCOW2 backing file; all guest writes went to a disposable overlay on the external BOOT28 build drive. Android first-stage init mounted system/vendor/product, scanned all 46 preinstalled APEXes, activated all 46, and `apexd-bootstrap` exited successfully. No unhandled Jaguar instruction, init SIGILL, or kernel panic was recorded. This resolves the previously repeatable Candidate 017 APEX bootstrap failure for this Candidate 018 run.
+
+The run was stopped after roughly 200 guest seconds because the Rust `prng_seeder` service repeatedly failed dynamic linking: `/system/bin/prng_seeder` requires `_RNvXs_NtNtCs3muCc2pKEYq_12clap_builder4util9any_valueNtB4_8AnyValueNtNtCsg19FCrmXdWJ_4core3fmt5Debug3fmt`, which `/system/lib64/libclap_builder.dylib.so` does not provide. `apgetty` also exited with status 1; its cause was not diagnosed in this run. The vendor `i2c_smbus`, `joydev`, and additional modules reported a `.gnu.linkonce.this_module` size mismatch against the tested kernel and failed insertion. Android boot completion, ADB authorization, SurfaceFlinger, Ruby, and hardware acceleration remain unverified. Full run evidence and hashes are in [the Candidate 018 runtime report](reports/candidate018-jaguar-runtime-2026-12-05.json); serial and QEMU artifacts remain under `$BOOT28_BUILD_ROOT/reports/candidate018-apex-bootstrap/strict-jaguar-tcg-20261205/`.
 
 ## Latest runtime evidence — December 4 evening
 
@@ -47,7 +130,7 @@ Preserve the original Googlebook Ruby desktop and existing PS4 stack: ACK 6.18.2
 ## GitHub repository
 
 - Canonical repository: <https://github.com/theJetsetlife/googlebook-android-ps4>
-- Commit verified changes and push directly to `cleanroom`, the sole GitHub branch.
+- Keep intermediate work local and push directly to `cleanroom` at verified major milestones. It is the sole GitHub branch.
 - The consolidation commit preserves the prior remote branch heads in its ancestry while keeping the clean-room source tree. The GitHub repository description identifies the project as Android 17 Googlebook/Ruby development for PS4.
 - The GitHub repository is private. Proprietary Googlebook/Ruby base images are required and included as versioned private release assets, with their file/chunk hashes locked in `docs/BOOT28/ruby-image-bundle-candidate016-2026-12-05.json`. Keep image blobs out of ordinary Git commits. AVB/ADB private keys and PS4 firmware remain excluded; see `CLEANROOM-BUILD.md` for restore steps.
 

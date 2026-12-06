@@ -6,7 +6,7 @@ Contributions should preserve the Googlebook Ruby desktop target and the existin
 
 Use the [clean-room build guide](docs/BOOT28/CLEANROOM-BUILD.md) to prepare the pinned Android 17 source. It supports Fish and Bash on native Linux, Arch/CachyOS, Debian, and Debian under WSL2. Keep the full AOSP checkout and build output outside the Git repository.
 
-The repository is private. Commit verified changes and push them directly to `cleanroom`, the sole GitHub branch.
+The repository is private. Keep intermediate work local. At a major milestone, push the source, reproducible steps, and verification evidence together to `cleanroom`, the sole GitHub branch.
 
 ## Private Ruby image inputs
 

@@ -102,10 +102,15 @@ def main():
     parser.add_argument("--fsck-erofs", type=Path, required=True)
     parser.add_argument("--mkfs-erofs", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--allow-fakeroot", action="store_true",
+                        help="allow fakeroot metadata emulation when FAKEROOTKEY is set")
     args = parser.parse_args()
 
-    if os.geteuid() != 0:
-        raise SystemExit("Run through sudo to preserve Android ownership and SELinux metadata")
+    fakeroot_active = bool(os.environ.get("FAKEROOTKEY"))
+    if os.geteuid() != 0 and not (args.allow_fakeroot and fakeroot_active):
+        raise SystemExit(
+            "Run this script through sudo, or use fakeroot with --allow-fakeroot"
+        )
     is_gbvendor = args.source_gbvendor_image is not None
     source_image = (args.source_gbvendor_image if is_gbvendor
                     else args.source_vendor_image)

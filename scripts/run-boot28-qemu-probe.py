@@ -348,6 +348,23 @@ def adb_monitor(binary, host_port, private_key, stop_event, output_dir):
         log.close()
 
 
+def observe_apex_bootstrap(serial_text):
+    """Read the latest bootstrap service attempt, independently of the main apexd."""
+    attempt = serial_text.rsplit("init: ... started service 'apexd-bootstrap' has pid ", 1)[-1]
+    scanned = re.search(r"apexd-bootstrap: Successfully scanned (\d+) preinstalled APEXes", attempt)
+    activated = re.search(r"apexd-bootstrap: Activated (\d+) packages\.", attempt)
+    terminal = re.search(
+        r"init: Service 'apexd-bootstrap' \(pid \d+\) "
+        r"(?:exited with status (\d+)|received (SIG[A-Z0-9]+))\b", attempt)
+    return {
+        "preinstalled_scanned": int(scanned[1]) if scanned else None,
+        "packages_activated": int(activated[1]) if activated else None,
+        "exit_status": int(terminal[1]) if terminal and terminal[1] else None,
+        "signal": terminal[2] if terminal else None,
+        "failure_reboot_requested": "init: Got shutdown_command 'reboot,bootloader,bootstrap-apexd-failed'" in attempt,
+    }
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--candidate", type=Path, required=True)
@@ -370,6 +387,8 @@ def main():
                         help="Android adbkey.pub already staged in the guest; selects its matching local private key and enables loopback-only forwarding")
     parser.add_argument("--adb-host-port", type=int, default=5555)
     parser.add_argument("--adb-guest-port", type=int, default=5555)
+    parser.add_argument("--virtio-rng", action="store_true",
+                        help="supply host kernel entropy to a guest built with CONFIG_HW_RANDOM_VIRTIO")
     parser.add_argument("--virtio-gpu", action="store_true",
                         help="attach a 2D Virtio GPU for independent Android DRM diagnostics")
     parser.add_argument("--virtio-gpu-gl", action="store_true",
@@ -462,6 +481,9 @@ def main():
         parser.error("Boot arguments exceed BOOT28 kernel command-line limit")
 
     output = args.output.resolve()
+    # sockaddr_un.sun_path holds 108 bytes including the terminating NUL.
+    if len(os.fsencode(output / "qmp.sock")) > 107:
+        parser.error(f"Output path is too long for the QMP UNIX socket: {output}")
     output.mkdir(parents=True, exist_ok=False)
     output.chmod(0o700)
     os.umask(0o077)
@@ -498,6 +520,9 @@ def main():
     if args.adb_public_key:
         command.extend(["-netdev", f"user,id=net0,restrict=on,hostfwd=tcp:127.0.0.1:{args.adb_host_port}-:{args.adb_guest_port}",
                         "-device", "virtio-net-pci,netdev=net0"])
+    if args.virtio_rng:
+        command.extend(["-object", "rng-random,id=entropy0,filename=/dev/urandom",
+                        "-device", "virtio-rng-pci,rng=entropy0"])
     if args.virtio_gpu:
         command.extend(["-device", "virtio-gpu-pci"])
     if args.virtio_gpu_gl:
@@ -660,6 +685,7 @@ def main():
         "system_mounted": bool(re.search(r"target=/system,type=erofs\)=0", serial_text)),
         "vendor_mounted": bool(re.search(r"target=/vendor,type=erofs\)=0", serial_text)),
         "product_mounted": bool(re.search(r"target=/product,type=erofs\)=0", serial_text)),
+        "apexd_bootstrap": observe_apex_bootstrap(serial_text),
         "jaguar_isa_unhandled_instruction": "jaguar_isa: unhandled" in serial_text,
         "init_sigill": bool(re.search(r"(?:traps: init\[1\].*invalid opcode|Fatal signal 4.*tid 1 \(init\))", serial_text)),
         "kernel_panic": "Kernel panic - not syncing:" in serial_text,
