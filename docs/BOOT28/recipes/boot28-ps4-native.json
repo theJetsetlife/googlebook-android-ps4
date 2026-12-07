@@ -169,9 +169,9 @@
       "size": 268435456
     }
   ],
-  "physical_storage_written": false,
+  "physical_storage_written": true,
   "physical_ps4_boot_tested": false,
-  "boot_method": "External PS4 payload loader loads boot/bzImage and boot/initramfs.cpio.gz with boot/bootargs.txt and boot/vram.txt",
+  "boot_method": "Existing GB01 recovery-v2 payload via GoldHEN BinLoader TCP 9090, reading the four boot files from the HDD EFI-SYSTEM FAT32 root; prepared Cruzer provides the same boot files as an alternative.",
   "development_only": true,
   "hardware_requirements": [
     "PS4 loader handoff, USB storage enumeration, AMDGPU KMS, HWC3 presentation and Ruby startup require physical console testing"
@@ -179,7 +179,7 @@
   "artifacts": {
     "BOOT28-PS4-native.raw": {
       "bytes": 19786646016,
-      "sha256": "8add9f29ef4c36757951e3dc57b9ec6a0d12ce08c199dffdc2a640ced5e9d74d"
+      "sha256": "00a96192f380076802ef753d86a65e319717df17f10f1df7e56d41fd20073206"
     },
     "boot/bootargs.txt": {
       "bytes": 691,
@@ -206,8 +206,28 @@
       "sha256": "4f71bb761ace37c88826cd8cc1c948e1cf5b5d0cd153dc651a6efdb3dfb9f2b1"
     },
     "install-boot28-native.py": {
-      "bytes": 2425,
-      "sha256": "e727781314d68b81c68a12903a977616b4f4f25f2356ff980d1bf5cb4cdb4642"
+      "bytes": 4185,
+      "sha256": "60db2e9d24520d14ae5daf737d98e1163f1dd7d976c0c5b43d03b7e0a052a0eb"
+    },
+    "boot-fat32.img": {
+      "bytes": 67108864,
+      "sha256": "ffb127d53baf9d83f6cf07005c14db0e0180ac9e89a13f49b0b14d6d78f0c6a6"
+    },
+    "loader/googlebook-loader.bin": {
+      "bytes": 329152,
+      "sha256": "6e6a84e5adc966c55c74cfa5fde3451d3c1cd5177b2f63f06675cb221744edfe"
+    },
+    "loader/launch-loader.py": {
+      "bytes": 763,
+      "sha256": "0ea89a8d78e8afbd17cb0aeb6fa39d8c16b938cbaabcb19108ca800b4842fa6c"
+    },
+    "PS4-BOOT.txt": {
+      "bytes": 964,
+      "sha256": "fe7c0fe996638f23e2ed56d2088de07a87b6da333fbb6339f3385dc154f68ab9"
+    },
+    "installation-Z9M9PFMFT.json": {
+      "bytes": 339,
+      "sha256": "9f3b10d4fc367a78a6f171cc015874fab04a9e7dfeb4e265feb27641f4327d2e"
     }
   },
   "graphics": {
@@ -227,5 +247,30 @@
     "avb": "Preserved Android AVB descriptors and RSA4096 signature verified. Only physical GBVENDOR changed, which has no AVB descriptor.",
     "first_stage_mounts": "GBVENDOR=/vendor, GBRUNCH=/oem, GBLOG persistent logs"
   },
-  "source_revision": "43575296c79ba4335903bd13ba065f57263b7083"
+  "source_revision": "43575296c79ba4335903bd13ba065f57263b7083",
+  "base_image_before_fat32_sha256": "8add9f29ef4c36757951e3dc57b9ec6a0d12ce08c199dffdc2a640ced5e9d74d",
+  "hdd_boot_partition": {
+    "label": "EFI-SYSTEM",
+    "filesystem": "FAT32",
+    "volume_label": "BOOT28",
+    "bytes": 67108864,
+    "sha256": "ffb127d53baf9d83f6cf07005c14db0e0180ac9e89a13f49b0b14d6d78f0c6a6",
+    "files": [
+      "bzImage",
+      "initramfs.cpio.gz",
+      "bootargs.txt",
+      "vram.txt"
+    ]
+  },
+  "installation": {
+    "model": "TOSHIBA MQ04ABF100",
+    "serial": "Z9M9PFMFT",
+    "stable_device": "/dev/disk/by-id/usb-JMicron_Tech_DD56419883AC7-0:0",
+    "capacity_bytes": 1000204886016,
+    "full_image_readback_sha256": "00a96192f380076802ef753d86a65e319717df17f10f1df7e56d41fd20073206",
+    "gpt_matches_manifest": true,
+    "result": "installed and verified",
+    "boot_files_verified": true,
+    "partition_count_verified": 33
+  }
 }

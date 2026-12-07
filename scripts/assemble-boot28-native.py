@@ -22,6 +22,7 @@ def main():
     p.add_argument('--boot-bundle', type=Path, required=True)
     p.add_argument('--gbvendor', type=Path, required=True)
     p.add_argument('--output', type=Path, required=True)
+    p.add_argument('--boot-fat32-image', type=Path, help='FAT32 filesystem containing the four loader inputs')
     a = p.parse_args()
     expected = '3c4d80f385e382dfe851b2accaa67d437db58bdb782f38b59901e7166e3eee73'
     if sha(a.kernel) != expected:
@@ -77,6 +78,13 @@ def main():
             block = min(remaining,1024*1024)
             dest.write(bytes(block))
             remaining -= block
+    if a.boot_fat32_image:
+        boot_partition = next(v for v in parts if v['label'] == 'EFI-SYSTEM')
+        if a.boot_fat32_image.stat().st_size != boot_partition['size']:
+            raise SystemExit('FAT32 image must match the EFI-SYSTEM partition size')
+        with image.open('r+b') as destination, a.boot_fat32_image.open('rb') as source:
+            destination.seek(boot_partition['offset'])
+            shutil.copyfileobj(source, destination)
     manifest = dict(candidate='BOOT28-PS4-native', baseline=str(a.baseline),
                     kernel_base='3938c8d97142d5cf31543aa96f864a2cf832dda0',
                     partitions=parts, physical_storage_written=False,
