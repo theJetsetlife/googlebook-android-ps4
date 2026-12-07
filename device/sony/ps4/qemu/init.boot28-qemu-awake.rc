@@ -1,0 +1,26 @@
+# QEMU-only. Not installed in PS4 candidates. Used from candidate024q-virgl-008
+# on; earlier QEMU candidates install init.boot28-qemu.rc.
+#
+# Ruby boots with androidboot.init_rc=/oem/init.gbrunch.rc, which imports a
+# fixed list of rc files, so a new file in /vendor/etc/init is never read. The
+# QEMU probe instead boots with androidboot.init_rc pointing here (probe option
+# --init-rc); this file imports the normal boot rc unchanged and adds one
+# action.
+#
+# Strict Jaguar TCG runs Android many times slower than hardware, so the
+# system_server watchdog (60 s) kills it while it is still making progress.
+# AOSP scales that and other hardware timeouts by ro.hw_timeout_multiplier;
+# Cuttlefish sets it from the androidboot.hw_timeout_multiplier boot argument
+# in the same way. Without the argument the value stays at the default of 1.
+import /oem/init.gbrunch.rc
+
+on early-init
+    setprop ro.hw_timeout_multiplier ${ro.boot.hw_timeout_multiplier:-1}
+
+# The desktop suspends to RAM after an idle period. Under QEMU, resuming from
+# S3 left the virtio-gpu control queue and the virtio block queue stalled
+# (SurfaceFlinger, the gralloc allocator and the ext4 journal thread blocked
+# in D state; candidate024q-virgl-007), so a QEMU session cannot survive its
+# first idle suspend. Hold a kernel wake lock for the whole QEMU session.
+on boot
+    write /sys/power/wake_lock boot28-qemu-session
