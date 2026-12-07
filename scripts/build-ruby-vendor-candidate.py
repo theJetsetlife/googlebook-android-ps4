@@ -214,6 +214,25 @@ def main():
         })
 
     for relative, source in additions:
+        # Newly required configuration subdirectories inherit their nearest
+        # existing parent's owner, mode and SELinux context.
+        for directory in reversed(list(relative.parents)[:-1]):
+            dest_dir = _HELPERS.safe_tree_path(tree, directory)
+            if dest_dir.exists():
+                continue
+            parent = dest_dir.parent
+            parent_stat = parent.lstat()
+            parent_key = parent.relative_to(tree).as_posix()
+            label = captured_xattrs.get(parent_key, {}).get("security.selinux")
+            if label is None:
+                label = os.getxattr(parent, "security.selinux", follow_symlinks=False)
+            dest_dir.mkdir(mode=stat.S_IMODE(parent_stat.st_mode))
+            os.chown(dest_dir, parent_stat.st_uid, parent_stat.st_gid)
+            os.utime(dest_dir, ns=(EPOCH * 10**9, EPOCH * 10**9))
+            if native_labels:
+                os.setxattr(dest_dir, "security.selinux", label, follow_symlinks=False)
+            else:
+                captured_xattrs.setdefault(directory.as_posix(), {})["security.selinux"] = label
         destination = _HELPERS.safe_tree_path(tree, relative)
         if destination.exists() or destination.is_symlink():
             raise SystemExit(f"Addition destination already exists in Ruby vendor: {relative}")

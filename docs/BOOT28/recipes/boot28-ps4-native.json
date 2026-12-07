@@ -1,5 +1,5 @@
 {
-  "candidate": "BOOT28-PS4-native",
+  "candidate": "BOOT28-PS4-FIRSTBOOT-FIX1",
   "baseline": "/run/media/majorxghost/BOOT28_BUILD/preserved/desktop-working-candidate024q-virgl-010-2026-12-07/candidate/assembled/BOOT28-development.raw",
   "kernel_base": "3938c8d97142d5cf31543aa96f864a2cf832dda0",
   "partitions": [
@@ -171,7 +171,7 @@
   ],
   "physical_storage_written": true,
   "physical_ps4_boot_tested": false,
-  "boot_method": "Existing GB01 recovery-v2 payload via GoldHEN BinLoader TCP 9090, reading the four boot files from the HDD EFI-SYSTEM FAT32 root; prepared Cruzer provides the same boot files as an alternative.",
+  "boot_method": "GoldHEN BinLoader TCP 9090 launches existing recovery-v2 payload; HDD FAT32 and Cruzer roots contain the four updated boot files.",
   "development_only": true,
   "hardware_requirements": [
     "PS4 loader handoff, USB storage enumeration, AMDGPU KMS, HWC3 presentation and Ruby startup require physical console testing"
@@ -179,15 +179,15 @@
   "artifacts": {
     "BOOT28-PS4-native.raw": {
       "bytes": 19786646016,
-      "sha256": "00a96192f380076802ef753d86a65e319717df17f10f1df7e56d41fd20073206"
+      "sha256": "3902ac3f376859ecadac5b8ec1349ed456dc494a8a32a5b8a96235f7e0d98b8d"
     },
     "boot/bootargs.txt": {
-      "bytes": 691,
-      "sha256": "3323c6f1098cd89c3c85d58acca5562c1cec773c16add9d32a2f9be54b59e7c0"
+      "bytes": 883,
+      "sha256": "f33dc98e308f0b470d122339c9a4c88ef71ac644f150f663300073a992120b46"
     },
     "boot/bzImage": {
-      "bytes": 19395584,
-      "sha256": "3c4d80f385e382dfe851b2accaa67d437db58bdb782f38b59901e7166e3eee73"
+      "bytes": 19448832,
+      "sha256": "0f80e34a2e5d9de4f3fcc70389a46ba8ab962cc490354cb37fb2ee15bc9be060"
     },
     "boot/fstab.android-desktop": {
       "bytes": 1705,
@@ -198,8 +198,8 @@
       "sha256": "9caf09fd32fcaea0ceac557ae937a853dfd9b0c2c74fb861f7c5b12cee7fa78e"
     },
     "boot/kernel.config": {
-      "bytes": 160944,
-      "sha256": "69bd8dec5a5b67065f542b8c3a577089dd7a2ed75380a4af255f62ea822827e2"
+      "bytes": 160922,
+      "sha256": "19aad286c4238af04dd0cd4f0730adef49bc0b489e3a8a5c8182ebded57e8fd3"
     },
     "boot/vram.txt": {
       "bytes": 5,
@@ -211,7 +211,7 @@
     },
     "boot-fat32.img": {
       "bytes": 67108864,
-      "sha256": "ffb127d53baf9d83f6cf07005c14db0e0180ac9e89a13f49b0b14d6d78f0c6a6"
+      "sha256": "bb44b6492a583f109b644184da5daa6dbb2b4844b550bd10813bee3998226fb8"
     },
     "loader/googlebook-loader.bin": {
       "bytes": 329152,
@@ -226,26 +226,34 @@
       "sha256": "fe7c0fe996638f23e2ed56d2088de07a87b6da333fbb6339f3385dc154f68ab9"
     },
     "installation-Z9M9PFMFT.json": {
-      "bytes": 339,
-      "sha256": "9f3b10d4fc367a78a6f171cc015874fab04a9e7dfeb4e265feb27641f4327d2e"
+      "bytes": 7033,
+      "sha256": "3afbd87d9c7bfb2d633ca1c8c1a1c5bbd636f9ed7a7c1e977cf7a892294c50e2"
+    },
+    "boot-update-receipt.json": {
+      "bytes": 547,
+      "sha256": "d5435210d848c857d91a3de75777c8c62095e13dfffbcabecb7867c5ddc44733"
+    },
+    "startup-partition-updates.json": {
+      "bytes": 581,
+      "sha256": "aca5feb922e6d7ba7747952410a21de171f0720ed5aba45a874621d3a0a101f5"
     }
   },
   "graphics": {
     "backend": "native",
     "mesa": "26.3.1",
     "android_api": 37,
-    "physical_gbvendor_sha256": "14552181511168bcb1f0916c7288c6acbbd58777ea4cbaa157f0fb8c94a5dba6",
+    "physical_gbvendor_sha256": "359045a5fa904e013e58614e9555cdfd1067b7493970f0d61275bb00b5418523",
     "hwc": "HWC3 DRM legacy KMS",
     "scanout": "linear",
-    "init_note": "Legacy init.boot28-qemu.rc filename now contains native init actions without wake lock or timeout override."
+    "init_note": "Native init.boot28-ps4.rc configured; legacy QEMU-named file is inert."
   },
   "verification": {
-    "kernel_sha256": "passed",
+    "kernel_sha256": "new kernel built successfully; embedded config matches resolved config; no external modules required",
     "native_vendor_erofs_and_selinux_roundtrip": "passed",
     "elf_architecture": "x86_64",
     "dynamic_partition_metadata": "lpdump passed, original Ruby super extents preserved",
     "avb": "Preserved Android AVB descriptors and RSA4096 signature verified. Only physical GBVENDOR changed, which has no AVB descriptor.",
-    "first_stage_mounts": "GBVENDOR=/vendor, GBRUNCH=/oem, GBLOG persistent logs"
+    "first_stage_mounts": "All partition identities retained; kernel GPT matches validated expanded layout; component readbacks passed"
   },
   "source_revision": "43575296c79ba4335903bd13ba065f57263b7083",
   "base_image_before_fat32_sha256": "8add9f29ef4c36757951e3dc57b9ec6a0d12ce08c199dffdc2a640ced5e9d74d",
@@ -267,10 +275,262 @@
     "serial": "Z9M9PFMFT",
     "stable_device": "/dev/disk/by-id/usb-JMicron_Tech_DD56419883AC7-0:0",
     "capacity_bytes": 1000204886016,
-    "full_image_readback_sha256": "00a96192f380076802ef753d86a65e319717df17f10f1df7e56d41fd20073206",
-    "gpt_matches_manifest": true,
-    "result": "installed and verified",
-    "boot_files_verified": true,
-    "partition_count_verified": 33
+    "partitions": [
+      {
+        "label": "userdata",
+        "offset": 14598275072,
+        "size": 984755470336,
+        "partition_guid": "45c696f1-184d-4cc9-8cd9-ac0c710a35e6"
+      },
+      {
+        "label": "KERN-A",
+        "offset": 209715200,
+        "size": 536870912,
+        "partition_guid": "020db34b-05b8-427f-8440-c7a47c92ea90"
+      },
+      {
+        "label": "super",
+        "offset": 746586112,
+        "size": 12884901888,
+        "partition_guid": "743e6bc8-a92a-42b4-a6fa-9d307d00231e"
+      },
+      {
+        "label": "KERN-B",
+        "offset": 13631488000,
+        "size": 4194304,
+        "partition_guid": "9be1fff9-b150-4099-9c3d-3024ea9e7a4c"
+      },
+      {
+        "label": "ROOT-B",
+        "offset": 13635682304,
+        "size": 536870912,
+        "partition_guid": "f008c3bd-f53a-48e1-bffa-8780f2f78d26"
+      },
+      {
+        "label": "KERN-C",
+        "offset": 136314880,
+        "size": 512,
+        "partition_guid": "8edd3eca-6fa0-4158-997a-52c72ee284ea"
+      },
+      {
+        "label": "ROOT-C",
+        "offset": 136315392,
+        "size": 512,
+        "partition_guid": "46dc9e54-8368-4fce-a89d-aed4e7b08f5f"
+      },
+      {
+        "label": "OEM",
+        "offset": 138412032,
+        "size": 4194304,
+        "partition_guid": "83bfb946-66f1-4329-b0e6-2b040608efbe"
+      },
+      {
+        "label": "ota_recovery_a",
+        "offset": 2097152,
+        "size": 134217728,
+        "partition_guid": "950419eb-9c58-47ec-a482-bfc28945e110"
+      },
+      {
+        "label": "ota_recovery_b",
+        "offset": 999353745408,
+        "size": 134217728,
+        "partition_guid": "e07d58da-c52a-461f-b41e-429ac6718e26"
+      },
+      {
+        "label": "GBRUNCH",
+        "offset": 999487963136,
+        "size": 67108864,
+        "partition_guid": "4ab7c001-7400-4bab-b412-43cbd52b9fb1"
+      },
+      {
+        "label": "EFI-SYSTEM",
+        "offset": 142606336,
+        "size": 67108864,
+        "partition_guid": "880c7a3f-57fe-44f1-bb16-1fa1639729ef"
+      },
+      {
+        "label": "boot_a",
+        "offset": 14172553216,
+        "size": 67108864,
+        "partition_guid": "461befee-a437-4cde-9d9d-b3d8a7d3f5a1"
+      },
+      {
+        "label": "boot_b",
+        "offset": 14239662080,
+        "size": 67108864,
+        "partition_guid": "71417b63-d3a1-44df-b98f-c238da410601"
+      },
+      {
+        "label": "vbmeta_a",
+        "offset": 14306770944,
+        "size": 4194304,
+        "partition_guid": "4259894b-057d-44d1-b26d-7dc6247b0717"
+      },
+      {
+        "label": "vbmeta_b",
+        "offset": 14310965248,
+        "size": 4194304,
+        "partition_guid": "07330910-dad3-4532-ad8f-61f1276dc343"
+      },
+      {
+        "label": "metadata",
+        "offset": 14315159552,
+        "size": 67108864,
+        "partition_guid": "a8575361-4064-4958-9c03-421902ca0917"
+      },
+      {
+        "label": "init_boot_a",
+        "offset": 14382268416,
+        "size": 8388608,
+        "partition_guid": "a5a9de5d-6ce0-45b2-b1e8-8cb4fee32b47"
+      },
+      {
+        "label": "init_boot_b",
+        "offset": 14390657024,
+        "size": 8388608,
+        "partition_guid": "38a62c0d-c8e1-404b-b392-d599a6d2d8f8"
+      },
+      {
+        "label": "vendor_boot_a",
+        "offset": 14399045632,
+        "size": 33554432,
+        "partition_guid": "a82031ac-f0e4-486a-939a-ea8f34b53e7f"
+      },
+      {
+        "label": "vendor_boot_b",
+        "offset": 14432600064,
+        "size": 33554432,
+        "partition_guid": "917f6be2-883b-423a-9723-6d47bc0041d9"
+      },
+      {
+        "label": "pvmfw_a",
+        "offset": 14466154496,
+        "size": 4194304,
+        "partition_guid": "dc4dc068-5c0e-48c1-91a7-179c53a6b596"
+      },
+      {
+        "label": "pvmfw_b",
+        "offset": 14470348800,
+        "size": 4194304,
+        "partition_guid": "c13ac111-25c8-4c99-a65b-69aea1e98bc2"
+      },
+      {
+        "label": "misc",
+        "offset": 14474543104,
+        "size": 4194304,
+        "partition_guid": "206c34d0-8441-4e23-bd62-41c04dd7cf4f"
+      },
+      {
+        "label": "RWFW-A",
+        "offset": 136315904,
+        "size": 512,
+        "partition_guid": "4f52b78e-55d9-414b-b644-96bd41370192"
+      },
+      {
+        "label": "RWFW-B",
+        "offset": 136316416,
+        "size": 512,
+        "partition_guid": "d85d2d17-ed75-44f6-9d07-d4386c2e6592"
+      },
+      {
+        "label": "recovery_a",
+        "offset": 14478737408,
+        "size": 33554432,
+        "partition_guid": "6bfaf3d1-956c-4583-90b7-2cccb6eeb593"
+      },
+      {
+        "label": "recovery_b",
+        "offset": 14512291840,
+        "size": 33554432,
+        "partition_guid": "22aa9597-d6e1-467f-b48c-16e6baf7ff91"
+      },
+      {
+        "label": "desktop_security_persist",
+        "offset": 14545846272,
+        "size": 16777216,
+        "partition_guid": "163ec564-4edb-439e-bc5b-4170d50bf308"
+      },
+      {
+        "label": "desktop_security_storage",
+        "offset": 14562623488,
+        "size": 33554432,
+        "partition_guid": "9ce9be57-5ede-4769-aae3-27c6f32deed6"
+      },
+      {
+        "label": "frp_persist",
+        "offset": 14596177920,
+        "size": 2097152,
+        "partition_guid": "6eae4117-d895-41a8-ae48-bf9685bf371a"
+      },
+      {
+        "label": "GBVENDOR",
+        "offset": 999555072000,
+        "size": 380633088,
+        "partition_guid": "4ab7c002-7400-4bab-b412-43cbd52b9fb1"
+      },
+      {
+        "label": "GBLOG",
+        "offset": 999935705088,
+        "size": 268435456,
+        "partition_guid": "4ab7c003-7400-4bab-b412-43cbd52b9fb1"
+      }
+    ],
+    "gpt_matches_validated_model": true,
+    "gpt_sha256": "728f1d9f096fd6814fe78cffe44714febbc29ea2c14e61bc52e5d6507a0f3b25",
+    "userdata": {
+      "partition_bytes": 984755470336,
+      "filesystem_bytes": 984755470336,
+      "available_bytes": 930746892288,
+      "filesystem_integrity_check": "passed after resize and repair",
+      "contents_preserved": true
+    },
+    "modified_partition_readbacks": {
+      "GBVENDOR": {
+        "offset": 999555072000,
+        "partition_bytes": 380633088,
+        "payload_sha256": "359045a5fa904e013e58614e9555cdfd1067b7493970f0d61275bb00b5418523",
+        "partition_sha256": "8e8ee826526665cd17fa08fb1fef503d47962e6314194bec456135464f02bd99",
+        "readback": "passed"
+      },
+      "GBRUNCH": {
+        "offset": 999487963136,
+        "partition_bytes": 67108864,
+        "payload_sha256": "2cbc00f25ad537c76ffc454e30b7b46e8dbd229255e086b4a55547bc2cbd2047",
+        "partition_sha256": "2cbc00f25ad537c76ffc454e30b7b46e8dbd229255e086b4a55547bc2cbd2047",
+        "readback": "passed"
+      }
+    },
+    "boot_readback": {
+      "hdd_serial": "Z9M9PFMFT",
+      "usb_serial": "20044320311B91216223",
+      "fat32_sha256": "bb44b6492a583f109b644184da5daa6dbb2b4844b550bd10813bee3998226fb8",
+      "files": {
+        "bzImage": "0f80e34a2e5d9de4f3fcc70389a46ba8ab962cc490354cb37fb2ee15bc9be060",
+        "initramfs.cpio.gz": "9caf09fd32fcaea0ceac557ae937a853dfd9b0c2c74fb861f7c5b12cee7fa78e",
+        "bootargs.txt": "f33dc98e308f0b470d122339c9a4c88ef71ac644f150f663300073a992120b46",
+        "vram.txt": "4f71bb761ace37c88826cd8cc1c948e1cf5b5d0cd153dc651a6efdb3dfb9f2b1"
+      },
+      "readback": "passed"
+    },
+    "result": "installed, expanded and component readbacks verified",
+    "new_console_boot_tested": false
+  },
+  "prior_kernel_sha256": "3c4d80f385e382dfe851b2accaa67d437db58bdb782f38b59901e7166e3eee73",
+  "previous_physical_boot": {
+    "kernel": "6.18.21-ps4-boot-test+ #1",
+    "userspace": "SurfaceFlinger/HWC3 running; native RadeonSI Liverpool GLES 3.2",
+    "result": "black display, data full, system_server crash",
+    "logs": "outputs/ps4-first-boot-logs/run-19700101-000037-514"
+  },
+  "kernel_patches": [
+    "patches/kernel/boot28-ps4-ack-6.18.21.patch",
+    "patches/kernel/boot28-ps4-native-firstboot-fixes.patch"
+  ],
+  "kernel_config_fragment": "googlebook/ps4-firstboot-fixes.cfg",
+  "post_install_growth": {
+    "script": "scripts/grow-boot28-userdata.py",
+    "mode": "prepare then --apply with explicit stable device, expected serial, work directory",
+    "required_for_large_hdd_userdata": true,
+    "base_image_layout": "Compact installation image retains original userdata geometry; installed HDD layout is recorded separately under installation.partitions"
   }
 }

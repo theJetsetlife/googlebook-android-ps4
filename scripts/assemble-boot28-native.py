@@ -19,12 +19,14 @@ def main():
     p.add_argument('--baseline', type=Path, required=True)
     p.add_argument('--kernel', type=Path, required=True)
     p.add_argument('--config', type=Path, required=True)
+    p.add_argument('--kernel-sha256', default='3c4d80f385e382dfe851b2accaa67d437db58bdb782f38b59901e7166e3eee73')
+    p.add_argument('--init-rc', default='/vendor/etc/init/init.boot28-qemu.rc')
     p.add_argument('--boot-bundle', type=Path, required=True)
     p.add_argument('--gbvendor', type=Path, required=True)
     p.add_argument('--output', type=Path, required=True)
     p.add_argument('--boot-fat32-image', type=Path, help='FAT32 filesystem containing the four loader inputs')
     a = p.parse_args()
-    expected = '3c4d80f385e382dfe851b2accaa67d437db58bdb782f38b59901e7166e3eee73'
+    expected = a.kernel_sha256
     if sha(a.kernel) != expected:
         raise SystemExit('Unexpected native kernel hash')
     if a.output.exists():
@@ -49,7 +51,7 @@ def main():
     args = (a.boot_bundle/'bootargs.txt').read_text().split()
     remove = ('androidboot.vbmeta.', 'netconsole=', 'gb01.build=', 'rdinit=', 'androidboot.init_rc=', 'androidboot.selinux=')
     args = [v for v in args if not v.startswith(remove)]
-    args += ['rdinit=/init', 'androidboot.init_rc=/vendor/etc/init/init.boot28-qemu.rc',
+    args += ['rdinit=/init', f'androidboot.init_rc={a.init_rc}',
              'androidboot.selinux=permissive', 'gb01.build=BOOT28-PS4-NATIVE']
     (bundle/'bootargs.txt').write_text(' '.join(args)+'\n')
     parts = []

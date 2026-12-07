@@ -1,0 +1,170 @@
+--- a/drivers/gpu/drm/amd/amdgpu/atombios_dp.c
++++ b/drivers/gpu/drm/amd/amdgpu/atombios_dp.c
+@@ -260,6 +260,7 @@
+ 	static const unsigned link_rates[3] = { 162000, 270000, 540000 };
+ 	unsigned max_link_rate = drm_dp_max_link_rate(dpcd);
+ 	unsigned min_lane_num = 1;
++	unsigned min_link_rate = 162000;
+ 	unsigned max_lane_num = drm_dp_max_lane_count(dpcd);
+ 	unsigned lane_num, i, max_pix_clock;
+ 	struct amdgpu_connector *amdgpu_connector = to_amdgpu_connector(connector);
+@@ -267,8 +268,11 @@
+ 	struct amdgpu_device *adev = drm_to_adev(dev);
+ 
+ 	/* Liverpool is always connected to an encoder that needs 4 lanes */
+-	if ((adev->asic_type == CHIP_LIVERPOOL) || (adev->asic_type == CHIP_GLADIUS))
++	if ((adev->asic_type == CHIP_LIVERPOOL) || (adev->asic_type == CHIP_GLADIUS)) {
++		/* The internal Panasonic bridge uses four lanes at HBR or above. */
+ 		min_lane_num = 4;
++		min_link_rate = 270000;
++	}
+ 
+ 	if (amdgpu_connector_encoder_get_dp_bridge_encoder_id(connector) ==
+ 	    ENCODER_OBJECT_ID_NUTMEG) {
+@@ -282,7 +286,9 @@
+ 		}
+ 	} else {
+ 		for (i = 0; i < ARRAY_SIZE(link_rates) && link_rates[i] <= max_link_rate; i++) {
+-			for (lane_num = 1; lane_num <= max_lane_num; lane_num <<= 1) {
++			if (link_rates[i] < min_link_rate)
++				continue;
++			for (lane_num = min_lane_num; lane_num <= max_lane_num; lane_num <<= 1) {
+ 				max_pix_clock = (lane_num * link_rates[i] * 8) / bpp;
+ 				if (max_pix_clock >= pix_clock) {
+ 					*dp_lanes = lane_num;
+@@ -786,9 +792,12 @@
+ 	dp_info.dp_lane_count = dig_connector->dp_lane_count;
+ 	dp_info.dp_clock = dig_connector->dp_clock;
+ 	dp_info.aux = &amdgpu_connector->ddc_bus->aux;
+-	dp_info.skip_status_check = adev->asic_type == CHIP_LIVERPOOL &&
+-				    adev->pdev->device != 0x9920 &&
+-				    !ps4_is_baikal();
++	/* MN864729 does not report PC-style CR/EQ completion on its fixed link.
++	 * Keep the source training sequence, including on Baikal consoles.
++	 */
++	dp_info.skip_status_check = (adev->asic_type == CHIP_LIVERPOOL ||
++				     adev->asic_type == CHIP_GLADIUS) &&
++				    adev->pdev->device != 0x9920;
+ 
+ 	ret = amdgpu_atombios_dp_link_train_init(&dp_info);
+ 	if (!ret)
+--- a/drivers/gpu/drm/amd/amdgpu/atombios_encoders.c
++++ b/drivers/gpu/drm/amd/amdgpu/atombios_encoders.c
+@@ -1360,9 +1360,17 @@
+ 		if (ENCODER_MODE_IS_DP(amdgpu_atombios_encoder_get_encoder_mode(encoder)) &&
+ 		    connector)
+ 			amdgpu_atombios_dp_set_rx_power_state(connector, DP_SET_POWER_D3);
+-		/* disable the transmitter */
+-		amdgpu_atombios_encoder_setup_dig_transmitter(encoder,
+-						       ATOM_TRANSMITTER_ACTION_DISABLE, 0, 0);
++		/* Preserve the firmware-trained PS4 internal link across DPMS off.
++		 * MN864729 cannot recover that link through PC-style DPCD training.
++		 */
++		if (connector &&
++		    (drm_to_adev(encoder->dev)->asic_type == CHIP_LIVERPOOL ||
++		     drm_to_adev(encoder->dev)->asic_type == CHIP_GLADIUS) &&
++		    ENCODER_MODE_IS_DP(amdgpu_atombios_encoder_get_encoder_mode(encoder)))
++			DRM_DEBUG_KMS("PS4: preserving internal DP transmitter lock\n");
++		else
++			amdgpu_atombios_encoder_setup_dig_transmitter(encoder,
++					ATOM_TRANSMITTER_ACTION_DISABLE, 0, 0);
+ 		if (ENCODER_MODE_IS_DP(amdgpu_atombios_encoder_get_encoder_mode(encoder)) &&
+ 		    connector) {
+ 			if (connector->connector_type == DRM_MODE_CONNECTOR_eDP) {
+--- a/drivers/gpu/drm/amd/amdgpu/amdgpu_atombios.c
++++ b/drivers/gpu/drm/amd/amdgpu/amdgpu_atombios.c
+@@ -706,6 +706,9 @@
+ 		}
+ 		adev->clock.dp_extclk =
+ 			le16_to_cpu(firmware_info->info_21.usUniphyDPModeExtClkFreq);
++		/* PS4's internal bridge requires an on-chip PPLL reference. */
++		if (adev->asic_type == CHIP_LIVERPOOL || adev->asic_type == CHIP_GLADIUS)
++			adev->clock.dp_extclk = 0;
+ 
+ 		adev->clock.max_pixel_clock = le16_to_cpu(firmware_info->info.usMaxPixelClock);
+ 		if (adev->clock.max_pixel_clock == 0)
+--- a/drivers/gpu/drm/amd/amdgpu/ps4_bridge.c
++++ b/drivers/gpu/drm/amd/amdgpu/ps4_bridge.c
+@@ -50,6 +50,7 @@
+ #include "amdgpu.h"
+ #include "amdgpu_i2c.h"
+ #include "amdgpu_mode.h"
++#include "atom.h"
+ #include "atombios_dp.h"
+ #include "atombios_encoders.h"
+ #include "ObjectID.h"
+@@ -449,7 +450,7 @@
+ 		g_bridge = NULL;
+ }
+ 
+-static void ps4_bridge_retrain_dp(struct ps4_bridge *mn_bridge)
++static int ps4_bridge_retrain_dp(struct ps4_bridge *mn_bridge)
+ {
+ 	struct drm_connector *connector = mn_bridge->connector;
+ 	struct drm_encoder *encoder = mn_bridge->encoder;
+@@ -458,16 +459,16 @@
+ 	int ret;
+ 
+ 	if (!connector || !encoder)
+-		return;
++		return -ENODEV;
+ 
+ 	amdgpu_connector = to_amdgpu_connector(connector);
+ 	if (!amdgpu_connector->ddc_bus ||
+ 	    !amdgpu_connector->ddc_bus->has_aux)
+-		return;
++		return -ENODEV;
+ 
+ 	dig_connector = amdgpu_connector->con_priv;
+ 	if (!dig_connector)
+-		return;
++		return -ENODEV;
+ 	dig_connector->dp_sink_type = CONNECTOR_OBJECT_ID_DISPLAYPORT;
+ 
+ 	ret = amdgpu_atombios_dp_get_dpcd(amdgpu_connector);
+@@ -479,21 +480,28 @@
+ 
+ 	if (ret) {
+ 		drm_warn(connector->dev, "ps4_bridge: post-enable DPCD failed (%d); link unverified\n", ret);
+-		return;
++		return ret;
+ 	}
+ 
+ 	if (to_pci_dev(connector->dev->dev)->device != PCI_DEVICE_ID_CUH_7XXX) {
+ 		DRM_DEBUG_KMS("ps4_bridge: retraining DP link after bridge enable\n");
+ 		ret = amdgpu_atombios_dp_link_train(encoder, connector);
+-		if (ret)
++		if (ret) {
+ 			drm_warn(connector->dev, "ps4_bridge: DP retraining failed (%d); HDMI output unverified\n", ret);
+-		else if (ps4_is_baikal() || to_pci_dev(connector->dev->dev)->device == PCI_DEVICE_ID_CUH_11XX)
++			return ret;
++		} else if (to_pci_dev(connector->dev->dev)->device == PCI_DEVICE_ID_CUH_11XX)
+ 			drm_info(connector->dev, "ps4_bridge: DP training completed with status checks\n");
+ 		else
+-			drm_info(connector->dev, "ps4_bridge: DP training ran with existing status-check bypass\n");
+-	}
++			drm_info(connector->dev, "ps4_bridge: internal fixed-link source training completed; CR/EQ status polling bypassed\n");
++	}
++	/* Training patterns stop the video stream. Resume it after this second,
++	 * post-bridge training pass, just as encoder_setup_dig does initially.
++	 */
++	amdgpu_atombios_encoder_setup_dig_encoder(encoder,
++					       ATOM_ENCODER_CMD_DP_VIDEO_ON, 0);
+ 	drm_info(connector->dev, "ps4_bridge: configured DP link %u lanes at %u kHz\n",
+ 		 dig_connector->dp_lane_count, dig_connector->dp_clock);
++	return 0;
+ }
+ 
+ void ps4_bridge_mode_set(struct drm_bridge *bridge,
+@@ -906,9 +914,10 @@
+ 				      PS4_BRIDGE_BELIZE_ENABLE_ATTEMPTS);
+ 
+ 			ret = ps4_bridge_enable_mn864729_video(mn_bridge, pdev);
++			if (!ret)
++				ret = ps4_bridge_retrain_dp(mn_bridge);
+ 			if (!ret) {
+ 				success = true;
+-				ps4_bridge_retrain_dp(mn_bridge);
+ 				break;
+ 			}
+ 

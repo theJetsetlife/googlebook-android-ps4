@@ -1,0 +1,145 @@
+{
+  "boot_evidence": {
+    "kernel": "6.18.21-ps4-boot-test+",
+    "boot_id": "run-19700101-000037-514",
+    "native_cmdline": "gb01.build=BOOT28-PS4-NATIVE",
+    "graphics_services": [
+      "surfaceflinger running",
+      "vendor.hwcomposer-3 running",
+      "INSIGNIA-TV identified at 1920x1080 60Hz"
+    ],
+    "adbd": "running, external listener allowed; Ethernet service startup not established before system_server crash"
+  },
+  "fault_groups": [
+    {
+      "fault": "userdata full",
+      "evidence": [
+        "4GB userdata, 0 bytes available",
+        "3.7GB preloads/aicore",
+        "system_server SettingsProvider SQLITE_CANTOPEN after ENOSPC"
+      ],
+      "action": "Partition relocated tail neighbors; userdata grown in place to 984755470336 bytes; ext4 repaired and checked; about 867 GiB available",
+      "state": "fixed on HDD"
+    },
+    {
+      "fault": "GPT backup not at device end",
+      "evidence": [
+        "GPT 38645792 != 1953525167"
+      ],
+      "action": "Backup GPT moved to physical end during userdata growth; all partition IDs preserved",
+      "state": "fixed on HDD"
+    },
+    {
+      "fault": "PS4 internal display link training",
+      "evidence": [
+        "clock recovery tried 5 times",
+        "DP retraining failed (-1)",
+        "4 lanes at 162000 kHz on MN864729/Baikal"
+      ],
+      "action": "Port fixed-link CR/EQ policy to Baikal; require four lanes and at least HBR; select real PPLL; preserve firmware-trained TX during DPMS; retain source training sequence; restore DP_VIDEO_ON after post-bridge training and propagate training failure",
+      "reference": "Local linux-psx 6.18-baikal and 7.2-ps4 source patches",
+      "state": "patched, compiled, installed; physical result unverified"
+    },
+    {
+      "fault": "missing AVB boot digest",
+      "evidence": [
+        "Invalid hash size",
+        "Failed to verify vbmeta digest; unlocked boot proceeds"
+      ],
+      "action": "Use actual development vbmeta digest and size in bootargs",
+      "state": "corrected bootargs installed on HDD and Cruzer",
+      "digest": "040ce8fbd33be29ecf6ec99bb4002efc29c73204f97f9307aa6227141630b625",
+      "size": 8896
+    },
+    {
+      "fault": "ext4 casefold absent",
+      "evidence": [
+        "Failed to open /sys/fs/ext4/features/casefold",
+        "casefolding_remover media operation unsupported"
+      ],
+      "action": "Enable CONFIG_UNICODE",
+      "state": "enabled in compiled and installed kernel; runtime retest pending"
+    },
+    {
+      "fault": "Android FUSE BPF absent",
+      "evidence": [
+        "fuseMedia.bpf: Failed to read fuse prog type"
+      ],
+      "action": "Enable CONFIG_FUSE_BPF",
+      "state": "enabled in compiled and installed kernel; runtime retest pending"
+    },
+    {
+      "fault": "Ruby kernel modules incompatible with ACK kernel",
+      "evidence": [
+        "struct module section size mismatch",
+        "missing TPS68470 dependencies",
+        "platform PS4 module aliases missing"
+      ],
+      "action": "Disable modalias loading in both vendor ueventd configurations, replace legacy insmod lists, and remove OEM direct insmods; PS4 drivers are built in",
+      "state": "native configuration installed; runtime retest pending"
+    },
+    {
+      "fault": "ChromeOS hardware services",
+      "evidence": [
+        "missing /dev/cros_ec",
+        "DesktopChargeControlHal and timberslide restart",
+        "USB TypeC sysfs unavailable",
+        "battery and sensor HAL platform paths absent",
+        "audio DSP card name/model unavailable",
+        "cros-codecs VAAPI unsupported"
+      ],
+      "action": "Disable EC charge-control/battery helper and omit EC telemetry daemons; retain Ruby health service with standard wake-alarm capabilities; supply empty ODM sensor extension config",
+      "state": "native configuration installed; hardware-specific audio, health and codec functionality needs console qualification"
+    },
+    {
+      "fault": "tracing and performance instrumentation",
+      "evidence": [
+        "perfetto vsock transport unsupported",
+        "UprobeStats BPF programs rejected",
+        "cpufreq time-in-state missing"
+      ],
+      "action": "Clear unsupported guest-relay socket property so Perfetto uses existing local Unix sockets",
+      "state": "Perfetto configuration installed; optional UprobeStats verifier failures still require runtime diagnostics"
+    },
+    {
+      "fault": "RTC battery/time, USB over-current",
+      "evidence": [
+        "RTC battery and clock failure indication",
+        "unable to read hardware clock",
+        "usb3-port1 and usb4-port1 over-current"
+      ],
+      "action": "Keep physical console warnings visible; RTC and USB hardware require console follow-up",
+      "state": "reviewed; hardware warnings unresolved"
+    },
+    {
+      "fault": "SAMU GPU VM fault during initialization",
+      "evidence": [
+        "vmid 15 page 27393 SAM read/write before shared-buffer setup"
+      ],
+      "action": "Preserve evidence for GPU/security-engine initialization follow-up; no unsupported memory-map change",
+      "state": "reviewed; unresolved"
+    },
+    {
+      "fault": "Ruby framework and init integration warnings",
+      "evidence": [
+        "missing aoad UID/GID",
+        "missing hardware init/product/odm directories",
+        "duplicate read-only properties",
+        "nonregistered optional AIDL/HIDL services",
+        "cgroup v1/v2 control-file differences",
+        "checkpoint No magic during first format",
+        "SELinux policy-version warnings and permissive AVCs",
+        "SurfaceFlinger optional overlay/HDR metadata queries unsupported"
+      ],
+      "action": "Remove unsupported aoad import, fix missing group in nvram device permissions, preserve framework and existing implemented HAL declarations; other nonfatal warnings documented",
+      "state": "targeted configuration fixes installed; complete runtime retest pending"
+    }
+  ],
+  "additional_fixes": [
+    "Remove duplicate GBLOG mount from native wrapper; existing OEM mount retained",
+    "Keep existing SELinux label on updated OEM init file",
+    "Enable only the compiled native driver path instead of incompatible Ruby modules"
+  ],
+  "new_native_kernel_sha256": "0f80e34a2e5d9de4f3fcc70389a46ba8ab962cc490354cb37fb2ee15bc9be060",
+  "physical_retest_required": true
+}
