@@ -201,7 +201,10 @@
     "adb_public_key_env": "BOOT28_ADB_PUBLIC_KEY"
   },
   "expected": {
-    "gbvendor": "65e49898a08f26773a78564aab627cd75029e4d082476f68496b37bcb5245ea6"
+    "gbvendor": "65e49898a08f26773a78564aab627cd75029e4d082476f68496b37bcb5245ea6",
+    "system": "22567654e860220b4dd67b78bbc33a97c1b4f7acec2c2a223bbbf0bea809ffa5",
+    "vbmeta": "2ee384ce50f6ee92d5f7fe3b33f4d24efef37c2dab7cb1ccaf8602ddd033f657",
+    "assemble": "6dce4b1c13c9470a91aa71836efd68b4adb87b51457a14a16fd0ee285856808a"
   },
   "qemu_only": true
 }

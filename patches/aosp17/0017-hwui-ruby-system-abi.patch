@@ -28,6 +28,9 @@ system image, as read from Ruby's libhwui.so and framework.jar:
 * RenderNode.PositionUpdateListener.callPositionChanged2 receives whether
   the node is rotated by 90 or 270 degrees.
 * Paint registers the nGetRunCharacterAdvance overload without RunInfo.
+* FrameInfo has Ruby's AnimationCounter at index 14 of the UI-thread frame
+  info (15 entries, 26 in total), matching android.graphics.FrameInfo and
+  android.view.FrameMetrics.Index.
 
 diff --git a/frameworks/base/libs/hwui/Android.bp b/frameworks/base/libs/hwui/Android.bp
 index e0a9407582b2..2f41040cc50c 100644
@@ -64,6 +67,49 @@ index bbccb05e0977..1951f8527423 100644
  }
  
  }  // namespace view_accessibility_flags
+diff --git a/frameworks/base/libs/hwui/FrameInfo.cpp b/frameworks/base/libs/hwui/FrameInfo.cpp
+index e55460383af9..33edd5f74fd4 100644
+--- a/frameworks/base/libs/hwui/FrameInfo.cpp
++++ b/frameworks/base/libs/hwui/FrameInfo.cpp
+@@ -36,6 +36,7 @@ const std::array FrameInfoNames{"Flags",
+                                 "FrameInterval",
+                                 "WorkloadTarget",
+                                 "AnimationTime",
++                                "AnimationCounter",
+                                 "SyncQueued",
+                                 "SyncStart",
+                                 "IssueDrawCommandsStart",
+@@ -50,7 +51,7 @@ const std::array FrameInfoNames{"Flags",
+ 
+ };
+ 
+-static_assert(static_cast<int>(FrameInfoIndex::NumIndexes) == 25,
++static_assert(static_cast<int>(FrameInfoIndex::NumIndexes) == 26,
+               "Must update value in FrameMetrics.java#FRAME_STATS_COUNT (and here)");
+ 
+ void FrameInfo::importUiThreadInfo(const int64_t* info) {
+diff --git a/frameworks/base/libs/hwui/FrameInfo.h b/frameworks/base/libs/hwui/FrameInfo.h
+index e90e0ee9ddf6..79336425ef6e 100644
+--- a/frameworks/base/libs/hwui/FrameInfo.h
++++ b/frameworks/base/libs/hwui/FrameInfo.h
+@@ -31,7 +31,7 @@ namespace android {
+ namespace uirenderer {
+ 
+ // This value must be in sync with `FRAME_INFO_SIZE` in FrameInfo.Java
+-static constexpr size_t UI_THREAD_FRAME_INFO_SIZE = 14;
++static constexpr size_t UI_THREAD_FRAME_INFO_SIZE = 15;
+ 
+ enum class FrameInfoIndex {
+     Flags = 0,
+@@ -51,6 +51,8 @@ enum class FrameInfoIndex {
+     // and intended vsync.
+     WorkloadTarget,
+     AnimationTime,
++    // Ruby's android.graphics.FrameInfo has an animation counter at index 14.
++    AnimationCounter,
+     // End of UI frame info
+ 
+     SyncQueued,
 diff --git a/frameworks/base/libs/hwui/hwui/OutOfProcessRendering.cpp b/frameworks/base/libs/hwui/hwui/OutOfProcessRendering.cpp
 index 9d1fe2a9668d..705404fde233 100644
 --- a/frameworks/base/libs/hwui/hwui/OutOfProcessRendering.cpp
