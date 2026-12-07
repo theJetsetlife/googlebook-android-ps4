@@ -101,6 +101,27 @@ class RoundTripTests(unittest.TestCase):
             bundle.restore(SimpleNamespace(asset_dir=self.out, lock=self.make_lock([record]),
                                            build_root=restored))
 
+    def test_directory_merges_with_identical_files_only(self):
+        tree = self.src / "kernel"
+        tree.mkdir()
+        (tree / "bzImage").write_bytes(b"kernel")
+        (tree / "build.log").write_text("ok\n")
+        tar_path = self.root / "kernel.tar"
+        bundle.deterministic_tar(tree, tar_path)
+        record = {"name": "kernel-dir", "relative_path": "kernel", "kind": "directory-tar"}
+        record.update(bundle.package_file(tar_path, "kernel.tar", self.out, 1_000_000))
+        lock = self.make_lock([record])
+        restored = self.root / "restored"
+        (restored / "kernel").mkdir(parents=True)
+        (restored / "kernel" / "bzImage").write_bytes(b"kernel")
+        bundle.restore(SimpleNamespace(asset_dir=self.out, lock=lock, build_root=restored))
+        self.assertEqual((restored / "kernel" / "build.log").read_text(), "ok\n")
+        conflict = self.root / "conflict"
+        (conflict / "kernel").mkdir(parents=True)
+        (conflict / "kernel" / "bzImage").write_bytes(b"different")
+        with self.assertRaises(SystemExit):
+            bundle.restore(SimpleNamespace(asset_dir=self.out, lock=lock, build_root=conflict))
+
     def test_drop_removes_matching_entries_and_lists_their_assets(self):
         entries = [
             {"name": "qemu", "chunks": [{"asset": "a.part000.zst"}]},

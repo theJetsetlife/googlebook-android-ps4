@@ -265,7 +265,10 @@ def restore(args) -> None:
     for entry in lock["entries"]:
         relative = safe_relative(entry["relative_path"])
         target = root / relative
-        if target.exists():
+        # A directory may already hold files restored from another entry (the
+        # QEMU kernel folder contains the separately listed bzImage); it is
+        # merged below, file by file.
+        if target.exists() and not (entry["kind"] == "directory-tar" and target.is_dir()):
             raise SystemExit(f"Refusing to overwrite: {target}")
         target.parent.mkdir(parents=True, exist_ok=True)
         staging = target.parent / (target.name + ".restoring")
@@ -297,9 +300,21 @@ def restore(args) -> None:
             staging.unlink()
             raise SystemExit(f"Restored content hash mismatch: {relative}")
         if entry["kind"] == "directory-tar":
-            target.mkdir(parents=True)
+            target.mkdir(parents=True, exist_ok=True)
             with tarfile.open(staging) as archive:
-                archive.extractall(target, filter="data")
+                members = []
+                for member in archive.getmembers():
+                    existing = target / member.name
+                    if not existing.exists() and not existing.is_symlink():
+                        members.append(member)
+                        continue
+                    if member.isdir() and existing.is_dir():
+                        continue
+                    source = archive.extractfile(member) if member.isfile() else None
+                    if (source is None or not existing.is_file() or existing.is_symlink()
+                            or hashlib.sha256(source.read()).hexdigest() != sha256_file(existing)):
+                        raise SystemExit(f"Refusing to overwrite: {existing}")
+                archive.extractall(target, members=members, filter="data")
             staging.unlink()
         else:
             staging.rename(target)
