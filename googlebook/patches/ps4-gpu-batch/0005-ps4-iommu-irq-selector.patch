@@ -1,0 +1,14 @@
+diff --git a/drivers/iommu/amd/iommu.c b/drivers/iommu/amd/iommu.c
+--- a/drivers/iommu/amd/iommu.c
++++ b/drivers/iommu/amd/iommu.c
+@@ -3818,6 +3818,10 @@
+ 		devid = get_ioapic_devid(fwspec->param[0]);
+ 	else if (x86_fwspec_is_hpet(fwspec))
+ 		devid = get_hpet_devid(fwspec->param[0]);
++#ifdef CONFIG_X86_PS4
++	else if (x86_fwspec_is_aeolia(fwspec))
++		devid = fwspec->param[0];
++#endif
+ 
+ 	if (devid < 0)
+ 		return 0;

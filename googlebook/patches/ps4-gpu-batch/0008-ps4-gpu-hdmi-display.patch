@@ -1,0 +1,350 @@
+diff --git a/drivers/gpu/drm/amd/amdgpu/amdgpu_connectors.c b/drivers/gpu/drm/amd/amdgpu/amdgpu_connectors.c
+--- a/drivers/gpu/drm/amd/amdgpu/amdgpu_connectors.c
++++ b/drivers/gpu/drm/amd/amdgpu/amdgpu_connectors.c
+@@ -1557,11 +1557,16 @@
+ amdgpu_connector_late_register(struct drm_connector *connector)
+ {
+ 	struct amdgpu_connector *amdgpu_connector = to_amdgpu_connector(connector);
++	struct amdgpu_device *adev = drm_to_adev(connector->dev);
+ 	int r = 0;
+ 
+ 	if (amdgpu_connector->ddc_bus->has_aux) {
+ 		amdgpu_connector->ddc_bus->aux.dev = amdgpu_connector->base.kdev;
+ 		r = drm_dp_aux_register(&amdgpu_connector->ddc_bus->aux);
++		if (!r &&
++		    (adev->asic_type == CHIP_LIVERPOOL ||
++		     adev->asic_type == CHIP_GLADIUS))
++			connector->ddc = &amdgpu_connector->ddc_bus->aux.ddc;
+ 	}
+ 
+ 	return r;
+@@ -1584,6 +1589,31 @@
+ 	.late_register = amdgpu_connector_late_register,
+ };
+ 
++#ifdef CONFIG_X86_PS4
++int ps4_bridge_get_modes(struct drm_connector *connector);
++enum drm_mode_status ps4_bridge_mode_valid(struct drm_connector *connector,
++			const struct drm_display_mode *mode);
++enum drm_connector_status ps4_bridge_detect(struct drm_connector *connector,
++					  bool force);
++
++static const struct drm_connector_helper_funcs amdgpu_ps4_dp_connector_helper_funcs = {
++	.get_modes = ps4_bridge_get_modes,
++	.mode_valid = ps4_bridge_mode_valid,
++	.best_encoder = amdgpu_connector_dvi_encoder,
++};
++
++static const struct drm_connector_funcs amdgpu_ps4_dp_connector_funcs = {
++	.dpms = drm_helper_connector_dpms,
++	.detect = ps4_bridge_detect,
++	.fill_modes = drm_helper_probe_single_connector_modes,
++	.set_property = amdgpu_connector_set_property,
++	.early_unregister = amdgpu_connector_unregister,
++	.destroy = amdgpu_connector_destroy,
++	.force = amdgpu_connector_dvi_force,
++	.late_register = amdgpu_connector_late_register,
++};
++#endif
++
+ static const struct drm_connector_funcs amdgpu_connector_edp_funcs = {
+ 	.dpms = drm_helper_connector_dpms,
+ 	.detect = amdgpu_connector_dp_detect,
+@@ -1615,11 +1645,24 @@
+ 	struct i2c_adapter *ddc = NULL;
+ 	uint32_t subpixel_order = SubPixelNone;
+ 	bool shared_ddc = false;
++	bool is_ps4_bridge = false;
+ 	bool is_dp_bridge = false;
+ 	bool has_aux = false;
+ 
+ 	if (connector_type == DRM_MODE_CONNECTOR_Unknown)
+ 		return;
++
++#ifdef CONFIG_X86_PS4
++	if (adev->asic_type == CHIP_LIVERPOOL ||
++	    adev->asic_type == CHIP_GLADIUS) {
++		if (connector_type != DRM_MODE_CONNECTOR_DisplayPort)
++			return;
++
++		connector_type = DRM_MODE_CONNECTOR_HDMIA;
++		is_dp_bridge = true;
++		is_ps4_bridge = true;
++	}
++#endif
+ 
+ 	/* see if we already added it */
+ 	drm_connector_list_iter_begin(dev, &iter);
+@@ -1717,12 +1760,21 @@
+ 		case DRM_MODE_CONNECTOR_HDMIA:
+ 		case DRM_MODE_CONNECTOR_HDMIB:
+ 		case DRM_MODE_CONNECTOR_DisplayPort:
+-			drm_connector_init_with_ddc(dev, &amdgpu_connector->base,
++			if(!is_ps4_bridge) {
++				drm_connector_init_with_ddc(dev, &amdgpu_connector->base,
+ 						    &amdgpu_connector_dp_funcs,
+ 						    connector_type,
+ 						    ddc);
+-			drm_connector_helper_add(&amdgpu_connector->base,
++				drm_connector_helper_add(&amdgpu_connector->base,
+ 						 &amdgpu_connector_dp_helper_funcs);
++			} else {
++				drm_connector_init_with_ddc(dev, &amdgpu_connector->base,
++						&amdgpu_ps4_dp_connector_funcs,
++						connector_type, ddc);
++
++				drm_connector_helper_add(&amdgpu_connector->base,
++						&amdgpu_ps4_dp_connector_helper_funcs);
++			}
+ 			drm_object_attach_property(&amdgpu_connector->base.base,
+ 						      adev->mode_info.underscan_property,
+ 						      UNDERSCAN_OFF);
+diff --git a/drivers/gpu/drm/amd/amdgpu/amdgpu_encoders.c b/drivers/gpu/drm/amd/amdgpu/amdgpu_encoders.c
+--- a/drivers/gpu/drm/amd/amdgpu/amdgpu_encoders.c
++++ b/drivers/gpu/drm/amd/amdgpu/amdgpu_encoders.c
+@@ -31,6 +31,26 @@
+ #include "atom.h"
+ #include "atombios_encoders.h"
+ 
++#ifdef CONFIG_X86_PS4
++int 
++ps4_bridge_register(struct drm_connector *connector,
++	     	    struct drm_encoder *encoder);
++
++static void amdgpu_maybe_add_bridge(struct drm_connector *connector,
++				    struct drm_encoder *encoder)
++{
++	struct drm_device *dev = connector->dev;
++	struct amdgpu_device *adev = drm_to_adev(dev);
++	int ret;
++
++	if (adev->asic_type == CHIP_LIVERPOOL || adev->asic_type == CHIP_GLADIUS) {
++		ret = ps4_bridge_register(connector, encoder);
++		if (ret)
++			DRM_ERROR("Failed to register PS4 bridge: %d\n", ret);
++	}
++}
++#endif
++
+ void
+ amdgpu_link_encoder_connector(struct drm_device *dev)
+ {
+@@ -48,6 +68,9 @@
+ 		list_for_each_entry(encoder, &dev->mode_config.encoder_list, head) {
+ 			amdgpu_encoder = to_amdgpu_encoder(encoder);
+ 			if (amdgpu_encoder->devices & amdgpu_connector->devices) {
++				#ifdef CONFIG_X86_PS4
++				amdgpu_maybe_add_bridge(connector, encoder);
++				#endif
+ 				drm_connector_attach_encoder(connector, encoder);
+ 				if (amdgpu_encoder->devices & (ATOM_DEVICE_LCD_SUPPORT)) {
+ 					amdgpu_atombios_encoder_init_backlight(amdgpu_encoder, connector);
+diff --git a/drivers/gpu/drm/amd/amdgpu/atombios_dp.c b/drivers/gpu/drm/amd/amdgpu/atombios_dp.c
+--- a/drivers/gpu/drm/amd/amdgpu/atombios_dp.c
++++ b/drivers/gpu/drm/amd/amdgpu/atombios_dp.c
+@@ -28,6 +28,7 @@
+ #include <drm/amdgpu_drm.h>
+ #include <drm/display/drm_dp_helper.h>
+ 
++#include <asm/ps4.h>
+ #include "amdgpu.h"
+ 
+ #include "atom.h"
+@@ -258,12 +259,20 @@
+ 		amdgpu_atombios_dp_convert_bpc_to_bpp(amdgpu_connector_get_monitor_bpc(connector));
+ 	static const unsigned link_rates[3] = { 162000, 270000, 540000 };
+ 	unsigned max_link_rate = drm_dp_max_link_rate(dpcd);
++	unsigned min_lane_num = 1;
+ 	unsigned max_lane_num = drm_dp_max_lane_count(dpcd);
+ 	unsigned lane_num, i, max_pix_clock;
++	struct amdgpu_connector *amdgpu_connector = to_amdgpu_connector(connector);
++	struct drm_device *dev = amdgpu_connector->base.dev;
++	struct amdgpu_device *adev = drm_to_adev(dev);
++
++	/* Liverpool is always connected to an encoder that needs 4 lanes */
++	if ((adev->asic_type == CHIP_LIVERPOOL) || (adev->asic_type == CHIP_GLADIUS))
++		min_lane_num = 4;
+ 
+ 	if (amdgpu_connector_encoder_get_dp_bridge_encoder_id(connector) ==
+ 	    ENCODER_OBJECT_ID_NUTMEG) {
+-		for (lane_num = 1; lane_num <= max_lane_num; lane_num <<= 1) {
++		for (lane_num = min_lane_num; lane_num <= max_lane_num; lane_num <<= 1) {
+ 			max_pix_clock = (lane_num * 270000 * 8) / bpp;
+ 			if (max_pix_clock >= pix_clock) {
+ 				*dp_lanes = lane_num;
+@@ -426,6 +435,11 @@
+ 			dig_connector->dp_clock = 0;
+ 			dig_connector->dp_lane_count = 0;
+ 		}
++		if (adev->asic_type == CHIP_LIVERPOOL ||
++		    adev->asic_type == CHIP_GLADIUS)
++			DRM_DEBUG_KMS("ps4 dp link config: ret=%d mode_clock=%d lanes=%u clock=%u sink_type=%d\n",
++				      ret, mode->clock, dig_connector->dp_lane_count,
++				      dig_connector->dp_clock, dig_connector->dp_sink_type);
+ 	}
+ }
+ 
+@@ -757,6 +771,9 @@
+ 	dp_info.dp_lane_count = dig_connector->dp_lane_count;
+ 	dp_info.dp_clock = dig_connector->dp_clock;
+ 	dp_info.aux = &amdgpu_connector->ddc_bus->aux;
++	dp_info.skip_status_check = adev->asic_type == CHIP_LIVERPOOL &&
++				    adev->pdev->device != 0x9920 &&
++				    !ps4_is_baikal();
+ 
+ 	if (amdgpu_atombios_dp_link_train_init(&dp_info))
+ 		goto done;
+diff --git a/drivers/gpu/drm/amd/amdgpu/atombios_encoders.c b/drivers/gpu/drm/amd/amdgpu/atombios_encoders.c
+--- a/drivers/gpu/drm/amd/amdgpu/atombios_encoders.c
++++ b/drivers/gpu/drm/amd/amdgpu/atombios_encoders.c
+@@ -442,8 +442,12 @@
+ 	struct amdgpu_connector *amdgpu_connector;
+ 	struct amdgpu_connector_atom_dig *dig_connector;
+ 
++	struct drm_device *dev = encoder->dev;
++	struct amdgpu_device *adev = drm_to_adev(dev);
++
+ 	/* dp bridges are always DP */
+-	if (amdgpu_encoder_get_dp_bridge_encoder_id(encoder) != ENCODER_OBJECT_ID_NONE)
++	if ((amdgpu_encoder_get_dp_bridge_encoder_id(encoder) != ENCODER_OBJECT_ID_NONE) ||
++	    (adev->asic_type == CHIP_LIVERPOOL) || (adev->asic_type == CHIP_GLADIUS))
+ 		return ATOM_ENCODER_MODE_DP;
+ 
+ 	/* DVO is always DVO */
+diff --git a/drivers/gpu/drm/amd/amdgpu/dce_v8_0.c b/drivers/gpu/drm/amd/amdgpu/dce_v8_0.c
+--- a/drivers/gpu/drm/amd/amdgpu/dce_v8_0.c
++++ b/drivers/gpu/drm/amd/amdgpu/dce_v8_0.c
+@@ -420,6 +420,8 @@
+ 	switch (adev->asic_type) {
+ 	case CHIP_BONAIRE:
+ 	case CHIP_HAWAII:
++	case CHIP_GLADIUS:
++	case CHIP_LIVERPOOL:
+ 		num_crtc = 6;
+ 		break;
+ 	case CHIP_KAVERI:
+@@ -1115,6 +1117,12 @@
+ 	u32 num_heads = 0, lb_size;
+ 	int i;
+ 
++	if((adev->asic_type == CHIP_LIVERPOOL) ||
++	   (adev->asic_type == CHIP_GLADIUS)) {
++		// FIXME PS4 (ps4patches): this stuff is broken
++		return;
++	}
++
+ 	amdgpu_display_update_priority(adev);
+ 
+ 	for (i = 0; i < adev->mode_info.num_crtc; i++) {
+@@ -1421,6 +1429,7 @@
+ 		 (adev->asic_type == CHIP_HAWAII))/* BN/HW: 6 streams, 7 endpoints */
+ 		adev->mode_info.audio.num_pins = 7;
+ 	else
++		/* (ps4patches) - Liverpool and Gladius use 3 streams so that is fine here */
+ 		adev->mode_info.audio.num_pins = 3;
+ 
+ 	for (i = 0; i < adev->mode_info.audio.num_pins; i++) {
+@@ -1434,7 +1443,11 @@
+ 		adev->mode_info.audio.pin[i].id = i;
+ 		/* disable audio.  it will be set up later */
+ 		/* XXX remove once we switch to ip funcs */
+-		dce_v8_0_audio_enable(adev, &adev->mode_info.audio.pin[i], false);
++		/* Liverpool pin 2 is S/PDIF and should always be available */
++		if (adev->asic_type == CHIP_LIVERPOOL || adev->asic_type == CHIP_GLADIUS)
++			dce_v8_0_audio_enable(adev, &adev->mode_info.audio.pin[i], true);
++		else
++			dce_v8_0_audio_enable(adev, &adev->mode_info.audio.pin[i], false);
+ 	}
+ 
+ 	return 0;
+@@ -2005,7 +2018,9 @@
+ 	}
+ 
+ 	/* Bytes per pixel may have changed */
+-	dce_v8_0_bandwidth_update(adev);
++	if ((adev->asic_type != CHIP_LIVERPOOL) &&
++	    (adev->asic_type != CHIP_GLADIUS))
++		dce_v8_0_bandwidth_update(adev);
+ 
+ 	return 0;
+ }
+@@ -2530,14 +2545,27 @@
+ 				  struct drm_display_mode *adjusted_mode,
+ 				  int x, int y, struct drm_framebuffer *old_fb)
+ {
++	struct drm_device *dev = crtc->dev;
++	struct amdgpu_device *adev = drm_to_adev(dev);
+ 	struct amdgpu_crtc *amdgpu_crtc = to_amdgpu_crtc(crtc);
+ 
+-	if (!amdgpu_crtc->adjusted_clock)
++	if (!amdgpu_crtc->adjusted_clock) {
++		if (adev->asic_type == CHIP_LIVERPOOL ||
++		    adev->asic_type == CHIP_GLADIUS)
++			DRM_ERROR("ps4 crtc mode_set: adjusted_clock=0 for %s (%d kHz)\n",
++				  adjusted_mode->name, adjusted_mode->clock);
+ 		return -EINVAL;
++	}
++
++	if (adev->asic_type == CHIP_LIVERPOOL ||
++	    adev->asic_type == CHIP_GLADIUS)
++		DRM_DEBUG_KMS("ps4 crtc mode_set: %s clock=%d adjusted=%u pll=%d\n",
++			      adjusted_mode->name, adjusted_mode->clock,
++			      amdgpu_crtc->adjusted_clock, amdgpu_crtc->pll_id);
+ 
+ 	amdgpu_atombios_crtc_set_pll(crtc, adjusted_mode);
+ 	amdgpu_atombios_crtc_set_dtd_timing(crtc, adjusted_mode);
+-	dce_v8_0_crtc_do_set_base(crtc, old_fb, x, y, 0);
++	dce_v8_0_crtc_do_set_base(crtc, old_fb, x, y);
+ 	amdgpu_atombios_crtc_overscan_setup(crtc, mode, adjusted_mode);
+ 	amdgpu_atombios_crtc_scaler_setup(crtc);
+ 	dce_v8_0_cursor_reset(crtc);
+@@ -2647,10 +2675,18 @@
+ 	amdgpu_crtc->crtc_id = index;
+ 	adev->mode_info.crtcs[index] = amdgpu_crtc;
+ 
+-	amdgpu_crtc->max_cursor_width = CIK_CURSOR_WIDTH;
+-	amdgpu_crtc->max_cursor_height = CIK_CURSOR_HEIGHT;
+-	adev_to_drm(adev)->mode_config.cursor_width = amdgpu_crtc->max_cursor_width;
+-	adev_to_drm(adev)->mode_config.cursor_height = amdgpu_crtc->max_cursor_height;
++	if ((adev->asic_type == CHIP_LIVERPOOL) || (adev->asic_type == CHIP_GLADIUS)) {
++		amdgpu_crtc->max_cursor_width = LVP_CURSOR_WIDTH;
++		amdgpu_crtc->max_cursor_height = LVP_CURSOR_HEIGHT;
++		adev_to_drm(adev)->mode_config.cursor_width = amdgpu_crtc->max_cursor_width;
++		adev_to_drm(adev)->mode_config.cursor_height = amdgpu_crtc->max_cursor_height;
++	}
++	else {
++		amdgpu_crtc->max_cursor_width = CIK_CURSOR_WIDTH;
++		amdgpu_crtc->max_cursor_height = CIK_CURSOR_HEIGHT;
++		adev_to_drm(adev)->mode_config.cursor_width = amdgpu_crtc->max_cursor_width;
++		adev_to_drm(adev)->mode_config.cursor_height = amdgpu_crtc->max_cursor_height;
++	}
+ 
+ 	amdgpu_crtc->crtc_offset = crtc_offsets[amdgpu_crtc->crtc_id];
+ 
+@@ -2678,10 +2714,12 @@
+ 	switch (adev->asic_type) {
+ 	case CHIP_BONAIRE:
+ 	case CHIP_HAWAII:
++	case CHIP_GLADIUS:
+ 		adev->mode_info.num_hpd = 6;
+ 		adev->mode_info.num_dig = 6;
+ 		break;
+ 	case CHIP_KAVERI:
++	case CHIP_LIVERPOOL:
+ 		adev->mode_info.num_hpd = 6;
+ 		adev->mode_info.num_dig = 7;
+ 		break;
+@@ -2817,7 +2855,12 @@
+ 	dce_v8_0_hpd_init(adev);
+ 
+ 	for (i = 0; i < adev->mode_info.audio.num_pins; i++) {
+-		dce_v8_0_audio_enable(adev, &adev->mode_info.audio.pin[i], false);
++		// TODO (ps4patches): In original patches original disable was still here
++		// Maybe that is still needed
++		if (adev->asic_type == CHIP_LIVERPOOL || adev->asic_type == CHIP_GLADIUS)
++			dce_v8_0_audio_enable(adev, &adev->mode_info.audio.pin[i], true);
++		else
++			dce_v8_0_audio_enable(adev, &adev->mode_info.audio.pin[i], false);
+ 	}
+ 
+ 	dce_v8_0_pageflip_interrupt_init(adev);

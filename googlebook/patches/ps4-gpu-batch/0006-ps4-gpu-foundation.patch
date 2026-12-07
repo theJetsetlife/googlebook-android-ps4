@@ -1,0 +1,2880 @@
+diff --git a/drivers/gpu/drm/amd/amdgpu/amdgpu_device.c b/drivers/gpu/drm/amd/amdgpu/amdgpu_device.c
+--- a/drivers/gpu/drm/amd/amdgpu/amdgpu_device.c
++++ b/drivers/gpu/drm/amd/amdgpu/amdgpu_device.c
+@@ -119,6 +119,8 @@
+ 	"KAVERI",
+ 	"KABINI",
+ 	"HAWAII",
++	"LIVERPOOL",
++	"GLADIUS",
+ 	"MULLINS",
+ 	"TOPAZ",
+ 	"TONGA",
+diff --git a/drivers/gpu/drm/amd/amdgpu/liverpool_clk.c b/drivers/gpu/drm/amd/amdgpu/liverpool_clk.c
+new file mode 100644
+--- /dev/null
++++ b/drivers/gpu/drm/amd/amdgpu/liverpool_clk.c
+@@ -0,0 +1,370 @@
++// SPDX-License-Identifier: MIT
++
++#include <asm/ps4.h>
++#include <linux/delay.h>
++#include "amdgpu.h"
++#include "liverpool_clk.h"
++#include "liverpool_smu.h"
++
++#define GCK_SCLK_FUSES                  0xc0500004
++#define   STARTUP_SCLK_DID_SHIFT          0
++#define   STARTUP_SCLK_DID_MASK           (0x7f << 0)
++
++#define GCK_SPLL_FUSES                  0xc050002c
++#define   SPLL_FREQ_ID_STARTUP_SHIFT      1
++#define   SPLL_FREQ_ID_STARTUP_MASK       (0x3f << 1)
++#define   SPLL_FREQ_ID_MAX_SHIFT          7
++#define   SPLL_FREQ_ID_MAX_MASK           (0x3f << 7)
++
++#define CG_SCLK_CNTL                    0xc050008c
++#define CG_SCLK_CNTL_80                 0xc0500080
++#define CG_SCLK_STATUS_84               0xc0500084
++#define   SCLK_DIVIDER_SHIFT              0
++#define   SCLK_DIVIDER_MASK               (0x7f << 0)
++#define   SCLK_DIRCNTL_EN                 BIT(8)
++#define   SCLK_DIRCNTL_TOG                BIT(9)
++#define   SCLK_DIRCNTL_DIV_SHIFT          10
++#define   SCLK_DIRCNTL_DIV_MASK           (0x7f << 10)
++
++#define CG_SCLK_STATUS                  0xc0500090
++#define   SCLK_STATUS_DONE                BIT(0)
++#define   SCLK_FORCE_STATUS_DONE          BIT(1)
++#define   SCLK_DIRCNTL_DONE_TOG           BIT(3)
++
++#define CG_SPLL_FUNC_CNTL               0xc0500100
++#define   SPLL_PDIVA_SHIFT                20
++#define   SPLL_PDIVA_MASK                 (0x7f << 20)
++
++#define CG_SPLL_FUNC_CNTL_3             0xc0500108
++#define   SPLL_FB_DIV_SHIFT               0
++#define   SPLL_FB_DIV_MASK                (0x3ffffff << 0)
++
++#define CG_SPLL_STATUS                  0xc0500114
++#define   SPLL_UNLOCK_STICKY              BIT(7)
++
++#define SCLK_STARTUP_DID                0xe000304c
++#define   SCLKSTARTUPDID_MASK             0x7f
++
++#define VDDNB_REQUEST                   0xc0200090
++#define VDDNB_STATUS                    0xc0200094
++#define LIVERPOOL_FUSE_BASE             0xc0100000
++#define LIVERPOOL_SCLK_LEVELS           5
++#define LIVERPOOL_SCLK_POLL             100001
++#define LIVERPOOL_VDDNB_POLL            10000
++#define LIVERPOOL_VID_MIN               0x58
++#define LIVERPOOL_VID_MAX               0x74
++#define LIVERPOOL_DENTIST_DISPCLK_CNTL  (0x490 / 4)
++
++#define GLADIUS_GCK_SCLK_HI		0x400000
++
++static void gladius_log_sclk_pair(struct amdgpu_device *adev, const char *when)
++{
++	u32 r80 = RREG32_SMC(CG_SCLK_CNTL_80);
++	u32 r84 = RREG32_SMC(CG_SCLK_STATUS_84);
++	u32 r8c = RREG32_SMC(CG_SCLK_CNTL);
++	u32 r90 = RREG32_SMC(CG_SCLK_STATUS);
++
++	dev_info(adev->dev,
++		 "Gladius SCLK 0x80 %s: 0x80=0x%08x (DID=%u EN=%u TOG=%u DIV=%u) 0x84=0x%08x 0x8c=0x%08x 0x90=0x%08x\n",
++		 when, r80,
++		 (r80 & SCLK_DIVIDER_MASK) >> SCLK_DIVIDER_SHIFT,
++		 !!(r80 & SCLK_DIRCNTL_EN),
++		 !!(r80 & SCLK_DIRCNTL_TOG),
++		 (r80 & SCLK_DIRCNTL_DIV_MASK) >> SCLK_DIRCNTL_DIV_SHIFT,
++		 r84, r8c, r90);
++}
++
++static void gladius_spll_911(struct amdgpu_device *adev)
++{
++	u32 fb = (911u * 0x28f5c3u) >> 10;
++	u32 st = 0;
++	int i, r;
++
++	r = liverpool_smu_samu_read(adev, 0xc05002e4, &st);
++	dev_info(adev->dev,
++		 "Gladius SPLL before 2e4 r=%d val=0x%08x want=0x%08x\n",
++		 r, st, fb);
++
++	r = liverpool_smu_samu_write(adev, 0xc05002e4, fb);
++	dev_info(adev->dev, "Gladius SPLL wr 2e4=0x%08x r=%d\n", fb, r);
++	liverpool_smu_samu_write(adev, 0xc05002b4, 0x100);
++	liverpool_smu_samu_write(adev, 0xc05002dc, 0x14009);
++	liverpool_smu_samu_write(adev, 0xc05002b0, 0x19);
++	liverpool_smu_samu_write(adev, 0xc05002c0, 0x8000082);
++	liverpool_smu_samu_write(adev, 0xc05002c4, 0x64000000);
++	liverpool_smu_samu_write(adev, 0xc05002ac, 0x60840000);
++
++	for (i = 0; i < 1000; i++) {
++		st = 0;
++		liverpool_smu_samu_read(adev, 0xc05002e0, &st);
++		if (!(st & 4))
++			break;
++		udelay(10);
++	}
++	dev_info(adev->dev, "Gladius SPLL 2e0 wait-clr i=%d val=0x%08x\n", i, st);
++
++	liverpool_smu_samu_write(adev, 0xc05002ac, 0x40840000);
++
++	for (i = 0; i < 1000; i++) {
++		st = 0;
++		liverpool_smu_samu_read(adev, 0xc05002e0, &st);
++		if (st & 4)
++			break;
++		udelay(10);
++	}
++	dev_info(adev->dev, "Gladius SPLL 2e0 wait-set i=%d val=0x%08x\n", i, st);
++}
++
++static int gladius_gck_mailbox(struct amdgpu_device *adev)
++{
++	static const u32 addrs[] = {
++		0xc0500080, 0xc050008c,
++		0xc050009c, 0xc05000a0,
++		0xc05000a4, 0xc05000a8,
++		0xc05000dc,
++	};
++	static const char *names[] = {
++		"80", "8c", "9c", "a0", "a4", "a8", "dc"
++	};
++	u32 v[7], smc80;
++	int i, r;
++
++	gladius_log_sclk_pair(adev, "mb before");
++	gladius_spll_911(adev);
++	smc80 = RREG32_SMC(CG_SCLK_CNTL_80);
++
++	for (i = 0; i < 7; i++) {
++		v[i] = 0;
++		r = liverpool_smu_samu_read(adev, addrs[i], &v[i]);
++		dev_info(adev->dev,
++			 "Gladius GCK mb rd %s: r=%d val=0x%08x\n",
++			 names[i], r, v[i]);
++	}
++
++	dev_info(adev->dev,
++		 "Gladius GCK mb: SMC_IND 0x80=0x%08x mb 0x80=0x%08x DIV=%u (leave strap)\n",
++		 smc80, v[0],
++		 (v[0] & SCLK_DIRCNTL_DIV_MASK) >> SCLK_DIRCNTL_DIV_SHIFT);
++	gladius_log_sclk_pair(adev, "mb after");
++	return 0;
++}
++
++int liverpool_clk_gladius_set_div(struct amdgpu_device *adev, unsigned int div)
++{
++	u32 cur = 0, want, after = 0;
++	int r, wr;
++
++	if (adev->asic_type != CHIP_GLADIUS)
++		return -EINVAL;
++
++	r = liverpool_smu_samu_read(adev, CG_SCLK_CNTL_80, &cur);
++	want = cur | GLADIUS_GCK_SCLK_HI;
++	want &= ~SCLK_DIRCNTL_DIV_MASK;
++	want |= (div << SCLK_DIRCNTL_DIV_SHIFT) & SCLK_DIRCNTL_DIV_MASK;
++	want |= SCLK_DIRCNTL_EN;
++	want ^= SCLK_DIRCNTL_TOG;
++	wr = liverpool_smu_samu_write(adev, CG_SCLK_CNTL_80, want);
++	liverpool_smu_samu_read(adev, CG_SCLK_CNTL_80, &after);
++	dev_info(adev->dev,
++		 "Gladius GCK set DIV=%u rd=%d wr=%d cur=0x%08x want=0x%08x after=0x%08x\n",
++		 div, r, wr, cur, want, after);
++	return wr;
++}
++
++static u32 liverpool_fuse(struct amdgpu_device *adev, u32 block, u32 bit, u32 width)
++{
++	u32 reg = LIVERPOOL_FUSE_BASE | (block << 12) | ((bit >> 5) * 4);
++	u32 shift = bit & 31;
++	u64 value = RREG32_SMC(reg);
++
++	if (shift + width > 32)
++		value |= (u64)RREG32_SMC(reg + 4) << 32;
++	return (value >> shift) & (BIT_ULL(width) - 1);
++}
++
++static int liverpool_poll_bit0(struct amdgpu_device *adev, u32 reg, u32 tries)
++{
++	u32 i;
++
++	for (i = 0; i < tries; i++)
++		if (RREG32_SMC(reg) & 1)
++			return 0;
++	return -ETIMEDOUT;
++}
++
++static u32 liverpool_did_clock(u32 did)
++{
++	if (did < 8)
++		return 80000;
++	if (did < 0x40)
++		return 1280000 / did;
++	if (did < 0x60)
++		return 320000 / (16 + (did - 0x40) / 2);
++	if (did < 0x7f)
++		return 320000 / (did - 0x40);
++	return 2500;
++}
++
++static u32 liverpool_clock_level(struct amdgpu_device *adev, u32 block, u32 bit,
++				 u32 levels, u32 did)
++{
++	u32 clock = liverpool_did_clock(did);
++	u32 k;
++
++	for (k = 0; k < levels - 1; k++)
++		if (clock <= liverpool_did_clock(liverpool_fuse(adev, block, bit + 7 * k, 7)))
++			break;
++	return k;
++}
++
++static u32 liverpool_vid_for_clocks(struct amdgpu_device *adev, u32 sclk_did)
++{
++	static const struct {
++		u32 reg, block, bit, bit_early;
++	} clocks[] = {
++		{ 0xc05000dc, 4, 0x3e3, 0x3c2 },
++		{ 0xc050009c, 7, 0x3b8, 0x3b8 },
++		{ 0xc05000ac, 4, 0x3c7, 0x3a6 },
++		{ 0xc0500094, 7, 0x398, 0x398 },
++		{ 0xc05000e4, 4, 0x3ff, 0x3de },
++		{ 0xc05000a4, 7, 0x3d4, 0x3d4 },
++	};
++	bool slim = adev->pdev->device == 0x9923;
++	u32 level, k, i, sel;
++
++	level = liverpool_clock_level(adev, 7, 0x349, LIVERPOOL_SCLK_LEVELS, sclk_did);
++	for (i = 0; i < ARRAY_SIZE(clocks); i++) {
++		k = liverpool_clock_level(adev, clocks[i].block,
++					  slim ? clocks[i].bit : clocks[i].bit_early, 4,
++					  RREG32_SMC(clocks[i].reg) & SCLK_DIVIDER_MASK);
++		level = max(level, k);
++	}
++	k = liverpool_clock_level(adev, 7, 0x37c, 4,
++				  RREG32(LIVERPOOL_DENTIST_DISPCLK_CNTL) & SCLK_DIVIDER_MASK);
++	level = max(level, k);
++
++	sel = liverpool_fuse(adev, 7, 0x33f + 2 * level, 2);
++	return liverpool_fuse(adev, 4, 0x33 + 8 * sel, 8);
++}
++
++static int liverpool_vid_set(struct amdgpu_device *adev, u32 vid)
++{
++	int r = liverpool_smu_samu_write(adev, VDDNB_REQUEST, vid * 2 + 1);
++
++	if (!r)
++		r = liverpool_poll_bit0(adev, VDDNB_STATUS, LIVERPOOL_VDDNB_POLL);
++	if (r)
++		dev_err(adev->dev, "Liverpool SCLK: VID 0x%02x failed (%d)\n", vid, r);
++	return r;
++}
++
++static int liverpool_sclk_set_top(struct amdgpu_device *adev)
++{
++	u32 cntl, current_did, top, target, vid, current_vid;
++	int r;
++
++	top = liverpool_fuse(adev, 7, 0x349 + 7 * (LIVERPOOL_SCLK_LEVELS - 1), 7);
++	cntl = RREG32_SMC(CG_SCLK_CNTL);
++	current_did = cntl & SCLK_DIVIDER_MASK;
++
++	if (top < 8 || top > 0x3f) {
++		dev_warn(adev->dev, "Liverpool SCLK: invalid fused divider 0x%02x\n", top);
++		return -EINVAL;
++	}
++
++	target = min(current_did, top);
++	vid = liverpool_vid_for_clocks(adev, target);
++	current_vid = (RREG32_SMC(VDDNB_STATUS) >> 1) & 0xff;
++
++	dev_info(adev->dev,
++		 "Liverpool SCLK: divider 0x%02x, fused top 0x%02x (%u MHz), VID 0x%02x, fused VID 0x%02x\n",
++		 current_did, top, 12800 / top, current_vid, vid);
++
++	if (vid < LIVERPOOL_VID_MIN || vid > LIVERPOOL_VID_MAX) {
++		dev_warn(adev->dev, "Liverpool SCLK: fused VID 0x%02x out of range\n", vid);
++		return -EINVAL;
++	}
++
++	if (vid < current_vid) {
++		r = liverpool_vid_set(adev, vid);
++		if (r)
++			return r;
++	}
++
++	if (current_did > top) {
++		r = liverpool_smu_samu_write(adev, CG_SCLK_CNTL, cntl & ~SCLK_DIRCNTL_EN);
++		if (!r)
++			r = liverpool_poll_bit0(adev, CG_SCLK_STATUS, LIVERPOOL_SCLK_POLL);
++		if (!r)
++			r = liverpool_smu_samu_write(adev, CG_SCLK_CNTL,
++						     (RREG32_SMC(CG_SCLK_CNTL) & ~SCLK_DIVIDER_MASK) | top);
++		if (!r)
++			r = liverpool_poll_bit0(adev, CG_SCLK_STATUS, LIVERPOOL_SCLK_POLL);
++		if (r) {
++			dev_err(adev->dev, "Liverpool SCLK: divider write failed (%d)\n", r);
++			return r;
++		}
++	}
++
++	if (vid > current_vid) {
++		r = liverpool_vid_set(adev, vid);
++		if (r)
++			return r;
++	}
++
++	cntl = RREG32_SMC(CG_SCLK_CNTL);
++	current_vid = (RREG32_SMC(VDDNB_STATUS) >> 1) & 0xff;
++	if (current_did != target || current_did != (cntl & SCLK_DIVIDER_MASK) || current_vid != vid)
++		dev_info(adev->dev, "Liverpool SCLK: now divider 0x%02x, VID 0x%02x\n",
++			 cntl & SCLK_DIVIDER_MASK, current_vid);
++	return ((cntl & SCLK_DIVIDER_MASK) == target && current_vid == vid) ? 0 : -EIO;
++}
++
++int liverpool_clk_force_max(struct amdgpu_device *adev)
++{
++	u32 spll_fuses, sclk_fuses, spll_cntl, spll_fb;
++	u32 spll_freq_id_startup, spll_freq_id_max;
++	u32 startup_did, current_did;
++	u32 spll_pdiva, spll_fbdiv;
++	u32 status;
++
++	if (!ps4_is_baikal())
++		return 0;
++
++	if (adev->asic_type != CHIP_GLADIUS)
++		return liverpool_sclk_set_top(adev);
++
++	spll_fuses = RREG32_SMC(GCK_SPLL_FUSES);
++	sclk_fuses = RREG32_SMC(GCK_SCLK_FUSES);
++	spll_cntl  = RREG32_SMC(CG_SPLL_FUNC_CNTL);
++	spll_fb    = RREG32_SMC(CG_SPLL_FUNC_CNTL_3);
++
++	spll_freq_id_startup = (spll_fuses & SPLL_FREQ_ID_STARTUP_MASK) >> SPLL_FREQ_ID_STARTUP_SHIFT;
++	spll_freq_id_max     = (spll_fuses & SPLL_FREQ_ID_MAX_MASK)     >> SPLL_FREQ_ID_MAX_SHIFT;
++	startup_did          = (sclk_fuses & STARTUP_SCLK_DID_MASK)     >> STARTUP_SCLK_DID_SHIFT;
++	current_did          = RREG32_SMC(SCLK_STARTUP_DID) & SCLKSTARTUPDID_MASK;
++	spll_pdiva           = (spll_cntl & SPLL_PDIVA_MASK)            >> SPLL_PDIVA_SHIFT;
++	spll_fbdiv           = (spll_fb  & SPLL_FB_DIV_MASK)            >> SPLL_FB_DIV_SHIFT;
++
++	dev_info(adev->dev,
++		 "Liverpool CLK: SPLL startup_freq_id=%u max_freq_id=%u "
++		 "SCLK startup_DID=%u current_DID=%u\n",
++		 spll_freq_id_startup, spll_freq_id_max, startup_did, current_did);
++	dev_info(adev->dev,
++		 "Liverpool CLK: SPLL PDIVA=%u FBDIV=0x%x\n",
++		 spll_pdiva, spll_fbdiv);
++
++	if (spll_pdiva > 4)
++		dev_warn(adev->dev,
++			 "Liverpool CLK: SPLL PDIVA=%u > 4 â€” SPLL may have been "
++			 "reconfigured by soft-reset. Report PDIVA+FBDIV.\n",
++			 spll_pdiva);
++
++	status = RREG32_SMC(CG_SPLL_STATUS);
++	if (status & SPLL_UNLOCK_STICKY)
++		dev_warn(adev->dev,
++			 "Liverpool CLK: SPLL unlock sticky set (0x%08x)\n",
++			 status);
++
++	return gladius_gck_mailbox(adev);
++}
+diff --git a/drivers/gpu/drm/amd/amdgpu/liverpool_clk.h b/drivers/gpu/drm/amd/amdgpu/liverpool_clk.h
+new file mode 100644
+--- /dev/null
++++ b/drivers/gpu/drm/amd/amdgpu/liverpool_clk.h
+@@ -0,0 +1,18 @@
++/* SPDX-License-Identifier: MIT */
++#ifndef LIVERPOOL_CLK_H
++#define LIVERPOOL_CLK_H
++
++struct amdgpu_device;
++
++#ifdef CONFIG_DRM_AMDGPU_CIK
++int liverpool_clk_force_max(struct amdgpu_device *adev);
++int liverpool_clk_gladius_set_div(struct amdgpu_device *adev, unsigned int div);
++#else
++static inline int liverpool_clk_force_max(struct amdgpu_device *adev)
++{ return 0; }
++static inline int liverpool_clk_gladius_set_div(struct amdgpu_device *adev,
++						unsigned int div)
++{ return -EIO; }
++#endif
++
++#endif
+diff --git a/drivers/gpu/drm/amd/amdgpu/liverpool_smu.c b/drivers/gpu/drm/amd/amdgpu/liverpool_smu.c
+new file mode 100644
+--- /dev/null
++++ b/drivers/gpu/drm/amd/amdgpu/liverpool_smu.c
+@@ -0,0 +1,288 @@
++// SPDX-License-Identifier: GPL-2.0-only
++/*
++ * PlayStation 4 SMU mailbox driver
++ *
++ * Based on the SMU7 mailbox protocol (smu_7_0_1_d.h).
++ *
++ * Mailbox commands go through the SAMU GCK proxy (GPU BAR 0x22070,
++ * doorbell idx 0x32 / poll idx 0x4a). Raw SMC_IND access to the
++ * 0xc2100000 mailbox powers a Baikal Pro off. This file does not
++ * export an SMC_IND read/write. liverpool_clk.c uses
++ * liverpool_smu_samu_read/write for the Gladius SPLL.
++ */
++
++#include <linux/delay.h>
++#include <linux/io.h>
++#include <linux/mutex.h>
++
++#include <asm/ps4.h>
++#include "amdgpu.h"
++#include "liverpool_smu.h"
++
++#define LIVERPOOL_SMU_MSG_REG		0xc2100000
++#define LIVERPOOL_SMU_RESP_REG		0xc2100004
++#define LIVERPOOL_SMU_ARG_REG		0xc210003c
++
++#define LIVERPOOL_SMU_RESP_READY	BIT(0)
++#define LIVERPOOL_SMU_RESP_DONE		BIT(1)
++
++#define LIVERPOOL_SMU_MSG_MASK		0xfffe0001
++#define LIVERPOOL_SMU_MSG_VALID		BIT(0)
++
++#define LIVERPOOL_SMU_ARG_TIMEOUT	(500 << 16)
++
++#define LIVERPOOL_SMU_POLL_US		10
++#define LIVERPOOL_SMU_POLL_ITER		100000
++
++static const u8 liverpool_smu_mempstate_msg[] = {
++	[0] = 0x58,
++	[1] = 0x57,
++	[2] = 0x59,
++};
++
++/* Orbis GCK helpers: byte offsets from GPU BAR, not SMC_IND. */
++#define LIVERPOOL_SAMU_IDX		0x22000
++#define LIVERPOOL_SAMU_DAT		0x22004
++#define LIVERPOOL_SAMU_CMD		0x22070
++#define LIVERPOOL_SAMU_ADDR		0x22074
++#define LIVERPOOL_SAMU_DATA		0x22078
++#define LIVERPOOL_SAMU_STAT		0x2207c
++#define LIVERPOOL_SAMU_DOOR_IDX		0x32
++#define LIVERPOOL_SAMU_POLL_IDX		0x4a
++#define LIVERPOOL_SAMU_OP_WRITE		0xa505
++#define LIVERPOOL_SAMU_OP_READ		0xa404
++#define LIVERPOOL_SAMU_POLL_US		10
++#define LIVERPOOL_SAMU_POLL_ITER	10000
++
++static DEFINE_MUTEX(liverpool_samu_mutex);
++
++static bool liverpool_samu_mapped(struct amdgpu_device *adev)
++{
++	return adev->rmmio && adev->rmmio_size >= 0x22080;
++}
++
++static void liverpool_samu_idx_w(struct amdgpu_device *adev, u32 idx, u32 val)
++{
++	writel(idx, adev->rmmio + LIVERPOOL_SAMU_IDX);
++	writel(val, adev->rmmio + LIVERPOOL_SAMU_DAT);
++}
++
++static u32 liverpool_samu_idx_r(struct amdgpu_device *adev, u32 idx)
++{
++	writel(idx, adev->rmmio + LIVERPOOL_SAMU_IDX);
++	return readl(adev->rmmio + LIVERPOOL_SAMU_DAT);
++}
++
++static int liverpool_samu_doorbell(struct amdgpu_device *adev)
++{
++	u32 i;
++
++	liverpool_samu_idx_w(adev, LIVERPOOL_SAMU_DOOR_IDX, 1);
++	for (i = 0; i < LIVERPOOL_SAMU_POLL_ITER; i++) {
++		if (!(liverpool_samu_idx_r(adev, LIVERPOOL_SAMU_POLL_IDX) & 1))
++			return 0;
++		udelay(LIVERPOOL_SAMU_POLL_US);
++	}
++	return -ETIMEDOUT;
++}
++
++int liverpool_smu_samu_read(struct amdgpu_device *adev, u32 reg, u32 *val)
++{
++	u32 stat;
++	int r;
++
++	if (!liverpool_samu_mapped(adev) || !val)
++		return -EIO;
++
++	ps4_samu_lock();
++	mutex_lock(&liverpool_samu_mutex);
++	writel(LIVERPOOL_SAMU_OP_READ, adev->rmmio + LIVERPOOL_SAMU_CMD);
++	writel(reg, adev->rmmio + LIVERPOOL_SAMU_ADDR);
++	r = liverpool_samu_doorbell(adev);
++	if (r) {
++		mutex_unlock(&liverpool_samu_mutex);
++		ps4_samu_unlock();
++		return r;
++	}
++	stat = readl(adev->rmmio + LIVERPOOL_SAMU_STAT);
++	if (!stat)
++		*val = readl(adev->rmmio + LIVERPOOL_SAMU_DATA);
++	else
++		*val = 0;
++	mutex_unlock(&liverpool_samu_mutex);
++	ps4_samu_unlock();
++	return stat ? -EIO : 0;
++}
++
++int liverpool_smu_samu_write(struct amdgpu_device *adev, u32 reg, u32 val)
++{
++	u32 stat;
++	int r;
++
++	if (!liverpool_samu_mapped(adev))
++		return -EIO;
++
++	ps4_samu_lock();
++	mutex_lock(&liverpool_samu_mutex);
++	writel(LIVERPOOL_SAMU_OP_WRITE, adev->rmmio + LIVERPOOL_SAMU_CMD);
++	writel(reg, adev->rmmio + LIVERPOOL_SAMU_ADDR);
++	writel(val, adev->rmmio + LIVERPOOL_SAMU_DATA);
++	r = liverpool_samu_doorbell(adev);
++	if (r) {
++		mutex_unlock(&liverpool_samu_mutex);
++		ps4_samu_unlock();
++		return r;
++	}
++	stat = readl(adev->rmmio + LIVERPOOL_SAMU_STAT);
++	mutex_unlock(&liverpool_samu_mutex);
++	ps4_samu_unlock();
++	return stat ? -EIO : 0;
++}
++
++/*
++ * PS4 (ps4patches): route SMU mailbox commands through the SAMU proxy
++ * (2026-09-19, ported from the 7.3-rc2 bfbbe3da worktree). This used to go
++ * through RREG32_SMC/WREG32_SMC directly, i.e. mmSMC_IND_INDEX_0/DATA_0
++ * unproxied -- confirmed via kernel.elf disassembly (cail_smc_ind_read/
++ * write, see Kernel decomiple/SMU.md) that Sony's own kernel never issues
++ * a raw SMU mailbox command that way; every access goes through this exact
++ * SAMU command/doorbell proxy instead (liverpool_smu_samu_read/write,
++ * already used correctly by every real access in liverpool_clk.c).
++ * This is a known Baikal PS4 community issue: a direct SMU
++ * read/write/command instantly powers off the console, behaving like a
++ * tamper/protection circuit, not a power fault. This function is only
++ * reachable via the diagnostic mempstate sysfs node (not automatically
++ * invoked), but was still a live landmine as written.
++ */
++int liverpool_smu_cmd(struct amdgpu_device *adev, u32 msg, u32 arg)
++{
++	u32 resp, tmp;
++	int i, r;
++
++	for (i = 0; i < LIVERPOOL_SMU_POLL_ITER; i++) {
++		r = liverpool_smu_samu_read(adev, LIVERPOOL_SMU_RESP_REG, &resp);
++		if (r)
++			return r;
++		if (resp & LIVERPOOL_SMU_RESP_DONE)
++			break;
++		udelay(LIVERPOOL_SMU_POLL_US);
++	}
++	if (i == LIVERPOOL_SMU_POLL_ITER)
++		return -ETIMEDOUT;
++
++	r = liverpool_smu_samu_write(adev, LIVERPOOL_SMU_ARG_REG,
++				      LIVERPOOL_SMU_ARG_TIMEOUT | arg);
++	if (r)
++		return r;
++
++	r = liverpool_smu_samu_read(adev, LIVERPOOL_SMU_MSG_REG, &tmp);
++	if (r)
++		return r;
++	tmp &= LIVERPOOL_SMU_MSG_MASK;
++	tmp |= msg << 1;
++	tmp ^= LIVERPOOL_SMU_MSG_VALID;
++	r = liverpool_smu_samu_write(adev, LIVERPOOL_SMU_MSG_REG, tmp);
++	if (r)
++		return r;
++
++	for (i = 0; i < LIVERPOOL_SMU_POLL_ITER; i++) {
++		r = liverpool_smu_samu_read(adev, LIVERPOOL_SMU_RESP_REG, &resp);
++		if (r)
++			return r;
++		if (resp & LIVERPOOL_SMU_RESP_READY)
++			break;
++		udelay(LIVERPOOL_SMU_POLL_US);
++	}
++	if (i == LIVERPOOL_SMU_POLL_ITER)
++		return -ETIMEDOUT;
++
++	for (i = 0; i < LIVERPOOL_SMU_POLL_ITER; i++) {
++		r = liverpool_smu_samu_read(adev, LIVERPOOL_SMU_RESP_REG, &resp);
++		if (r)
++			return r;
++		if (resp & LIVERPOOL_SMU_RESP_DONE)
++			break;
++		udelay(LIVERPOOL_SMU_POLL_US);
++	}
++	if (i == LIVERPOOL_SMU_POLL_ITER)
++		return -ETIMEDOUT;
++
++	return 0;
++}
++
++int liverpool_smu_set_mempstate(struct amdgpu_device *adev, u32 idx)
++{
++	int r;
++
++	if (idx >= ARRAY_SIZE(liverpool_smu_mempstate_msg))
++		return -EINVAL;
++
++	if (idx != 1) {
++		r = liverpool_smu_cmd(adev, liverpool_smu_mempstate_msg[1], 0);
++		if (r)
++			return r;
++	}
++
++	return liverpool_smu_cmd(adev, liverpool_smu_mempstate_msg[idx], 0);
++}
++
++static ssize_t liverpool_smu_mempstate_store(struct device *dev,
++					     struct device_attribute *attr,
++					     const char *buf, size_t count)
++{
++	struct amdgpu_device *adev =
++		drm_to_adev(pci_get_drvdata(to_pci_dev(dev)));
++	u32 idx;
++	int r;
++
++	r = kstrtou32(buf, 0, &idx);
++	if (r)
++		return r;
++
++	r = liverpool_smu_set_mempstate(adev, idx);
++	if (r)
++		return r;
++
++	return count;
++}
++static DEVICE_ATTR_WO(liverpool_smu_mempstate);
++
++static ssize_t liverpool_smu_cmd_store(struct device *dev,
++				       struct device_attribute *attr,
++				       const char *buf, size_t count)
++{
++	struct amdgpu_device *adev =
++		drm_to_adev(pci_get_drvdata(to_pci_dev(dev)));
++	u32 msg, arg;
++	int r, n;
++
++	n = sscanf(buf, "%u %u", &msg, &arg);
++	if (n != 2)
++		return -EINVAL;
++
++	r = liverpool_smu_cmd(adev, msg, arg);
++	if (r)
++		return r;
++
++	return count;
++}
++static DEVICE_ATTR_WO(liverpool_smu_cmd);
++
++static struct attribute *liverpool_smu_attrs[] = {
++	&dev_attr_liverpool_smu_cmd.attr,
++	&dev_attr_liverpool_smu_mempstate.attr,
++	NULL,
++};
++
++static const struct attribute_group liverpool_smu_attr_group = {
++	.attrs = liverpool_smu_attrs,
++};
++
++int liverpool_smu_sysfs_init(struct amdgpu_device *adev)
++{
++	return devm_device_add_group(adev->dev, &liverpool_smu_attr_group);
++}
++
++MODULE_LICENSE("GPL");
++MODULE_AUTHOR("Armandas Kvietkus");
++MODULE_DESCRIPTION("PlayStation 4 SMU mailbox driver");
+diff --git a/drivers/gpu/drm/amd/amdgpu/liverpool_smu.h b/drivers/gpu/drm/amd/amdgpu/liverpool_smu.h
+new file mode 100644
+--- /dev/null
++++ b/drivers/gpu/drm/amd/amdgpu/liverpool_smu.h
+@@ -0,0 +1,33 @@
++// SPDX-License-Identifier: GPL-2.0-only
++#ifndef LIVERPOOL_SMU_H
++#define LIVERPOOL_SMU_H
++
++struct amdgpu_device;
++
++/* SMU7 mailbox message IDs (smu_7_0_1_d.h). Sent via liverpool_smu_cmd(). */
++#define PPSMC_MSG_ForceHigh			0x42
++
++#ifdef CONFIG_DRM_AMDGPU_CIK
++int liverpool_smu_samu_read(struct amdgpu_device *adev, u32 reg, u32 *val);
++int liverpool_smu_samu_write(struct amdgpu_device *adev, u32 reg, u32 val);
++int liverpool_smu_cmd(struct amdgpu_device *adev, u32 msg, u32 arg);
++int liverpool_smu_set_mempstate(struct amdgpu_device *adev, u32 idx);
++int liverpool_smu_sysfs_init(struct amdgpu_device *adev);
++#else
++static inline int liverpool_smu_samu_read(struct amdgpu_device *adev, u32 reg,
++					  u32 *val)
++{ return -EIO; }
++static inline int liverpool_smu_samu_write(struct amdgpu_device *adev, u32 reg,
++					   u32 val)
++{ return -EIO; }
++static inline int liverpool_smu_cmd(struct amdgpu_device *adev, u32 msg,
++				    u32 arg)
++{ return -EIO; }
++static inline int liverpool_smu_set_mempstate(struct amdgpu_device *adev,
++					      u32 idx)
++{ return -EINVAL; }
++static inline int liverpool_smu_sysfs_init(struct amdgpu_device *adev)
++{ return 0; }
++#endif
++
++#endif
+diff --git a/drivers/gpu/drm/amd/amdgpu/ps4_bridge.c b/drivers/gpu/drm/amd/amdgpu/ps4_bridge.c
+new file mode 100644
+--- /dev/null
++++ b/drivers/gpu/drm/amd/amdgpu/ps4_bridge.c
+@@ -0,0 +1,1509 @@
++/*
++ * Panasonic MN86471A / MN864729 DP->HDMI bridge driver (via PS4 Aeolia ICC interface)
++ *
++ * This software is licensed under the terms of the GNU General Public
++ * License version 2, as published by the Free Software Foundation, and
++ * may be copied, distributed, and modified under those terms.
++ *
++ * This program is distributed in the hope that it will be useful,
++ * but WITHOUT ANY WARRANTY; without even the implied warranty of
++ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
++ * GNU General Public License for more details.
++ */
++
++// TODO (ps4patches): Make functions atomic,
++//  https://lore.kernel.org/linux-arm-kernel/20211020181901.2114645-5-sam@ravnborg.org/
++
++/*
++ * Forward-ported patches from https://github.com/rancido,
++ * 		            in https://github.com/Ps3itaTeam/ps4-linux/
++ * Maybe the problem is no one is putting a "Copyright"
++ * in their files ... We don't know who introduced what change or where,
++ * since there is often no centralized repository.. Patches thrown around
++ * everywhere.
++ * But that goes against the whole nature of tinkery/RE work..?
++ * But does it really? No.
++ *
++ * 
++ * Copyright: .....
++ *
++*/
++#include <asm/ps4.h>
++
++#include <drm/drm_crtc.h>
++#include <drm/drm_probe_helper.h>
++#include <drm/drm_crtc_helper.h>
++#include <drm/drm_atomic_helper.h>
++#include <drm/drm_atomic_state_helper.h>
++#include <drm/drm_edid.h>
++
++#include <drm/drm_bridge.h>
++#include <drm/drm_encoder.h>
++
++#include <linux/err.h>
++#include <linux/slab.h>
++#include <linux/unaligned.h>
++#include <linux/delay.h>
++#include <linux/i2c.h>
++#include <linux/i2c-algo-bit.h>
++
++#include "amdgpu.h"
++#include "amdgpu_i2c.h"
++#include "amdgpu_mode.h"
++#include "atombios_dp.h"
++#include "atombios_encoders.h"
++#include "ObjectID.h"
++
++#define CMD_READ	1, 1
++#define CMD_WRITE	2, 2
++#define CMD_MASK	2, 3
++#define CMD_DELAY	3, 1
++#define CMD_WAIT_SET	3, 2
++#define CMD_WAIT_CLEAR	3, 3
++
++#define TSYSCTRL 0x7005
++#define TSYSCTRL_HDMI BIT(7)
++
++#define TSRST 0x7006
++#define TSRST_AVCSRST BIT(0)
++#define TSRST_ENCSRST BIT(1)
++#define TSRST_FIFOSRST BIT(2)
++#define TSRST_CCSRST BIT(3)
++#define TSRST_HDCPSRST BIT(4)
++#define TSRST_AUDSRST BIT(6)
++#define TSRST_VIFSRST BIT(7)
++
++#define TDPCMODE 0x7009
++#define PS4_DDC_SEGMENT_ADDR 0x30
++
++#define UPDCTRL 0x7011
++#define UPDCTRL_ALLUPD BIT(7)
++#define UPDCTRL_AVIIUPD BIT(6)
++#define UPDCTRL_AUDIUPD BIT(5)
++#define UPDCTRL_CLKUPD BIT(4)
++#define UPDCTRL_HVSIUPD BIT(3)
++#define UPDCTRL_VIFUPD BIT(2)
++#define UPDCTRL_AUDUPD BIT(1)
++#define UPDCTRL_CSCUPD BIT(0)
++
++#define VINCNT 0x7040
++#define VINCNT_VIF_FILEN BIT(6)
++
++#define VMUTECNT 0x705f
++#define VMUTECNT_CCVMUTE BIT(7)
++#define VMUTECNT_DUMON BIT(6)
++#define VMUTECNT_LINEWIDTH_80 (0<<4)
++#define VMUTECNT_LINEWIDTH_90 (1<<4)
++#define VMUTECNT_LINEWIDTH_180 (2<<4)
++#define VMUTECNT_LINEWIDTH_360 (3<<4)
++#define VMUTECNT_VMUTE_MUTE_ASYNC 1
++#define VMUTECNT_VMUTE_MUTE_NORMAL 2
++#define VMUTECNT_VMUTE_MUTE_RAMPA 4
++#define VMUTECNT_VMUTE_MUTE_RAMPB 8
++#define VMUTECNT_VMUTE_MUTE_COLORBAR_RGB 10
++#define VMUTECNT_VMUTE_MUTE_TOGGLE 12
++#define VMUTECNT_VMUTE_MUTE_COLORBAR_YCBCR 14
++
++#define CSCMOD 0x70c0
++#define C420SET 0x70c2
++#define OUTWSET 0x70c3
++
++#define PKTENA 0x7202
++
++#define INFENA 0x7203
++#define INFENA_AVIEN BIT(6)
++
++#define AKESTA 0x7a84
++#define AKESTA_BUSY BIT(0)
++
++#define AKESRST 0x7a88
++#define EDIDCTRL0 0x7a80
++#define EDIDCTRL1 0x7a81
++#define EDIDCTRL2 0x7a82
++#define EDIDCTRL3 0x7a83
++#define EDIDCTRL4 0x7a9c
++#define EDIDFIFO0 0x7c00
++#define EDIDFIFO1 0x7c80
++#define EDID_REPLY_SKIP 3
++#define PS4_BRIDGE_MAX_CLOCK 297000
++#define PS4_BRIDGE_4K_MAX_CLOCK 594000
++#define PS4_BRIDGE_SCDC_CLOCK 340000
++#define PS4_BRIDGE_ICC_SERVICE 0x10
++#define PS4_BRIDGE_EVENT_HEADER_SIZE 4
++#define PS4_BRIDGE_EVENT_UNPLUG 1
++#define PS4_BRIDGE_EVENT_PLUG 2
++#define PS4_BRIDGE_EVENT_MAX_BLOCKS 4
++
++#define HDCPEN 0x7a8b
++#define HDCPEN_NONE 0x00
++#define HDCPEN_ENC_EN 0x03
++#define HDCPEN_ENC_DIS 0x05
++
++#define PCI_DEVICE_ID_CUH_11XX 0x9920
++#define PCI_DEVICE_ID_CUH_12XX 0x9922
++#define PCI_DEVICE_ID_CUH_2XXX 0x9923
++#define PCI_DEVICE_ID_CUH_7XXX 0x9924
++
++#define PS4_BRIDGE_BELIZE_ENABLE_ATTEMPTS 3
++#define PS4_BRIDGE_BELIZE_RETRY_DELAY_MS 120
++
++struct edid *drm_get_edid(struct drm_connector *connector,
++ 				 struct i2c_adapter *adapter);
++
++struct i2c_cmd_hdr {
++	u8 major;
++	u8 length;
++	u8 minor;
++	u8 count;
++} __packed;
++
++struct i2c_cmdqueue {
++	struct {
++		u8 code;
++		u16 length;
++		u8 count;
++		u8 cmdbuf[0x7ec];
++	} __packed req;
++	struct {
++		u8 res1, res2;
++		u8 unk1, unk2;
++		u8 count;
++		u8 databuf[0x7eb];
++	} __packed reply;
++
++	u8 *p;
++	struct i2c_cmd_hdr *cmd;
++};
++
++struct ps4_bridge {
++	struct drm_connector *connector;
++	struct drm_encoder *encoder;
++	struct drm_bridge bridge;
++	struct i2c_cmdqueue cq;
++	struct mutex mutex;
++
++	int mode;
++	bool has_mode;
++	bool enabled;
++	bool enabling;
++
++	bool hdmi_events;
++	bool hdmi_event_seen;
++	enum drm_connector_status hdmi_status;
++	u8 *hdmi_edid;
++	size_t hdmi_edid_size;
++};
++
++/* this should really be taken care of by the connector, but that is currently
++ * contained/owned by radeon_connector so just use a global for now */
++static struct ps4_bridge *g_bridge;
++
++/* Function prototype declarations, to fix compilation warnings */
++void ps4_bridge_mode_set(struct drm_bridge *bridge,
++			 const struct drm_display_mode *mode,
++			 const struct drm_display_mode *adjusted_mode);
++
++int ps4_bridge_get_modes(struct drm_connector *connector);
++
++enum drm_connector_status ps4_bridge_detect(struct drm_connector *connector,
++		bool force);
++
++enum drm_mode_status ps4_bridge_mode_valid(struct drm_connector *connector,
++				  const struct drm_display_mode *mode);
++
++int ps4_bridge_register(struct drm_connector *connector,
++			     struct drm_encoder *encoder);
++
++static int ps4_bridge_read_edid_block(void *data, u8 *buf,
++				       unsigned int block, size_t len);
++static int ps4_bridge_read_edid_block_smbus(void *data, u8 *buf,
++					     unsigned int block, size_t len);
++
++static void cq_init(struct i2c_cmdqueue *q, u8 code)
++{
++	q->req.code = code;
++	q->req.count = 0;
++	q->p = q->req.cmdbuf;
++	q->cmd = NULL;
++}
++
++static int ps4_bridge_read_edid_block(void *data, u8 *buf,
++				       unsigned int block, size_t len)
++{
++	struct i2c_adapter *adapter = data;
++	unsigned char start = block * EDID_LENGTH;
++	unsigned char segment = block >> 1;
++	unsigned char xfers = segment ? 3 : 2;
++	int ret, retries = 5;
++
++	do {
++		struct i2c_msg msgs[] = {
++			{
++				.addr = PS4_DDC_SEGMENT_ADDR,
++				.flags = 0,
++				.len = 1,
++				.buf = &segment,
++			}, {
++				.addr = DDC_ADDR,
++				.flags = 0,
++				.len = 1,
++				.buf = &start,
++			}, {
++				.addr = DDC_ADDR,
++				.flags = I2C_M_RD,
++				.len = len,
++				.buf = buf,
++			}
++		};
++
++		ret = i2c_transfer(adapter, &msgs[3 - xfers], xfers);
++		if (ret == -ENXIO)
++			break;
++	} while (ret != xfers && --retries);
++
++	return ret == xfers ? 0 : -1;
++}
++
++static int ps4_bridge_read_edid_block_smbus(void *data, u8 *buf,
++					     unsigned int block, size_t len)
++{
++	struct i2c_adapter *adapter = data;
++	union i2c_smbus_data smbus;
++	unsigned int start = block * EDID_LENGTH;
++	size_t i;
++	int ret;
++
++	if (block > 1)
++		return -1;
++
++	if (!i2c_check_functionality(adapter, I2C_FUNC_SMBUS_BYTE_DATA))
++		return -1;
++
++	for (i = 0; i < len; i++) {
++		ret = i2c_smbus_xfer(adapter, DDC_ADDR, 0, I2C_SMBUS_READ,
++				     (u8)(start + i), I2C_SMBUS_BYTE_DATA, &smbus);
++		if (ret < 0)
++			return -1;
++		buf[i] = smbus.byte;
++	}
++
++	return 0;
++}
++
++static const u8 ps4_bridge_4k_7203[10] = {
++	0x64, 0x64, 0x64, 0x64, 0x64, 0x64, 0x60, 0x60, 0x60, 0x60
++};
++
++static int ps4_bridge_4k_index(u8 vic)
++{
++	switch (vic) {
++	case 95:
++		return 0;
++	case 94:
++		return 1;
++	case 93:
++		return 2;
++	case 98:
++		return 3;
++	case 97:
++		return 6;
++	case 96:
++		return 7;
++	case 102:
++		return 8;
++	case 101:
++		return 9;
++	default:
++		return -1;
++	}
++}
++
++static void cq_cmd(struct i2c_cmdqueue *q, u8 major, u8 minor)
++{
++	if (!q->cmd || q->cmd->major != major || q->cmd->minor != minor) {
++		if (q->cmd)
++			q->cmd->length = q->p - (u8 *)q->cmd;
++		q->cmd = (struct i2c_cmd_hdr *)q->p;
++		q->cmd->major = major;
++		q->cmd->minor = minor;
++		q->cmd->length = 0;
++		q->cmd->count = 1;
++		q->req.count += 1;
++		q->p += sizeof(*q->cmd);
++	} else {
++		q->cmd->count += 1;
++	}
++}
++
++static int cq_exec(struct i2c_cmdqueue *q)
++{
++	int res;
++
++	if (!q->cmd)
++		return 0;
++
++	q->cmd->length = q->p - (u8 *)q->cmd;
++	q->req.length = q->p - (u8 *)&q->req;
++
++	res = ps4sb_icc_cmd(0x10, 0, &q->req, q->req.length,
++		      &q->reply, sizeof(q->reply));
++
++	if (res < 5) {
++		DRM_ERROR("icc i2c commandqueue failed: %d\n", res);
++		return -EIO;
++	}
++	if (q->reply.res1 != 0 || q->reply.res2) {
++		DRM_ERROR("icc i2c commandqueue failed: %d, %d\n",
++			  q->reply.res1, q->reply.res2);
++		return -EIO;
++	}
++
++	return res;
++}
++
++static void cq_read(struct i2c_cmdqueue *q, u16 addr, u8 count)
++{
++	cq_cmd(q, CMD_READ);
++	*q->p++ = count;
++	*q->p++ = addr >> 8;
++	*q->p++ = addr & 0xff;
++	*q->p++ = 0;
++}
++
++static void cq_writereg(struct i2c_cmdqueue *q, u16 addr, u8 data)
++{
++	cq_cmd(q, CMD_WRITE);
++	*q->p++ = 1;
++	*q->p++ = addr >> 8;
++	*q->p++ = addr & 0xff;
++	*q->p++ = data;
++}
++
++#if 0
++static void cq_write(struct i2c_cmdqueue *q, u16 addr, u8 *data, u8 count)
++{
++	cq_cmd(q, CMD_WRITE);
++	*q->p++ = count;
++	*q->p++ = addr >> 8;
++	*q->p++ = addr & 0xff;
++	while (count--)
++		*q->p++ = *data++;
++}
++#endif
++
++static void cq_mask(struct i2c_cmdqueue *q, u16 addr, u8 value, u8 mask)
++{
++	cq_cmd(q, CMD_MASK);
++	*q->p++ = 1;
++	*q->p++ = addr >> 8;
++	*q->p++ = addr & 0xff;
++	*q->p++ = value;
++	*q->p++ = mask;
++}
++
++static void cq_delay(struct i2c_cmdqueue *q, u16 time)
++{
++	cq_cmd(q, CMD_DELAY);
++	*q->p++ = 0;
++	*q->p++ = time & 0xff;
++	*q->p++ = time>>8;
++	*q->p++ = 0;
++}
++
++static void cq_wait_set(struct i2c_cmdqueue *q, u16 addr, u8 mask)
++{
++	cq_cmd(q, CMD_WAIT_SET);
++	*q->p++ = 0;
++	*q->p++ = addr >> 8;
++	*q->p++ = addr & 0xff;
++	*q->p++ = mask;
++}
++
++static void cq_wait_clear(struct i2c_cmdqueue *q, u16 addr, u8 mask)
++{
++	cq_cmd(q, CMD_WAIT_CLEAR);
++	*q->p++ = 0;
++	*q->p++ = addr >> 8;
++	*q->p++ = addr & 0xff;
++	*q->p++ = mask;
++}
++
++static inline struct ps4_bridge *
++		bridge_to_ps4_bridge(struct drm_bridge *bridge)
++{
++	return container_of(bridge, struct ps4_bridge, bridge);
++}
++
++static void ps4_bridge_clear_global(void *data)
++{
++	if (g_bridge == data)
++		g_bridge = NULL;
++}
++
++static void ps4_bridge_retrain_dp(struct ps4_bridge *mn_bridge)
++{
++	struct drm_connector *connector = mn_bridge->connector;
++	struct drm_encoder *encoder = mn_bridge->encoder;
++	struct amdgpu_connector *amdgpu_connector;
++	struct amdgpu_connector_atom_dig *dig_connector;
++	int ret;
++
++	if (!connector || !encoder)
++		return;
++
++	amdgpu_connector = to_amdgpu_connector(connector);
++	if (!amdgpu_connector->ddc_bus ||
++	    !amdgpu_connector->ddc_bus->has_aux)
++		return;
++
++	dig_connector = amdgpu_connector->con_priv;
++	if (dig_connector)
++		dig_connector->dp_sink_type = CONNECTOR_OBJECT_ID_DISPLAYPORT;
++
++	ret = amdgpu_atombios_dp_get_dpcd(amdgpu_connector);
++	DRM_DEBUG_KMS("ps4_bridge: post-enable DPCD ret=%d lanes=%u clock=%u sink_type=%d\n",
++		      ret,
++		      dig_connector ? dig_connector->dp_lane_count : 0,
++		      dig_connector ? dig_connector->dp_clock : 0,
++		      dig_connector ? dig_connector->dp_sink_type : -1);
++
++	if (ret)
++		return;
++
++	if (to_pci_dev(connector->dev->dev)->device != PCI_DEVICE_ID_CUH_7XXX) {
++		DRM_DEBUG_KMS("ps4_bridge: retraining DP link after bridge enable\n");
++		amdgpu_atombios_dp_link_train(encoder, connector);
++	}
++	drm_info(connector->dev, "ps4_bridge: dp link %u lanes at %u kHz\n",
++		 dig_connector->dp_lane_count, dig_connector->dp_clock);
++}
++
++void ps4_bridge_mode_set(struct drm_bridge *bridge,
++			 const struct drm_display_mode *mode,
++			 const struct drm_display_mode *adjusted_mode)
++{
++	struct ps4_bridge *mn_bridge = bridge_to_ps4_bridge(bridge);
++
++	/* This gets called before pre_enable/enable, so we just stash
++	 * the vic ID for later */
++	mn_bridge->mode = drm_match_cea_mode(adjusted_mode);
++	mn_bridge->has_mode = true;
++	drm_info(bridge->dev, "ps4_bridge: mode " DRM_MODE_FMT " vic %d\n",
++		 DRM_MODE_ARG(adjusted_mode), mn_bridge->mode);
++}
++
++static void ps4_bridge_pre_enable(struct drm_bridge *bridge)
++{
++	struct ps4_bridge *mn_bridge = bridge_to_ps4_bridge(bridge);
++	DRM_DEBUG_KMS("ps4_bridge_pre_enable\n");
++	DRM_DEBUG("Enable ps4_bridge_pre_enable\n");
++	mutex_lock(&mn_bridge->mutex);
++	if (mn_bridge->enabled || mn_bridge->enabling) {
++		DRM_DEBUG_KMS("ps4_bridge_pre_enable (already enabled or enabling, skip)\n");
++		mutex_unlock(&mn_bridge->mutex);
++		return;
++	}
++
++	cq_init(&mn_bridge->cq, 4);
++
++#if 0
++	/* No idea. DP stuff probably. This borks for some reason. Meh. */
++	cq_writereg(&mn_bridge->cq, 0x7657,0xff);
++	cq_writereg(&mn_bridge->cq, 0x76a5,0x80);
++	cq_writereg(&mn_bridge->cq, 0x76a6,0x04);
++	cq_writereg(&mn_bridge->cq, 0x7601,0x0a);
++	cq_writereg(&mn_bridge->cq, 0x7602,0x84);
++	cq_writereg(&mn_bridge->cq, 0x7603,0x00);
++	cq_writereg(&mn_bridge->cq, 0x76a8,0x09);
++	cq_writereg(&mn_bridge->cq, 0x76ae,0xd1);
++	cq_writereg(&mn_bridge->cq, 0x76af,0x50);
++	cq_writereg(&mn_bridge->cq, 0x76b0,0x70);
++	cq_writereg(&mn_bridge->cq, 0x76b1,0xb0);
++	cq_writereg(&mn_bridge->cq, 0x76b2,0xf0);
++	cq_writereg(&mn_bridge->cq, 0x76db,0x00);
++	cq_writereg(&mn_bridge->cq, 0x76dc,0x64);
++	cq_writereg(&mn_bridge->cq, 0x76dd,0x22);
++	cq_writereg(&mn_bridge->cq, 0x76e4,0x00);
++	cq_writereg(&mn_bridge->cq, 0x76e6,0x1e); /* 0 for (DP?) scramble off */
++	cq_writereg(&mn_bridge->cq, 0x7670,0xff);
++	cq_writereg(&mn_bridge->cq, 0x7671,0xff);
++	cq_writereg(&mn_bridge->cq, 0x7672,0xff);
++	cq_writereg(&mn_bridge->cq, 0x7673,0xff);
++	cq_writereg(&mn_bridge->cq, 0x7668,0xff);
++	cq_writereg(&mn_bridge->cq, 0x7669,0xff);
++	cq_writereg(&mn_bridge->cq, 0x766a,0xff);
++	cq_writereg(&mn_bridge->cq, 0x766b,0xff);
++	cq_writereg(&mn_bridge->cq, 0x7655,0x04);
++	cq_writereg(&mn_bridge->cq, 0x7007,0xff);
++	cq_writereg(&mn_bridge->cq, 0x7098,0xff);
++	cq_writereg(&mn_bridge->cq, 0x7099,0x00);
++	cq_writereg(&mn_bridge->cq, 0x709a,0x0f);
++	cq_writereg(&mn_bridge->cq, 0x709b,0x00);
++	cq_writereg(&mn_bridge->cq, 0x709c,0x50);
++	cq_writereg(&mn_bridge->cq, 0x709d,0x00);
++	cq_writereg(&mn_bridge->cq, 0x709e,0x00);
++	cq_writereg(&mn_bridge->cq, 0x709f,0xd0);
++	cq_writereg(&mn_bridge->cq, 0x7a9c,0x2e);
++	cq_writereg(&mn_bridge->cq, 0x7021,0x04);
++	cq_writereg(&mn_bridge->cq, 0x7028,0x00);
++	cq_writereg(&mn_bridge->cq, 0x7030,0xa3);
++	cq_writereg(&mn_bridge->cq, 0x7016,0x04);
++#endif
++
++	/* Disable InfoFrames */
++	cq_writereg(&mn_bridge->cq, INFENA, 0x00);
++	/* Reset HDCP */
++	cq_writereg(&mn_bridge->cq, TSRST, TSRST_ENCSRST | TSRST_HDCPSRST);
++	/* Disable HDCP flag */
++	cq_writereg(&mn_bridge->cq, HDCPEN, HDCPEN_ENC_DIS);
++	/* HDCP AKE reset */
++	cq_writereg(&mn_bridge->cq, AKESRST, 0xff);
++	/* Wait AKE busy */
++	cq_wait_clear(&mn_bridge->cq, AKESTA, AKESTA_BUSY);
++
++	if (cq_exec(&mn_bridge->cq) < 0) {
++		DRM_ERROR("failed to run pre-enable sequence");
++	}
++	mutex_unlock(&mn_bridge->mutex);
++}
++
++static int ps4_bridge_enable_mn864729_video(struct ps4_bridge *mn_bridge,
++					    struct pci_dev *pdev)
++{
++	int idx = ps4_bridge_4k_index(mn_bridge->mode);
++	u8 avi_vic = idx >= 0 ? 0 : mn_bridge->mode;
++	bool scramble = idx >= 6;
++	int ret;
++
++	mutex_lock(&mn_bridge->mutex);
++	cq_init(&mn_bridge->cq, 4);
++	cq_mask(&mn_bridge->cq, 0x6005, 0x01, 0x01);
++	cq_delay(&mn_bridge->cq, 2);
++	cq_writereg(&mn_bridge->cq, 0x6a03, 0x47);
++	cq_delay(&mn_bridge->cq, 10);
++
++	cq_wait_set(&mn_bridge->cq, 0x60f8, 0xff);
++	cq_wait_set(&mn_bridge->cq, 0x60f9, 0x01);
++	cq_writereg(&mn_bridge->cq, 0x6a01, 0x4d);
++	cq_wait_set(&mn_bridge->cq, 0x60f9, 0x1a);
++
++	cq_mask(&mn_bridge->cq, 0x1e00, 0x00, 0x21);
++	cq_mask(&mn_bridge->cq, 0x1e02, 0x00, 0x70);
++	cq_delay(&mn_bridge->cq, 300);
++	cq_writereg(&mn_bridge->cq, 0x6020, 0x00);
++	cq_delay(&mn_bridge->cq, 50);
++
++	cq_writereg(&mn_bridge->cq, 0x7402, 0x1c);
++	cq_writereg(&mn_bridge->cq, 0x6020, 0x04);
++	cq_writereg(&mn_bridge->cq, TSYSCTRL, TSYSCTRL_HDMI);
++	cq_writereg(&mn_bridge->cq, 0x10c7, 0x30);
++	cq_writereg(&mn_bridge->cq, 0x1e02, 0x88);
++	cq_writereg(&mn_bridge->cq, 0x1e00, 0x66);
++	cq_writereg(&mn_bridge->cq, 0x100c, 0x01);
++	cq_writereg(&mn_bridge->cq, TSYSCTRL, TSYSCTRL_HDMI);
++
++	cq_writereg(&mn_bridge->cq, 0x7009, 0x00);
++	cq_writereg(&mn_bridge->cq, 0x7040, 0x42);
++	cq_writereg(&mn_bridge->cq, 0x7225, 0x28);
++	cq_writereg(&mn_bridge->cq, 0x7227, avi_vic);
++	cq_writereg(&mn_bridge->cq, 0x7228, 0x00);
++	cq_writereg(&mn_bridge->cq, 0x7070, avi_vic);
++	cq_writereg(&mn_bridge->cq, 0x7071, avi_vic | 0x80);
++	cq_writereg(&mn_bridge->cq, 0x7072, 0x00);
++	cq_writereg(&mn_bridge->cq, 0x7073, 0x00);
++	cq_writereg(&mn_bridge->cq, 0x7074, 0x00);
++	cq_writereg(&mn_bridge->cq, 0x7075, 0x00);
++	cq_writereg(&mn_bridge->cq, CSCMOD, 0xdc);
++	cq_writereg(&mn_bridge->cq, 0x70c4, 0x08);
++	cq_writereg(&mn_bridge->cq, 0x70c5, 0x08);
++	cq_writereg(&mn_bridge->cq, 0x70c2, 0x00);
++	cq_writereg(&mn_bridge->cq, 0x70fe, 0x12);
++	cq_writereg(&mn_bridge->cq, 0x70c3, 0x00);
++
++	if (pdev->device == PCI_DEVICE_ID_CUH_12XX) {
++		cq_writereg(&mn_bridge->cq, 0x10c5, 0x03);
++	} else {
++		cq_writereg(&mn_bridge->cq, 0x10c5, 0x00);
++	}
++
++	cq_writereg(&mn_bridge->cq, 0x10f6, 0xff);
++	cq_writereg(&mn_bridge->cq, 0x7202, 0x20);
++	if (idx >= 0) {
++		cq_writereg(&mn_bridge->cq, 0x7072, 0x01);
++		cq_writereg(&mn_bridge->cq, 0x7074, idx + 1);
++		cq_writereg(&mn_bridge->cq, 0x7206, 0x80);
++		cq_writereg(&mn_bridge->cq, 0x7203, ps4_bridge_4k_7203[idx]);
++		if (idx >= 6) {
++			cq_writereg(&mn_bridge->cq, 0x7070, 0x00);
++			cq_writereg(&mn_bridge->cq, 0x7071, 0x00);
++		}
++		cq_writereg(&mn_bridge->cq, 0x7011, 0xff);
++	} else {
++		cq_writereg(&mn_bridge->cq, 0x7203, 0x70);
++		cq_writereg(&mn_bridge->cq, 0x7011, 0xd5);
++	}
++
++	cq_wait_set(&mn_bridge->cq, 0x10f6, 0x80);
++	if (idx >= 6)
++		cq_mask(&mn_bridge->cq, 0x7227, mn_bridge->mode, 0xff);
++	cq_mask(&mn_bridge->cq, 0x7226, 0x00, 0x80);
++	cq_mask(&mn_bridge->cq, 0x7228, 0x00, 0xFF);
++	cq_writereg(&mn_bridge->cq, 0x7204, 0x40);
++	cq_wait_clear(&mn_bridge->cq, 0x7204, 0x40);
++	cq_delay(&mn_bridge->cq, 10);
++	if (scramble)
++		cq_writereg(&mn_bridge->cq, 0x10c7, 0x31);
++	cq_writereg(&mn_bridge->cq, 0x7a8b, 0x05);
++	if (scramble) {
++		cq_writereg(&mn_bridge->cq, EDIDFIFO0, 0x03);
++		cq_writereg(&mn_bridge->cq, EDIDCTRL0, 0xa8);
++		cq_writereg(&mn_bridge->cq, EDIDCTRL1, 0x20);
++		cq_writereg(&mn_bridge->cq, EDIDCTRL2, 0x00);
++		cq_writereg(&mn_bridge->cq, EDIDCTRL3, 0x80);
++		cq_wait_clear(&mn_bridge->cq, AKESTA, AKESTA_BUSY);
++	}
++	cq_mask(&mn_bridge->cq, 0x1e02, 0x70, 0x70);
++	cq_mask(&mn_bridge->cq, 0x1034, 0x02, 0x02);
++	cq_mask(&mn_bridge->cq, 0x1e00, 0x01, 0x01);
++	cq_writereg(&mn_bridge->cq, VMUTECNT, VMUTECNT_LINEWIDTH_90);
++	cq_delay(&mn_bridge->cq, scramble ? 700 : 500);
++	cq_writereg(&mn_bridge->cq, HDCPEN, 0x00);
++	ret = cq_exec(&mn_bridge->cq);
++	if (ret < 0)
++		DRM_ERROR("Failed to configure ps4-bridge (MN864729) mode\n");
++
++	mutex_unlock(&mn_bridge->mutex);
++
++	return ret < 0 ? ret : 0;
++}
++
++static void ps4_bridge_enable_mn864729_audio(struct ps4_bridge *mn_bridge)
++{
++	mutex_lock(&mn_bridge->mutex);
++
++	cq_init(&mn_bridge->cq, 4);
++	cq_writereg(&mn_bridge->cq,0x70aa, 0x00);
++	cq_writereg(&mn_bridge->cq,0x70af, 0x07);
++	cq_writereg(&mn_bridge->cq,0x70a9, 0x5a);
++
++	cq_mask(&mn_bridge->cq,0x70af, 0x06, 0x06);
++	cq_mask(&mn_bridge->cq,0x70af, 0x02, 0x0f);
++	cq_mask(&mn_bridge->cq,0x70b3, 0x02, 0x0f);
++	cq_mask(&mn_bridge->cq,0x70ae, 0x80, 0xe0);
++	cq_mask(&mn_bridge->cq,0x70ae, 0x01, 0x07);
++	cq_mask(&mn_bridge->cq,0x70ac, 0x01, 0x21);
++	cq_mask(&mn_bridge->cq,0x70ab, 0x80, 0x88);
++	cq_mask(&mn_bridge->cq,0x70a9, 0x01, 0x01);
++	if (cq_exec(&mn_bridge->cq) < 0)
++		DRM_ERROR("failed to run enable hdmi audio seq. 0");
++
++	cq_init(&mn_bridge->cq, 4);
++	cq_writereg(&mn_bridge->cq,0x70b0, 0x01);
++	cq_mask(&mn_bridge->cq,0x70b0, 0x00, 0xff);
++	cq_mask(&mn_bridge->cq,0x70b1, 0x79, 0xff);
++	cq_mask(&mn_bridge->cq,0x70b2, 0x00, 0xff);
++	cq_mask(&mn_bridge->cq,0x70b3, 0x02, 0xff);
++	cq_mask(&mn_bridge->cq,0x70b4, 0x0b, 0x0f);
++	cq_mask(&mn_bridge->cq,0x70b5, 0x00, 0xff);
++	cq_mask(&mn_bridge->cq,0x70b6, 0x00, 0xff);
++	cq_writereg(&mn_bridge->cq,0x10f6, 0xff);
++	cq_writereg(&mn_bridge->cq,0x7011, 0xa2);
++	cq_wait_set(&mn_bridge->cq,0x10f6, 0xa2);
++	cq_mask(&mn_bridge->cq,0x7267, 0x00, 0xff);
++	cq_writereg(&mn_bridge->cq,0x7204, 0x10);
++	cq_wait_clear(&mn_bridge->cq,0x7204, 0x10);
++	cq_writereg(&mn_bridge->cq,0x10f6, 0xff);
++	cq_mask(&mn_bridge->cq,0x7203, 0x10, 0x10);
++	cq_writereg(&mn_bridge->cq,0x70a8, 0xc0);
++	if (cq_exec(&mn_bridge->cq) < 0)
++		DRM_ERROR("failed to run enable hdmi audio seq. 1");
++
++	mutex_unlock(&mn_bridge->mutex);
++}
++
++static void ps4_bridge_enable(struct drm_bridge *bridge)
++{
++	struct ps4_bridge *mn_bridge = bridge_to_ps4_bridge(bridge);
++	struct drm_connector *connector = mn_bridge->connector;
++	struct drm_device *dev = connector->dev;
++	struct pci_dev *pdev = to_pci_dev(dev->dev);
++	u8 dp[3];
++	bool is_mn864729 = pdev->device != PCI_DEVICE_ID_CUH_11XX;
++	bool success = false;
++	int ret;
++	unsigned int attempt;
++
++	DRM_DEBUG("Enable PS4_BRIDGE_ENABLE\n");
++	mutex_lock(&mn_bridge->mutex);
++	if (mn_bridge->enabled && !is_mn864729) {
++		DRM_DEBUG_KMS("ps4_bridge_enable (already enabled, skip)\n");
++		mutex_unlock(&mn_bridge->mutex);
++		return;
++	}
++	mn_bridge->enabling = true;
++	mutex_unlock(&mn_bridge->mutex);
++
++	if (!mn_bridge->has_mode) {
++		DRM_ERROR("mode not available\n");
++		goto out;
++	}
++
++	if (pdev->vendor != PCI_VENDOR_ID_ATI) {
++		DRM_ERROR("Invalid vendor: %04x", pdev->vendor);
++		goto out;
++	}
++
++	DRM_DEBUG_KMS("ps4_bridge_enable (mode: %d)\n", mn_bridge->mode);
++
++	/* Here come the dragons */
++
++	if (!is_mn864729)
++	{
++		/* Panasonic MN86471A */
++		mutex_lock(&mn_bridge->mutex);
++		cq_init(&mn_bridge->cq, 4);
++
++		/* Read DisplayPort status (?) */
++		cq_read(&mn_bridge->cq, 0x76e1, 3);
++		if (cq_exec(&mn_bridge->cq) < 11) {
++			mutex_unlock(&mn_bridge->mutex);
++			DRM_ERROR("could not read DP status");
++			goto out;
++		}
++		memcpy(dp, &mn_bridge->cq.reply.databuf[3], 3);
++
++		cq_init(&mn_bridge->cq, 4);
++
++		/* Wait for DP lane status */
++		cq_wait_set(&mn_bridge->cq, 0x761e, 0x77);
++		cq_wait_set(&mn_bridge->cq, 0x761f, 0x77);
++		/* Wait for ?? */
++		cq_wait_set(&mn_bridge->cq, 0x7669, 0x01);
++		cq_writereg(&mn_bridge->cq, 0x76d9, (dp[0] & 0x1f) | (dp[0] << 5));
++		cq_writereg(&mn_bridge->cq, 0x76da, (dp[1] & 0x7c) | ((dp[0] >> 3) & 3) | ((dp[1] << 5) & 0x80));
++		cq_writereg(&mn_bridge->cq, 0x76db, 0x80 | ((dp[1] >> 3) & 0xf));
++		cq_writereg(&mn_bridge->cq, 0x76e4, 0x01);
++		cq_writereg(&mn_bridge->cq, TSYSCTRL, TSYSCTRL_HDMI);
++		cq_writereg(&mn_bridge->cq, VINCNT, VINCNT_VIF_FILEN);
++		cq_writereg(&mn_bridge->cq, 0x7071, 0);
++		cq_writereg(&mn_bridge->cq, 0x7062, mn_bridge->mode);
++		cq_writereg(&mn_bridge->cq, 0x765a, 0);
++		cq_writereg(&mn_bridge->cq, 0x7062, mn_bridge->mode | 0x80);
++		cq_writereg(&mn_bridge->cq, 0x7215, 0x28); /* aspect */
++		cq_writereg(&mn_bridge->cq, 0x7217, mn_bridge->mode);
++		cq_writereg(&mn_bridge->cq, 0x7218, 0);
++		cq_writereg(&mn_bridge->cq, CSCMOD, 0xdc);
++		cq_writereg(&mn_bridge->cq, C420SET, 0xaa);
++		cq_writereg(&mn_bridge->cq, TDPCMODE, 0x4a);
++		cq_writereg(&mn_bridge->cq, OUTWSET, 0x00);
++		cq_writereg(&mn_bridge->cq, 0x70c4, 0x08);
++		cq_writereg(&mn_bridge->cq, 0x70c5, 0x08);
++		cq_writereg(&mn_bridge->cq, 0x7096, 0xff);
++		cq_writereg(&mn_bridge->cq, 0x7027, 0x00);
++		cq_writereg(&mn_bridge->cq, 0x7020, 0x20);
++		cq_writereg(&mn_bridge->cq, 0x700b, 0x01);
++		cq_writereg(&mn_bridge->cq, PKTENA, 0x20);
++		cq_writereg(&mn_bridge->cq, 0x7096, 0xff);
++		cq_writereg(&mn_bridge->cq, INFENA, INFENA_AVIEN);
++		cq_writereg(&mn_bridge->cq, UPDCTRL, UPDCTRL_ALLUPD | UPDCTRL_AVIIUPD |
++						     UPDCTRL_CLKUPD | UPDCTRL_VIFUPD |
++						     UPDCTRL_CSCUPD);
++		cq_wait_set(&mn_bridge->cq, 0x7096, 0x80);
++
++		cq_mask(&mn_bridge->cq, 0x7216, 0x00, 0x80);
++		cq_writereg(&mn_bridge->cq, 0x7218, 0x00);
++
++		cq_writereg(&mn_bridge->cq, 0x7096, 0xff);
++		cq_writereg(&mn_bridge->cq, VMUTECNT, VMUTECNT_LINEWIDTH_90 | VMUTECNT_VMUTE_MUTE_NORMAL);
++		cq_writereg(&mn_bridge->cq, 0x7016, 0x04);
++		cq_writereg(&mn_bridge->cq, 0x7a88, 0xff);
++		cq_writereg(&mn_bridge->cq, 0x7a83, 0x88);
++		cq_writereg(&mn_bridge->cq, 0x7204, 0x40);
++
++		cq_wait_set(&mn_bridge->cq, 0x7096, 0x80);
++
++		cq_writereg(&mn_bridge->cq, 0x7006, 0x02);
++		cq_writereg(&mn_bridge->cq, 0x7020, 0x21);
++		cq_writereg(&mn_bridge->cq, 0x7a8b, 0x00);
++		cq_writereg(&mn_bridge->cq, 0x7020, 0x21);
++
++		cq_writereg(&mn_bridge->cq, VMUTECNT, VMUTECNT_LINEWIDTH_90);
++		ret = cq_exec(&mn_bridge->cq);
++		if (ret < 0) {
++			DRM_ERROR("Failed to configure ps4-bridge (MN86471A) mode\n");
++		} else {
++			success = true;
++		}
++		#if 1
++		// preinit
++		cq_init(&mn_bridge->cq, 4);
++		cq_writereg(&mn_bridge->cq,0x70b3, 0x00);
++		cq_writereg(&mn_bridge->cq,0x70b7, 0x0b);
++		cq_writereg(&mn_bridge->cq,0x70a8, 0x24);
++
++		cq_mask(&mn_bridge->cq,0x70b9, 0x06, 0x06);
++		cq_mask(&mn_bridge->cq,0x70b6, 0x02, 0x0f);
++		cq_mask(&mn_bridge->cq,0x70ba, 0x40, 0x70);
++		cq_mask(&mn_bridge->cq,0x70b2, 0x20, 0xe0);
++		cq_mask(&mn_bridge->cq,0x7257, 0x00, 0xff);
++		cq_mask(&mn_bridge->cq,0x70b0, 0x01, 0x21);
++		cq_mask(&mn_bridge->cq,0x70ba, 0x00, 0x88);
++		cq_mask(&mn_bridge->cq,0x70b9, 0x01, 0x01);
++		if (cq_exec(&mn_bridge->cq) < 0) {
++			DRM_ERROR("failed to run enable MN86471A hdmi audio seq. 0");
++		}
++
++		cq_init(&mn_bridge->cq, 4);
++		cq_writereg(&mn_bridge->cq,0x7ed8, 0x01);
++
++		cq_mask(&mn_bridge->cq,0x70b4, 0x00, 0x3e);
++		cq_mask(&mn_bridge->cq,0x70b5, 0x79, 0xff);
++		cq_mask(&mn_bridge->cq,0x70ab, 0x00, 0xff);
++		cq_mask(&mn_bridge->cq,0x70b6, 0x02, 0x3f);
++		cq_mask(&mn_bridge->cq,0x70b7, 0x0b, 0x0f);
++		cq_mask(&mn_bridge->cq,0x70ac, 0x00, 0xff);
++		cq_mask(&mn_bridge->cq,0x70bd, 0x00, 0xff);
++
++		cq_writereg(&mn_bridge->cq, 0x7204, 0x10);
++		cq_writereg(&mn_bridge->cq,0x7011, 0xa2);
++
++		cq_wait_set(&mn_bridge->cq,0x7096, 0x80);
++		cq_writereg(&mn_bridge->cq,0x7096, 0xff);
++
++		cq_mask(&mn_bridge->cq,0x7203, 0x10, 0x10);
++		cq_writereg(&mn_bridge->cq,0x70b1, 0xc0);
++		if (cq_exec(&mn_bridge->cq) < 0) {
++			DRM_ERROR("failed to run enable hdmi MN86471A audio seq. 1");
++		}
++		#endif
++		mutex_unlock(&mn_bridge->mutex);
++	}
++	else
++	{
++		/* Panasonic MN864729 */
++		for (attempt = 1; attempt <= PS4_BRIDGE_BELIZE_ENABLE_ATTEMPTS;
++		     attempt++) {
++			DRM_DEBUG_KMS("ps4_bridge_enable: Belize attempt %u/%u\n",
++				      attempt,
++				      PS4_BRIDGE_BELIZE_ENABLE_ATTEMPTS);
++
++			ret = ps4_bridge_enable_mn864729_video(mn_bridge, pdev);
++			if (!ret) {
++				success = true;
++				ps4_bridge_retrain_dp(mn_bridge);
++				break;
++			}
++
++			if (attempt < PS4_BRIDGE_BELIZE_ENABLE_ATTEMPTS)
++				msleep(PS4_BRIDGE_BELIZE_RETRY_DELAY_MS);
++		}
++
++		if (success)
++			ps4_bridge_enable_mn864729_audio(mn_bridge);
++	}
++
++out:
++	mutex_lock(&mn_bridge->mutex);
++	drm_info(dev, "ps4_bridge: enable %s\n", success ? "ok" : "failed");
++	mn_bridge->enabled = success;
++	mn_bridge->enabling = false;
++	mutex_unlock(&mn_bridge->mutex);
++
++}
++
++static void ps4_bridge_disable(struct drm_bridge *bridge)
++{
++	struct ps4_bridge *mn_bridge = bridge_to_ps4_bridge(bridge);
++
++	mutex_lock(&mn_bridge->mutex);
++	if (!mn_bridge->enabled) {
++		mn_bridge->enabled = false;
++		mn_bridge->enabling = false;
++		DRM_DEBUG_KMS("ps4_bridge_disable (already disabled, skip)\n");
++		mutex_unlock(&mn_bridge->mutex);
++		return;
++	}
++
++	mn_bridge->enabled = false;
++	mn_bridge->enabling = false;
++	DRM_DEBUG_KMS("ps4_bridge_disable\n");
++
++	cq_init(&mn_bridge->cq, 4);
++	cq_writereg(&mn_bridge->cq, VMUTECNT, VMUTECNT_LINEWIDTH_90 | VMUTECNT_VMUTE_MUTE_NORMAL);
++	cq_writereg(&mn_bridge->cq, INFENA, 0x00);
++	if (cq_exec(&mn_bridge->cq) < 0) {
++		DRM_ERROR("Failed to disable bridge\n");
++	}
++	mutex_unlock(&mn_bridge->mutex);
++}
++
++static void ps4_bridge_post_disable(struct drm_bridge *bridge)
++{
++	struct ps4_bridge *mn_bridge = bridge_to_ps4_bridge(bridge);
++
++	DRM_DEBUG_KMS("ps4_bridge_post_disable\n");
++
++	mutex_lock(&mn_bridge->mutex);
++	mn_bridge->enabled = false;
++	mn_bridge->enabling = false;
++	if (!mn_bridge->has_mode) {
++		mutex_unlock(&mn_bridge->mutex);
++		return;
++	}
++
++	cq_init(&mn_bridge->cq, 4);
++	cq_writereg(&mn_bridge->cq, TSRST,
++		   TSRST_AVCSRST | TSRST_ENCSRST | TSRST_FIFOSRST |
++		   TSRST_CCSRST | TSRST_HDCPSRST | TSRST_AUDSRST |
++		   TSRST_VIFSRST);
++	if (cq_exec(&mn_bridge->cq) < 0)
++		DRM_ERROR("Failed to reset bridge in post_disable\n");
++
++	mn_bridge->mode = 0;
++	mn_bridge->has_mode = false;
++	mutex_unlock(&mn_bridge->mutex);
++}
++
++/* Hardcoded modes, since we don't really know how to do custom modes yet.
++ * Other CEA modes *should* work (and are allowed if externally added) */
++
++// TODO (ps4patches): Apparently the vrefresh option is calculated on the fly now
++// Check if this actually works.
++
++/* 1 - 640x480@60Hz */
++static const struct drm_display_mode mode_480p __maybe_unused = {
++	DRM_MODE("640x480", DRM_MODE_TYPE_DRIVER, 25175, 640, 656,
++		 752, 800, 0, 480, 490, 492, 525, 0,
++		 DRM_MODE_FLAG_NHSYNC | DRM_MODE_FLAG_NVSYNC),
++	.picture_aspect_ratio = HDMI_PICTURE_ASPECT_4_3
++};
++/* 4 - 1280x720@60Hz */
++static const struct drm_display_mode mode_720p __maybe_unused = {
++	DRM_MODE("1280x720", DRM_MODE_TYPE_DRIVER, 74250, 1280, 1390,
++		 1430, 1650, 0, 720, 725, 730, 750, 0,
++		 DRM_MODE_FLAG_PHSYNC | DRM_MODE_FLAG_PVSYNC),
++	.picture_aspect_ratio = HDMI_PICTURE_ASPECT_16_9
++};
++/* 16 - 1920x1080@60Hz */
++static const struct drm_display_mode mode_1080p = {
++	DRM_MODE("1920x1080", DRM_MODE_TYPE_DRIVER | DRM_MODE_TYPE_PREFERRED, 148500, 1920, 2008,
++		 2052, 2200, 0, 1080, 1084, 1089, 1125, 0,
++		 DRM_MODE_FLAG_PHSYNC | DRM_MODE_FLAG_PVSYNC),
++	.picture_aspect_ratio = HDMI_PICTURE_ASPECT_16_9
++};
++/* Having a 120Hz modeline causes incorrect mode selection
++ * by GUI / Display Manager, causing a 60Hz monitor to try
++ * with a 120Hz mode - leading to a blackscreen.
++ * Only fix seems to be having a xorg.conf in /usr/share/X11/xorg.conf.d/
++ *
++ * Try setting a TYPE_PREFFERED mode
++ */
++/* 63 - 1920x1080@120Hz */
++static const struct drm_display_mode mode_1080p120 __maybe_unused = {
++	DRM_MODE("1920x1080", DRM_MODE_TYPE_DRIVER, 297000, 1920, 2008,
++			2052, 2200, 0, 1080, 1084, 1089, 1125, 0,
++		   DRM_MODE_FLAG_PHSYNC | DRM_MODE_FLAG_PVSYNC),
++	  .picture_aspect_ratio = HDMI_PICTURE_ASPECT_16_9
++};
++
++static int ps4_bridge_edid_fetch(struct ps4_bridge *mn_bridge, u8 seq, u8 *out)
++{
++	struct i2c_cmdqueue *q = &mn_bridge->cq;
++	unsigned int i;
++	int ret;
++
++	cq_init(q, 4);
++	cq_writereg(q, AKESRST, 0xff);
++	cq_writereg(q, EDIDCTRL3, 0x88);
++	cq_wait_set(q, AKESTA, 0xa0);
++	cq_wait_clear(q, AKESTA, AKESTA_BUSY);
++	cq_writereg(q, EDIDCTRL4, 0x0a);
++	cq_writereg(q, EDIDCTRL0, seq);
++	cq_writereg(q, EDIDCTRL1, 0x00);
++	cq_writereg(q, EDIDCTRL2, 0xff);
++	cq_writereg(q, EDIDCTRL3, 0x82);
++	cq_wait_set(q, AKESTA, 0xa0);
++	cq_wait_clear(q, AKESTA, AKESTA_BUSY);
++	ret = cq_exec(q);
++	if (ret < 0)
++		return ret;
++
++	for (i = 0; i < 2; i++) {
++		cq_init(q, 4);
++		cq_read(q, i ? EDIDFIFO1 : EDIDFIFO0, EDID_LENGTH);
++		ret = cq_exec(q);
++		if (ret >= (int)(sizeof(q->reply) - sizeof(q->reply.databuf)) +
++			   EDID_REPLY_SKIP + EDID_LENGTH) {
++			memcpy(out + i * EDID_LENGTH,
++			       q->reply.databuf + EDID_REPLY_SKIP, EDID_LENGTH);
++			continue;
++		}
++		goto small_reads;
++	}
++	return 0;
++
++small_reads:
++	for (i = 0; i < 2 * EDID_LENGTH / 8; i++) {
++		cq_init(q, 4);
++		cq_read(q, EDIDFIFO0 + i * 8, 8);
++		ret = cq_exec(q);
++		if (ret < 0)
++			return ret;
++		memcpy(out + i * 8, q->reply.databuf + EDID_REPLY_SKIP, 8);
++	}
++	return 0;
++}
++
++static int ps4_bridge_read_edid_block_icc(void *data, u8 *buf,
++					  unsigned int block, size_t len)
++{
++	struct ps4_bridge *mn_bridge = data;
++	u8 seg[2 * EDID_LENGTH];
++	int ret;
++
++	if (!mn_bridge || len > EDID_LENGTH)
++		return -EINVAL;
++
++	mutex_lock(&mn_bridge->mutex);
++	ret = ps4_bridge_edid_fetch(mn_bridge, block / 2, seg);
++	mutex_unlock(&mn_bridge->mutex);
++	if (ret < 0)
++		return ret;
++
++	memcpy(buf, seg + (block % 2) * EDID_LENGTH, len);
++	if (block == 0 && len == EDID_LENGTH && buf[0] &&
++	    !memcmp(buf + 1, "\xff\xff\xff\xff\xff\xff\x00", 7)) {
++		buf[EDID_LENGTH - 1] += buf[0];
++		buf[0] = 0;
++	}
++	return 0;
++}
++
++static int ps4_bridge_set_event_control(struct ps4_bridge *mn_bridge, u8 enable)
++{
++	struct i2c_cmdqueue *q = &mn_bridge->cq;
++	int ret;
++
++	mutex_lock(&mn_bridge->mutex);
++	cq_init(q, 4);
++	cq_cmd(q, 5, 4);
++	*q->p++ = enable;
++	ret = cq_exec(q);
++	mutex_unlock(&mn_bridge->mutex);
++	return ret < 0 ? ret : 0;
++}
++
++static bool ps4_bridge_edid_blocks_valid(const u8 *edid, unsigned int blocks)
++{
++	unsigned int block, i;
++	u8 sum;
++
++	for (block = 0; block < blocks; block++) {
++		sum = 0;
++		for (i = 0; i < EDID_LENGTH; i++)
++			sum += edid[block * EDID_LENGTH + i];
++		if (sum)
++			return false;
++	}
++	return true;
++}
++
++static void ps4_bridge_hdmi_event(void *ctx, u16 minor, const u8 *data,
++				  u16 length)
++{
++	struct ps4_bridge *mn_bridge = ctx;
++	const u8 *edid = data + PS4_BRIDGE_EVENT_HEADER_SIZE;
++	unsigned int blocks;
++	u16 edid_size;
++	u8 *copy;
++	u8 code;
++
++	if (length < PS4_BRIDGE_EVENT_HEADER_SIZE ||
++	    data[0] != PS4_BRIDGE_ICC_SERVICE)
++		return;
++
++	code = data[1];
++	edid_size = get_unaligned_le16(data + 2);
++	if (edid_size > length - PS4_BRIDGE_EVENT_HEADER_SIZE)
++		return;
++
++	switch (code) {
++	case PS4_BRIDGE_EVENT_UNPLUG:
++		mutex_lock(&mn_bridge->mutex);
++		kfree(mn_bridge->hdmi_edid);
++		mn_bridge->hdmi_edid = NULL;
++		mn_bridge->hdmi_edid_size = 0;
++		mn_bridge->hdmi_status = connector_status_disconnected;
++		mn_bridge->hdmi_event_seen = true;
++		mutex_unlock(&mn_bridge->mutex);
++		DRM_DEBUG_KMS("ps4_bridge: hdmi unplug\n");
++		break;
++	case PS4_BRIDGE_EVENT_PLUG:
++		blocks = edid_size / EDID_LENGTH;
++		if (!blocks || blocks > PS4_BRIDGE_EVENT_MAX_BLOCKS ||
++		    edid_size % EDID_LENGTH ||
++		    !ps4_bridge_edid_blocks_valid(edid, blocks)) {
++			DRM_ERROR("ps4_bridge: hdmi plug with a bad edid (%u bytes)\n",
++				  edid_size);
++			return;
++		}
++		copy = kmemdup(edid, edid_size, GFP_KERNEL);
++		if (!copy)
++			return;
++		if (copy[0] && !memchr_inv(copy + 1, 0xff, 6) && !copy[7]) {
++			copy[EDID_LENGTH - 1] += copy[0];
++			copy[0] = 0;
++		}
++		mutex_lock(&mn_bridge->mutex);
++		kfree(mn_bridge->hdmi_edid);
++		mn_bridge->hdmi_edid = copy;
++		mn_bridge->hdmi_edid_size = edid_size;
++		mn_bridge->hdmi_status = connector_status_connected;
++		mn_bridge->hdmi_event_seen = true;
++		mutex_unlock(&mn_bridge->mutex);
++		DRM_DEBUG_KMS("ps4_bridge: hdmi plug, %u edid blocks\n", blocks);
++		break;
++	default:
++		DRM_DEBUG_KMS("ps4_bridge: hdmi event %u ignored\n", code);
++		return;
++	}
++
++	drm_kms_helper_connector_hotplug_event(mn_bridge->connector);
++}
++
++static void ps4_bridge_events_stop(void *data)
++{
++	struct ps4_bridge *mn_bridge = data;
++
++	if (!mn_bridge->hdmi_events)
++		return;
++	ps4_bridge_set_event_control(mn_bridge, 0);
++	ps4sb_icc_unregister_event_handler(PS4_BRIDGE_ICC_SERVICE);
++	mn_bridge->hdmi_events = false;
++	kfree(mn_bridge->hdmi_edid);
++	mn_bridge->hdmi_edid = NULL;
++	mn_bridge->hdmi_edid_size = 0;
++}
++
++static void ps4_bridge_events_start(struct device *dev,
++				    struct ps4_bridge *mn_bridge)
++{
++	struct pci_dev *pdev = to_pci_dev(dev);
++
++	if (ps4sb_status() <= 0 || pdev->device == PCI_DEVICE_ID_CUH_11XX)
++		return;
++	if (ps4sb_icc_register_event_handler(PS4_BRIDGE_ICC_SERVICE,
++					     ps4_bridge_hdmi_event, mn_bridge))
++		return;
++	mn_bridge->hdmi_events = true;
++	mn_bridge->hdmi_status = connector_status_unknown;
++	if (devm_add_action_or_reset(dev, ps4_bridge_events_stop, mn_bridge))
++		return;
++	if (ps4_bridge_set_event_control(mn_bridge, 1))
++		DRM_ERROR("ps4_bridge: failed to enable hdmi events\n");
++}
++
++static bool ps4_bridge_has_usable_mode(struct drm_connector *connector)
++{
++	struct drm_display_mode *mode;
++
++	list_for_each_entry(mode, &connector->probed_modes, head)
++		if (ps4_bridge_mode_valid(connector, mode) == MODE_OK)
++			return true;
++	return false;
++}
++
++int ps4_bridge_get_modes(struct drm_connector *connector)
++{
++	struct drm_device *dev = connector->dev;
++	struct amdgpu_connector *amdgpu_connector = to_amdgpu_connector(connector);
++	struct amdgpu_connector_atom_dig *dig_connector = amdgpu_connector->con_priv;
++	struct drm_encoder *encoder;
++	const struct drm_edid *drm_edid = NULL;
++	const struct edid *raw_edid;
++	struct i2c_adapter *ddc;
++	struct drm_display_mode *newmode;
++	int dpcd_ret = -ENODEV;
++	int count = 0;
++
++	DRM_DEBUG_KMS("ps4_bridge_get_modes\n");
++
++	drm_edid_free(amdgpu_connector->edid);
++	amdgpu_connector->edid = NULL;
++	drm_connector_update_edid_property(connector, NULL);
++
++	if (g_bridge) {
++		mutex_lock(&g_bridge->mutex);
++		if (g_bridge->hdmi_edid)
++			drm_edid = drm_edid_alloc(g_bridge->hdmi_edid,
++						  g_bridge->hdmi_edid_size);
++		mutex_unlock(&g_bridge->mutex);
++	}
++	if (!drm_edid && g_bridge)
++		drm_edid = drm_edid_read_custom(connector,
++						ps4_bridge_read_edid_block_icc,
++						g_bridge);
++	DRM_DEBUG_KMS("ps4_bridge_get_modes: ICC EDID %s\n",
++		      drm_edid ? "ok" : "failed, trying DDC");
++
++	if (!amdgpu_connector->ddc_bus) {
++		if (drm_edid)
++			goto edid_ready;
++		DRM_DEBUG_KMS("ps4_bridge_get_modes: no DDC bus, using fallback modes\n");
++		goto fallback_modes;
++	}
++
++	if (amdgpu_connector->router.ddc_valid) {
++		DRM_DEBUG_KMS("ps4_bridge_get_modes: selecting router DDC port\n");
++		amdgpu_i2c_router_select_ddc_port(amdgpu_connector);
++	}
++
++	if (dig_connector)
++		dig_connector->dp_sink_type = CONNECTOR_OBJECT_ID_DISPLAYPORT;
++
++	if (amdgpu_connector->ddc_bus && amdgpu_connector->ddc_bus->has_aux) {
++		dpcd_ret = amdgpu_atombios_dp_get_dpcd(amdgpu_connector);
++		DRM_DEBUG_KMS("ps4_bridge_get_modes: DPCD ret=%d sink_type=%d lanes=%u clock=%u\n",
++			      dpcd_ret,
++			      dig_connector ? dig_connector->dp_sink_type : -1,
++			      dig_connector ? dig_connector->dp_lane_count : 0,
++			      dig_connector ? dig_connector->dp_clock : 0);
++	}
++
++	if (drm_edid)
++		goto edid_ready;
++
++	drm_connector_for_each_possible_encoder(connector, encoder) {
++		amdgpu_atombios_encoder_setup_ext_encoder_ddc(encoder);
++		break;
++	}
++
++	if (amdgpu_connector->ddc_bus->has_aux) {
++		ddc = &amdgpu_connector->ddc_bus->aux.ddc;
++		DRM_DEBUG_KMS("ps4_bridge_get_modes: trying AUX DDC i2c_id=%d adapter_nr=%d adapter=%s\n",
++			      amdgpu_connector->ddc_bus->rec.i2c_id, ddc->nr, ddc->name);
++		drm_edid = drm_edid_read_custom(connector,
++						ps4_bridge_read_edid_block,
++						ddc);
++		if (!drm_edid) {
++			DRM_DEBUG_KMS("ps4_bridge_get_modes: trying AUX SMBUS DDC adapter_nr=%d adapter=%s\n",
++				      ddc->nr, ddc->name);
++			drm_edid = drm_edid_read_custom(connector,
++							ps4_bridge_read_edid_block_smbus,
++							ddc);
++		}
++	}
++
++	if (!drm_edid) {
++		ddc = &amdgpu_connector->ddc_bus->adapter;
++		DRM_DEBUG_KMS("ps4_bridge_get_modes: trying native DDC i2c_id=%d adapter_nr=%d adapter=%s has_aux=%d router_ddc=%d\n",
++			      amdgpu_connector->ddc_bus->rec.i2c_id, ddc->nr, ddc->name,
++			      amdgpu_connector->ddc_bus->has_aux,
++			      amdgpu_connector->router.ddc_valid);
++		drm_edid = drm_edid_read_custom(connector,
++						ps4_bridge_read_edid_block,
++						ddc);
++		if (!drm_edid) {
++			DRM_DEBUG_KMS("ps4_bridge_get_modes: trying native SMBUS DDC adapter_nr=%d adapter=%s\n",
++				      ddc->nr, ddc->name);
++			drm_edid = drm_edid_read_custom(connector,
++							ps4_bridge_read_edid_block_smbus,
++							ddc);
++		}
++	}
++
++edid_ready:
++	if (drm_edid) {
++		raw_edid = drm_edid_raw(drm_edid);
++		amdgpu_connector->edid = drm_edid_dup(drm_edid);
++		drm_edid_connector_update(connector, drm_edid);
++		count = drm_edid_connector_add_modes(connector);
++		DRM_DEBUG_KMS("ps4_bridge_get_modes: EDID ok, %d modes, extensions=%u\n",
++			      count, raw_edid ? raw_edid->extensions : 0);
++		drm_edid_free(drm_edid);
++		if (ps4_bridge_has_usable_mode(connector))
++			return count;
++		DRM_DEBUG_KMS("ps4_bridge_get_modes: no usable EDID mode, using fallback modes\n");
++		goto fallback_modes;
++	}
++
++	DRM_DEBUG_KMS("ps4_bridge_get_modes: no EDID, using fallback modes\n");
++
++fallback_modes:
++	newmode = drm_mode_duplicate(dev, &mode_1080p);
++	if (newmode) {
++		drm_mode_probed_add(connector, newmode);
++		count++;
++	}
++
++	newmode = drm_mode_duplicate(dev, &mode_720p);
++	if (newmode) {
++		drm_mode_probed_add(connector, newmode);
++		count++;
++	}
++
++	//newmode = drm_mode_duplicate(dev, &mode_720p);
++	//drm_mode_probed_add(connector, newmode);
++	//newmode = drm_mode_duplicate(dev, &mode_480p);
++	//drm_mode_probed_add(connector, newmode);
++
++	return count;
++}
++
++enum drm_connector_status ps4_bridge_detect(struct drm_connector *connector,
++		bool force)
++{
++	struct ps4_bridge *mn_bridge = g_bridge;
++	struct amdgpu_connector *amdgpu_connector = to_amdgpu_connector(connector);
++	struct amdgpu_connector_atom_dig *dig_connector = amdgpu_connector->con_priv;
++	int dpcd_ret = -ENODEV;
++
++	if (!mn_bridge)
++		return connector_status_disconnected;
++
++	if (READ_ONCE(mn_bridge->hdmi_event_seen))
++		return READ_ONCE(mn_bridge->hdmi_status);
++
++	if (!force)
++		return connector->status;
++
++	if (dig_connector)
++		dig_connector->dp_sink_type = CONNECTOR_OBJECT_ID_DISPLAYPORT;
++
++	if (amdgpu_connector->ddc_bus && amdgpu_connector->ddc_bus->has_aux)
++		dpcd_ret = amdgpu_atombios_dp_get_dpcd(amdgpu_connector);
++
++	if (dpcd_ret != 0 && dig_connector) {
++		dig_connector->dp_sink_type = CONNECTOR_OBJECT_ID_NONE;
++		dig_connector->dp_lane_count = 0;
++		dig_connector->dp_clock = 0;
++	}
++
++	DRM_DEBUG_KMS("ps4_bridge_detect: force=%d dpcd_ret=%d lanes=%u clock=%u\n",
++		      force, dpcd_ret,
++		      dig_connector ? dig_connector->dp_lane_count : 0,
++		      dig_connector ? dig_connector->dp_clock : 0);
++
++	if (!amdgpu_connector->ddc_bus || !amdgpu_connector->ddc_bus->has_aux)
++		return connector_status_connected;
++
++	return dpcd_ret == 0 ? connector_status_connected :
++	       connector_status_disconnected;
++}
++
++static bool ps4_bridge_vic_supported(u8 vic)
++{
++	switch (vic) {
++	case 1 ... 6:
++	case 16 ... 21:
++	case 31 ... 34:
++	case 46 ... 49:
++	case 63:
++	case 64:
++	case 96:
++	case 97:
++	case 101:
++	case 102:
++		return true;
++	default:
++		return false;
++	}
++}
++
++enum drm_mode_status ps4_bridge_mode_valid(struct drm_connector *connector,
++				  const struct drm_display_mode *mode)
++{
++	u8 vic = drm_match_cea_mode(mode);
++	struct pci_dev *pdev = to_pci_dev(connector->dev->dev);
++	struct drm_display_info *info = &connector->display_info;
++
++	if (mode->flags & DRM_MODE_FLAG_INTERLACE)
++		return MODE_NO_INTERLACE;
++	if (ps4_bridge_4k_index(vic) >= 0) {
++		if (pdev->device != PCI_DEVICE_ID_CUH_7XXX)
++			return MODE_BAD;
++		if (mode->clock > PS4_BRIDGE_4K_MAX_CLOCK)
++			return MODE_CLOCK_HIGH;
++		if (info->max_tmds_clock && mode->clock > info->max_tmds_clock)
++			return MODE_CLOCK_HIGH;
++		if (mode->clock > PS4_BRIDGE_SCDC_CLOCK &&
++		    (!info->hdmi.scdc.supported ||
++		     !info->hdmi.scdc.scrambling.supported))
++			return MODE_CLOCK_HIGH;
++		if (mode->clock > PS4_BRIDGE_MAX_CLOCK)
++			return amdgpu_atombios_dp_mode_valid_helper(connector, mode);
++		return MODE_OK;
++	}
++	if (mode->clock > PS4_BRIDGE_MAX_CLOCK)
++		return MODE_CLOCK_HIGH;
++	if (!ps4_bridge_vic_supported(vic))
++		return MODE_BAD;
++	return MODE_OK;
++}
++
++static int ps4_bridge_attach(struct drm_bridge *bridge,
++							struct drm_encoder *encoder,
++			     			enum drm_bridge_attach_flags flags)
++{
++	/* struct ps4_bridge *mn_bridge = bridge_to_ps4_bridge(bridge); */
++
++	return 0;
++}
++
++static struct drm_bridge_funcs ps4_bridge_funcs = {
++	.pre_enable = ps4_bridge_pre_enable,
++	.enable = ps4_bridge_enable,
++	.disable = ps4_bridge_disable,
++	.post_disable = ps4_bridge_post_disable,
++	.attach = ps4_bridge_attach,
++	.mode_set = ps4_bridge_mode_set,
++	.atomic_create_state = drm_atomic_helper_bridge_create_state,
++	.atomic_duplicate_state = drm_atomic_helper_bridge_duplicate_state,
++	.atomic_destroy_state = drm_atomic_helper_bridge_destroy_state,
++};
++
++int ps4_bridge_register(struct drm_connector *connector,
++			     struct drm_encoder *encoder)
++{
++	struct device *dev = connector->dev->dev;
++	int ret;
++	struct ps4_bridge *mn_bridge;
++
++	if (g_bridge) {
++		if (g_bridge->connector == connector && g_bridge->encoder == encoder)
++			return 0;
++
++		DRM_ERROR("PS4 bridge already registered for a different connector\n");
++		return -EBUSY;
++	}
++
++	mn_bridge = devm_drm_bridge_alloc(dev, struct ps4_bridge, bridge,
++					      &ps4_bridge_funcs);
++	if (IS_ERR(mn_bridge))
++		return PTR_ERR(mn_bridge);
++
++	ret = devm_add_action_or_reset(dev, ps4_bridge_clear_global, mn_bridge);
++	if (ret)
++		return ret;
++
++	mutex_init(&mn_bridge->mutex);
++
++	mn_bridge->encoder = encoder;
++	mn_bridge->connector = connector;
++	mn_bridge->bridge.type = DRM_MODE_CONNECTOR_HDMIA;
++
++	ret = devm_drm_bridge_add(dev, &mn_bridge->bridge);
++	if (ret)
++		return ret;
++
++	ret = drm_bridge_attach(mn_bridge->encoder, &mn_bridge->bridge, NULL, 0);
++	if (ret) {
++		DRM_ERROR("Failed to initialize bridge with drm\n");
++		return ret;
++	}
++
++	g_bridge = mn_bridge;
++	ps4_bridge_events_start(dev, mn_bridge);
++
++	return 0;
++}
+diff --git a/drivers/gpu/drm/amd/amdgpu/ps4_samu_vm.c b/drivers/gpu/drm/amd/amdgpu/ps4_samu_vm.c
+new file mode 100644
+--- /dev/null
++++ b/drivers/gpu/drm/amd/amdgpu/ps4_samu_vm.c
+@@ -0,0 +1,574 @@
++// SPDX-License-Identifier: GPL-2.0-only
++#include <linux/delay.h>
++#include <linux/dma-mapping.h>
++#include <linux/jiffies.h>
++#include <linux/ktime.h>
++#include <linux/mutex.h>
++#include <linux/sizes.h>
++#include <linux/slab.h>
++#include <linux/wait.h>
++#include <asm/ps4.h>
++
++#include "amdgpu.h"
++#include "amdgpu_vm.h"
++#include "ps4_samu_vm.h"
++
++#include "bif/bif_4_1_d.h"
++#include "gmc/gmc_7_1_d.h"
++
++#define PS4_SAMU_VMID			15
++#define PS4_SAMU_PTE_FLAGS		(AMDGPU_PTE_VALID | AMDGPU_PTE_SYSTEM | \
++					 AMDGPU_PTE_SNOOPED | AMDGPU_PTE_READABLE | \
++					 AMDGPU_PTE_WRITEABLE)
++
++#define SAM_INDEX			(0x22000 / 4)
++#define SAM_DATA			(0x22004 / 4)
++#define SAM_DOORBELL			0x32
++#define SAM_MAILBOX_HIGH		0x33
++#define SAM_MAILBOX_LOW			0x34
++#define SAM_ACK				0x37
++#define SAM_STATUS			0x4a
++#define SAM_STATUS_BUSY			BIT(0)
++
++#define SHARED_SIZE			SZ_1M
++#define SHARED_PAGES			(SHARED_SIZE / AMDGPU_GPU_PAGE_SIZE)
++#define MSG_OFFSET			0x1000
++#define MSG_SIZE			0xa8
++#define DATA_VA				SZ_1M
++#define DATA_SIZE			SZ_1M
++#define MAP_VA				SZ_2M
++#define MAP_PAGES			(SZ_1M / PAGE_SIZE + 1)
++#define SEND_TIMEOUT_MS			2000
++#define PROBE_TIMEOUT_MS		200
++#define SEND_SPIN_US			20
++#define PS4_SAMU_IH_SRC			152
++#define INVALIDATE_TIMEOUT_US		10000
++
++#define RNG_MSG_TYPE			0x0a
++#define RNG_DATA_OFFSET			0x18
++#define RNG_FILL			0xa5
++#define CCP_MSG_TYPE			8
++#define CCP_OP_OFFSET			0x18
++#define CCP_OP_SIZE			0x88
++
++struct ps4_samu_vm {
++	struct amdgpu_device *adev;
++	struct amdgpu_bo *bo;
++	u64 gpu_addr;
++	u64 *table;
++	unsigned int pt_entries;
++	void *shared;
++	dma_addr_t shared_dma;
++	void *data;
++	dma_addr_t data_dma;
++	dma_addr_t map_dma[MAP_PAGES];
++	unsigned int map_count;
++	bool map_broken;
++	u64 base;
++	u32 end;
++	bool ready;
++	bool probing;
++	u32 fault_page;
++	u64 tag;
++	struct mutex lock;
++	wait_queue_head_t wq;
++	atomic_t irqs;
++	unsigned int irq_misses;
++	bool irq_ok;
++	bool irq_broken;
++};
++
++static struct ps4_samu_vm *ps4_samu_vm;
++
++static int ps4_samu_irq_process(struct amdgpu_device *adev,
++				struct amdgpu_irq_src *source,
++				struct amdgpu_iv_entry *entry)
++{
++	struct ps4_samu_vm *vm = ps4_samu_vm;
++
++	if (!vm)
++		return 0;
++	atomic_inc(&vm->irqs);
++	wake_up_all(&vm->wq);
++	return 1;
++}
++
++static const struct amdgpu_irq_src_funcs ps4_samu_irq_funcs = {
++	.process = ps4_samu_irq_process,
++};
++
++static struct amdgpu_irq_src ps4_samu_irq = {
++	.funcs = &ps4_samu_irq_funcs,
++};
++
++static bool ps4_samu_vm_supported(struct amdgpu_device *adev)
++{
++	return adev->asic_type == CHIP_LIVERPOOL ||
++	       adev->asic_type == CHIP_GLADIUS;
++}
++
++static u64 *ps4_samu_vm_pd(struct ps4_samu_vm *vm)
++{
++	return vm->table;
++}
++
++static u64 *ps4_samu_vm_pt(struct ps4_samu_vm *vm, unsigned int index)
++{
++	return vm->table + (AMDGPU_GPU_PAGE_SIZE / sizeof(u64)) +
++	       index * vm->pt_entries;
++}
++
++static u64 ps4_samu_vm_pt_addr(struct ps4_samu_vm *vm, unsigned int index)
++{
++	return vm->gpu_addr + AMDGPU_GPU_PAGE_SIZE +
++	       index * vm->pt_entries * sizeof(u64);
++}
++
++static int ps4_samu_vm_invalidate(struct ps4_samu_vm *vm)
++{
++	struct amdgpu_device *adev = vm->adev;
++	u32 bit = 1 << PS4_SAMU_VMID;
++	ktime_t timeout;
++
++	mb();
++	amdgpu_device_flush_hdp(adev, NULL);
++	WREG32(mmGARLIC_FLUSH_REQ, 1);
++	WREG32(mmVM_INVALIDATE_RESPONSE, RREG32(mmVM_INVALIDATE_RESPONSE));
++	WREG32(mmVM_INVALIDATE_REQUEST, bit);
++	timeout = ktime_add_us(ktime_get(), INVALIDATE_TIMEOUT_US);
++	while (!(RREG32(mmVM_INVALIDATE_RESPONSE) & bit)) {
++		if (ktime_after(ktime_get(), timeout)) {
++			dev_err_ratelimited(adev->dev,
++					    "samu: vmid %d invalidate timed out\n",
++					    PS4_SAMU_VMID);
++			return -ETIMEDOUT;
++		}
++		udelay(1);
++	}
++	WREG32(mmVM_INVALIDATE_RESPONSE, bit);
++	return 0;
++}
++
++static void sam_write(struct amdgpu_device *adev, u32 index, u32 value)
++{
++	WREG32(SAM_INDEX, index);
++	WREG32(SAM_DATA, value);
++}
++
++static u32 sam_read(struct amdgpu_device *adev, u32 index)
++{
++	WREG32(SAM_INDEX, index);
++	return RREG32(SAM_DATA);
++}
++
++static int sam_send(struct ps4_samu_vm *vm, u64 word)
++{
++	struct amdgpu_device *adev = vm->adev;
++	unsigned long timeout = jiffies + msecs_to_jiffies(SEND_TIMEOUT_MS);
++	ktime_t spin;
++
++	dma_wmb();
++	sam_write(adev, SAM_MAILBOX_LOW, lower_32_bits(word));
++	sam_write(adev, SAM_MAILBOX_HIGH, upper_32_bits(word));
++	sam_write(adev, SAM_DOORBELL, 1);
++	spin = ktime_add_us(ktime_get(), SEND_SPIN_US);
++	while (sam_read(adev, SAM_STATUS) & SAM_STATUS_BUSY) {
++		if (ktime_before(ktime_get(), spin)) {
++			udelay(1);
++			continue;
++		}
++		if (time_after(jiffies, timeout))
++			return -ETIMEDOUT;
++		usleep_range(10, 20);
++	}
++	dma_rmb();
++	return 0;
++}
++
++int ps4_samu_vm_init(struct amdgpu_device *adev)
++{
++	struct ps4_samu_vm *vm;
++	size_t size;
++	int r;
++
++	if (!ps4_samu_vm_supported(adev) || ps4_samu_vm)
++		return 0;
++
++	vm = kzalloc(sizeof(*vm), GFP_KERNEL);
++	if (!vm)
++		return -ENOMEM;
++
++	vm->adev = adev;
++	vm->pt_entries = 1U << adev->vm_manager.block_size;
++	mutex_init(&vm->lock);
++	init_waitqueue_head(&vm->wq);
++
++	r = amdgpu_irq_add_id(adev, AMDGPU_IRQ_CLIENTID_LEGACY, PS4_SAMU_IH_SRC,
++			      &ps4_samu_irq);
++	if (r)
++		goto err_free;
++
++	vm->shared = dma_alloc_coherent(adev->dev, SHARED_SIZE, &vm->shared_dma,
++					GFP_KERNEL);
++	if (!vm->shared) {
++		r = -ENOMEM;
++		goto err_free;
++	}
++
++	vm->data = dma_alloc_coherent(adev->dev, DATA_SIZE, &vm->data_dma,
++				      GFP_KERNEL);
++	if (!vm->data) {
++		r = -ENOMEM;
++		goto err_shared;
++	}
++
++	size = AMDGPU_GPU_PAGE_SIZE + 2 * vm->pt_entries * sizeof(u64);
++	r = amdgpu_bo_create_kernel(adev, size, AMDGPU_GPU_PAGE_SIZE,
++				    AMDGPU_GEM_DOMAIN_VRAM, &vm->bo,
++				    &vm->gpu_addr, (void **)&vm->table);
++	if (r)
++		goto err_data;
++
++	memset(vm->table, 0, size);
++	vm->end = vm->pt_entries - 1;
++	ps4_samu_vm = vm;
++	return 0;
++
++err_data:
++	dma_free_coherent(adev->dev, DATA_SIZE, vm->data, vm->data_dma);
++err_shared:
++	dma_free_coherent(adev->dev, SHARED_SIZE, vm->shared, vm->shared_dma);
++err_free:
++	kfree(vm);
++	return r;
++}
++
++void ps4_samu_vm_fini(struct amdgpu_device *adev)
++{
++	struct ps4_samu_vm *vm = ps4_samu_vm;
++
++	if (!vm || vm->adev != adev)
++		return;
++
++	ps4_samu_vm = NULL;
++	amdgpu_bo_free_kernel(&vm->bo, &vm->gpu_addr, (void **)&vm->table);
++	dma_free_coherent(adev->dev, DATA_SIZE, vm->data, vm->data_dma);
++	dma_free_coherent(adev->dev, SHARED_SIZE, vm->shared, vm->shared_dma);
++	kfree(vm);
++}
++
++static void ps4_samu_map_pages(u64 *pt, unsigned int first, dma_addr_t addr,
++			       unsigned int count)
++{
++	unsigned int i;
++
++	for (i = 0; i < count; i++)
++		WRITE_ONCE(pt[first + i], (addr + (u64)i * AMDGPU_GPU_PAGE_SIZE) |
++			   PS4_SAMU_PTE_FLAGS);
++}
++
++static void ps4_samu_map_shared_pt(struct ps4_samu_vm *vm)
++{
++	struct amdgpu_device *adev = vm->adev;
++	unsigned int pde = vm->base >> (12 + adev->vm_manager.block_size);
++
++	ps4_samu_map_pages(ps4_samu_vm_pt(vm, 1),
++			   (vm->base >> 12) & (vm->pt_entries - 1),
++			   vm->shared_dma, SHARED_PAGES);
++	ps4_samu_vm_pd(vm)[pde] = ps4_samu_vm_pt_addr(vm, 1) | AMDGPU_PTE_VALID;
++}
++
++void ps4_samu_vm_enable(struct amdgpu_device *adev)
++{
++	struct ps4_samu_vm *vm = ps4_samu_vm;
++
++	if (!vm || vm->adev != adev)
++		return;
++
++	ps4_samu_map_pages(ps4_samu_vm_pt(vm, 0), DATA_VA >> 12, vm->data_dma,
++			   DATA_SIZE / AMDGPU_GPU_PAGE_SIZE);
++	if (!vm->map_count && (MAP_VA >> 12) + MAP_PAGES <= vm->pt_entries)
++		memset(ps4_samu_vm_pt(vm, 0) + (MAP_VA >> 12), 0,
++		       MAP_PAGES * sizeof(u64));
++	ps4_samu_vm_pd(vm)[0] = ps4_samu_vm_pt_addr(vm, 0) | AMDGPU_PTE_VALID;
++	if (vm->ready)
++		ps4_samu_map_shared_pt(vm);
++
++	WREG32(mmVM_CONTEXT15_PAGE_TABLE_BASE_ADDR, vm->gpu_addr >> 12);
++	WREG32(mmVM_CONTEXT8_PAGE_TABLE_START_ADDR + PS4_SAMU_VMID - 8, 0);
++	WREG32(mmVM_CONTEXT8_PAGE_TABLE_END_ADDR + PS4_SAMU_VMID - 8, vm->end);
++	ps4_samu_vm_invalidate(vm);
++}
++
++void ps4_samu_vm_fault(struct amdgpu_device *adev, u32 vmid, u32 page)
++{
++	struct ps4_samu_vm *vm = ps4_samu_vm;
++
++	if (!vm || vm->adev != adev || vmid != PS4_SAMU_VMID)
++		return;
++	if (READ_ONCE(vm->probing) && !READ_ONCE(vm->fault_page))
++		WRITE_ONCE(vm->fault_page, page);
++}
++
++static int ps4_samu_map_shared(struct ps4_samu_vm *vm)
++{
++	struct amdgpu_device *adev = vm->adev;
++	unsigned int pde = vm->base >> (12 + adev->vm_manager.block_size);
++	unsigned int first = (vm->base >> 12) & (vm->pt_entries - 1);
++
++	if (!pde || pde >= AMDGPU_GPU_PAGE_SIZE / sizeof(u64) ||
++	    first + SHARED_PAGES > vm->pt_entries)
++		return -ERANGE;
++
++	ps4_samu_map_shared_pt(vm);
++	vm->end = max_t(u32, vm->end, ((vm->base + SHARED_SIZE) >> 12) - 1);
++	WREG32(mmVM_CONTEXT8_PAGE_TABLE_END_ADDR + PS4_SAMU_VMID - 8, vm->end);
++	ps4_samu_vm_invalidate(vm);
++	return 0;
++}
++
++static int ps4_samu_setup(struct ps4_samu_vm *vm)
++{
++	struct amdgpu_device *adev = vm->adev;
++	unsigned long timeout;
++	int r;
++
++	if (vm->ready)
++		return 0;
++
++	WRITE_ONCE(vm->fault_page, 0);
++	WRITE_ONCE(vm->probing, true);
++	r = sam_send(vm, MSG_OFFSET);
++	timeout = jiffies + msecs_to_jiffies(PROBE_TIMEOUT_MS);
++	while (!r && !READ_ONCE(vm->fault_page) && !time_after(jiffies, timeout))
++		usleep_range(500, 1000);
++	WRITE_ONCE(vm->probing, false);
++	if (r) {
++		dev_err(adev->dev, "samu: probe request timed out\n");
++		return r;
++	}
++	if (!vm->fault_page) {
++		dev_err(adev->dev, "samu: probe gave no vmid %d fault\n",
++			PS4_SAMU_VMID);
++		return -ENODEV;
++	}
++
++	vm->base = ((u64)vm->fault_page << 12) - MSG_OFFSET;
++	if (vm->base % SHARED_SIZE) {
++		dev_err(adev->dev, "samu: base 0x%llx is not 1 MiB aligned\n",
++			vm->base);
++		return -EINVAL;
++	}
++
++	memset(vm->shared, 0, SHARED_SIZE);
++	r = ps4_samu_map_shared(vm);
++	if (r) {
++		dev_err(adev->dev, "samu: base 0x%llx out of range\n", vm->base);
++		return r;
++	}
++
++	vm->ready = true;
++	dev_info(adev->dev, "samu: shared buffer at vmid %d va 0x%llx\n",
++		 PS4_SAMU_VMID, vm->base);
++	return 0;
++}
++
++void ps4_samu_lock(void)
++{
++	if (ps4_samu_vm)
++		mutex_lock(&ps4_samu_vm->lock);
++}
++EXPORT_SYMBOL_GPL(ps4_samu_lock);
++
++void ps4_samu_unlock(void)
++{
++	if (ps4_samu_vm)
++		mutex_unlock(&ps4_samu_vm->lock);
++}
++EXPORT_SYMBOL_GPL(ps4_samu_unlock);
++
++void *ps4_samu_data(u64 *va, size_t *size)
++{
++	struct ps4_samu_vm *vm = ps4_samu_vm;
++
++	if (!vm)
++		return NULL;
++	lockdep_assert_held(&vm->lock);
++	if (ps4_samu_setup(vm))
++		return NULL;
++	*va = DATA_VA;
++	*size = DATA_SIZE;
++	return vm->data;
++}
++EXPORT_SYMBOL_GPL(ps4_samu_data);
++
++void ps4_samu_unmap(void)
++{
++	struct ps4_samu_vm *vm = ps4_samu_vm;
++	unsigned int i;
++	u64 *pt;
++
++	if (!vm || !vm->map_count)
++		return;
++	lockdep_assert_held(&vm->lock);
++	pt = ps4_samu_vm_pt(vm, 0) + (MAP_VA >> 12);
++	for (i = 0; i < vm->map_count; i++)
++		WRITE_ONCE(pt[i], 0);
++	if (ps4_samu_vm_invalidate(vm))
++		vm->map_broken = true;
++	for (i = 0; i < vm->map_count; i++)
++		dma_unmap_page(vm->adev->dev, vm->map_dma[i], PAGE_SIZE,
++			       DMA_BIDIRECTIONAL);
++	vm->map_count = 0;
++}
++EXPORT_SYMBOL_GPL(ps4_samu_unmap);
++
++int ps4_samu_map(struct page **pages, unsigned int count, u64 *va)
++{
++	struct ps4_samu_vm *vm = ps4_samu_vm;
++	struct device *dev;
++	dma_addr_t addr;
++	unsigned int i;
++	u64 *pt;
++	int r;
++
++	if (!vm)
++		return -ENODEV;
++	lockdep_assert_held(&vm->lock);
++	if (!count || count > MAP_PAGES || vm->map_count || vm->map_broken ||
++	    (MAP_VA >> 12) + MAP_PAGES > vm->pt_entries)
++		return -EINVAL;
++	r = ps4_samu_setup(vm);
++	if (r)
++		return r;
++
++	dev = vm->adev->dev;
++	pt = ps4_samu_vm_pt(vm, 0) + (MAP_VA >> 12);
++	for (i = 0; i < count; i++) {
++		addr = dma_map_page(dev, pages[i], 0, PAGE_SIZE,
++				    DMA_BIDIRECTIONAL);
++		if (dma_mapping_error(dev, addr)) {
++			ps4_samu_unmap();
++			return -ENOMEM;
++		}
++		vm->map_dma[i] = addr;
++		vm->map_count = i + 1;
++		WRITE_ONCE(pt[i], addr | PS4_SAMU_PTE_FLAGS);
++	}
++	r = ps4_samu_vm_invalidate(vm);
++	if (r) {
++		ps4_samu_unmap();
++		return r;
++	}
++	*va = MAP_VA;
++	return 0;
++}
++EXPORT_SYMBOL_GPL(ps4_samu_map);
++
++int ps4_samu_rng(void *buf, size_t len)
++{
++	struct ps4_samu_vm *vm = ps4_samu_vm;
++	u8 *msg;
++	int r;
++
++	if (!vm)
++		return -EPROBE_DEFER;
++	if (!len || len > 16)
++		return -EINVAL;
++
++	mutex_lock(&vm->lock);
++	r = ps4_samu_setup(vm);
++	if (r)
++		goto out;
++
++	msg = vm->shared + MSG_OFFSET;
++	memset(msg, 0, MSG_SIZE);
++	memset(msg + RNG_DATA_OFFSET, RNG_FILL, 16);
++	*(u32 *)msg = RNG_MSG_TYPE;
++
++	r = sam_send(vm, vm->base + MSG_OFFSET);
++	if (r)
++		goto out;
++	if (*(u32 *)(msg + 4) || !memchr_inv(msg + RNG_DATA_OFFSET, RNG_FILL, 16)) {
++		r = -EIO;
++		goto out;
++	}
++	memcpy(buf, msg + RNG_DATA_OFFSET, len);
++out:
++	mutex_unlock(&vm->lock);
++	return r;
++}
++EXPORT_SYMBOL_GPL(ps4_samu_rng);
++
++int ps4_samu_ccp(void *op)
++{
++	struct ps4_samu_vm *vm = ps4_samu_vm;
++	struct amdgpu_device *adev;
++	unsigned long timeout;
++	u8 *msg, *reply;
++	u32 cmd, status;
++	int r;
++
++	if (!vm)
++		return -ENODEV;
++	lockdep_assert_held(&vm->lock);
++	adev = vm->adev;
++	msg = vm->shared + MSG_OFFSET;
++	reply = vm->shared;
++	r = ps4_samu_setup(vm);
++	if (r)
++		return r;
++
++	memset(reply, 0, MSG_SIZE);
++	memset(msg, 0, MSG_SIZE);
++	*(u32 *)msg = CCP_MSG_TYPE;
++	*(u64 *)(msg + 8) = ++vm->tag << 16;
++	memcpy(msg + CCP_OP_OFFSET, op, CCP_OP_SIZE);
++
++	r = sam_send(vm, vm->base + MSG_OFFSET);
++	if (r)
++		return r;
++	status = *(u32 *)(msg + 4);
++	if (status)
++		return (s32)status < 0 && (s32)status >= -MAX_ERRNO ? (s32)status : -EIO;
++
++	timeout = jiffies + msecs_to_jiffies(SEND_TIMEOUT_MS);
++	for (;;) {
++		cmd = READ_ONCE(*(u32 *)reply);
++		if (cmd == CCP_MSG_TYPE)
++			break;
++		if (cmd) {
++			dev_warn_ratelimited(adev->dev,
++					     "samu: host message cmd %u ignored\n",
++					     cmd);
++			WRITE_ONCE(*(u32 *)reply, 0);
++			sam_write(adev, SAM_ACK, 1);
++			continue;
++		}
++		if (time_after(jiffies, timeout))
++			return -ETIMEDOUT;
++		if (vm->irq_broken)
++			usleep_range(10, 30);
++		else
++			wait_event_timeout(vm->wq, READ_ONCE(*(u32 *)reply), 1);
++	}
++	if (!vm->irq_ok) {
++		if (atomic_read(&vm->irqs)) {
++			vm->irq_ok = true;
++			dev_info(adev->dev, "samu: completion irq src %d\n",
++				 PS4_SAMU_IH_SRC);
++		} else if (!vm->irq_broken && ++vm->irq_misses >= 16) {
++			vm->irq_broken = true;
++			dev_warn(adev->dev, "samu: no completion irq, polling\n");
++		}
++	}
++	dma_rmb();
++	status = *(u32 *)(reply + 4);
++	memcpy(op, reply + CCP_OP_OFFSET, CCP_OP_SIZE);
++	*(u32 *)reply = 0;
++	*(u64 *)(reply + 8) = 0;
++	dma_wmb();
++	sam_write(adev, SAM_ACK, 1);
++	return status ? -EIO : 0;
++}
++EXPORT_SYMBOL_GPL(ps4_samu_ccp);
+diff --git a/drivers/gpu/drm/amd/amdgpu/ps4_samu_vm.h b/drivers/gpu/drm/amd/amdgpu/ps4_samu_vm.h
+new file mode 100644
+--- /dev/null
++++ b/drivers/gpu/drm/amd/amdgpu/ps4_samu_vm.h
+@@ -0,0 +1,29 @@
++/* SPDX-License-Identifier: GPL-2.0-only */
++#ifndef __PS4_SAMU_VM_H__
++#define __PS4_SAMU_VM_H__
++
++struct amdgpu_device;
++
++#ifdef CONFIG_X86_PS4
++int ps4_samu_vm_init(struct amdgpu_device *adev);
++void ps4_samu_vm_fini(struct amdgpu_device *adev);
++void ps4_samu_vm_enable(struct amdgpu_device *adev);
++void ps4_samu_vm_fault(struct amdgpu_device *adev, u32 vmid, u32 page);
++#else
++static inline int ps4_samu_vm_init(struct amdgpu_device *adev)
++{
++	return 0;
++}
++static inline void ps4_samu_vm_fini(struct amdgpu_device *adev)
++{
++}
++static inline void ps4_samu_vm_enable(struct amdgpu_device *adev)
++{
++}
++static inline void ps4_samu_vm_fault(struct amdgpu_device *adev, u32 vmid,
++				     u32 page)
++{
++}
++#endif
++
++#endif
+diff --git a/include/drm/amd_asic_type.h b/include/drm/amd_asic_type.h
+--- a/include/drm/amd_asic_type.h
++++ b/include/drm/amd_asic_type.h
+@@ -38,6 +38,8 @@
+ 	CHIP_KAVERI,	/* 6 */
+ 	CHIP_KABINI,	/* 7 */
+ 	CHIP_HAWAII,	/* 8 */
++	CHIP_LIVERPOOL,
++	CHIP_GLADIUS,
+ 	CHIP_MULLINS,	/* 9 */
+ 	CHIP_TOPAZ,	/* 10 */
+ 	CHIP_TONGA,	/* 11 */
