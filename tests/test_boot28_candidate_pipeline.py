@@ -4,7 +4,10 @@ from pathlib import Path
 import copy
 import importlib.util
 import json
+import shutil
+import tempfile
 import unittest
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPT = ROOT / "scripts/build-boot28-candidate.py"
@@ -80,6 +83,29 @@ class RecipeCheckTests(unittest.TestCase):
     def test_apex_output_path(self):
         out = self.tool.apex_output(Path("/w"), "com.example.test.apex")
         self.assertEqual(out, Path("/w/apexes/com.example.test/com.example.test.apex"))
+
+
+
+class FreeSpaceTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.tool = load_tool()
+
+    def usage(self, free_gib):
+        return mock.patch.object(self.tool.shutil, "disk_usage",
+                                 return_value=shutil._ntuple_diskusage(0, 0, int(free_gib * 2**30)))
+
+    def test_full_disk_blocks_assembly(self):
+        with tempfile.TemporaryDirectory() as tmp, self.usage(2.7):
+            need, free, checked = self.tool.free_space_shortfall(Path(tmp) / "new/work", "assemble")
+        self.assertEqual(need, self.tool.STEP_FREE_GIB["assemble"])
+        self.assertAlmostEqual(free, 2.7)
+        self.assertEqual(checked, Path(tmp))
+
+    def test_enough_space_passes(self):
+        with tempfile.TemporaryDirectory() as tmp, self.usage(185):
+            for step in self.tool.STEPS:
+                self.assertIsNone(self.tool.free_space_shortfall(Path(tmp), step))
 
 
 if __name__ == "__main__":

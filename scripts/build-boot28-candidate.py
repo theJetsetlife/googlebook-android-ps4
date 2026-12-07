@@ -40,6 +40,12 @@ import sys
 
 REPO = Path(__file__).resolve().parents[1]
 STEPS = ("apexes", "system", "gbvendor", "vbmeta", "assemble", "probe")
+# Free space each step needs on the --work filesystem, in GiB, with headroom
+# over measured outputs (system about 4, gbvendor 2, assemble 28, probe
+# overlay 5 plus grown userdata). Some extraction tools write a truncated
+# file instead of failing when the disk fills, so check before starting.
+STEP_FREE_GIB = {"apexes": 4, "system": 10, "gbvendor": 4, "vbmeta": 1,
+                 "assemble": 40, "probe": 24}
 DEFAULT_STEPS = ("apexes", "system", "gbvendor", "vbmeta", "assemble")
 UNCHANGED_PARTITIONS = ("boot", "init_boot", "product", "pvmfw", "system_dlkm",
                         "system_ext", "vendor_boot", "vendor_dlkm")
@@ -309,6 +315,16 @@ STEP_OUTPUT = {
 }
 
 
+def free_space_shortfall(work: Path, step: str) -> tuple[int, float, Path] | None:
+    """Return (needed GiB, free GiB, checked path) if `step` lacks free space."""
+    path = work
+    while not path.exists() and path != path.parent:
+        path = path.parent
+    free = shutil.disk_usage(path).free / 2**30
+    need = STEP_FREE_GIB.get(step, 0)
+    return (need, free, path) if free < need else None
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__,
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -371,6 +387,11 @@ def main() -> int:
             output_dir = args.work / STEP_OUTPUT.get(step, step).split("/")[0]
             if output_dir.exists():
                 raise RecipeError(f"{output_dir} exists; use a new --work directory")
+            shortfall = free_space_shortfall(args.work, step)
+            if shortfall:
+                need, free, checked = shortfall
+                raise RecipeError(f"step {step} needs {need} GiB free on {checked}; "
+                                  f"{free:.1f} GiB available")
             args.work.mkdir(parents=True, exist_ok=True)
             log = args.work / f"{step}.log"
             with log.open("w") as handle:
