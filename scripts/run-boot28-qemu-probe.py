@@ -523,6 +523,10 @@ def main():
     parser.add_argument("--virtio-gpu-gl", action="store_true",
                         help="attach VirGL and render through the host GPU; not Liverpool validation")
     parser.add_argument("--display", choices=("none", "gtk", "egl-headless"), default="none")
+    parser.add_argument("--vnc-socket", action="store_true",
+                        help="serve the display on a VNC UNIX socket (vnc.sock) in the output directory; "
+                             "with egl-headless this is the only way to read the VirGL scanout, because "
+                             "QMP screendump has no surface while the guest scans out a GL texture")
     args = parser.parse_args()
     signal.signal(signal.SIGTERM, handle_shutdown_signal)
     signal.signal(signal.SIGINT, handle_shutdown_signal)
@@ -633,6 +637,8 @@ def main():
     # sockaddr_un.sun_path holds 108 bytes including the terminating NUL.
     if len(os.fsencode(output / "qmp.sock")) > 107:
         parser.error(f"Output path is too long for the QMP UNIX socket: {output}")
+    if args.vnc_socket and not (args.virtio_gpu or args.virtio_gpu_gl):
+        parser.error("--vnc-socket needs a display device (--virtio-gpu or --virtio-gpu-gl)")
     output.mkdir(parents=True, exist_ok=False)
     output.chmod(0o700)
     os.umask(0o077)
@@ -686,6 +692,8 @@ def main():
         command.extend(["-device", "virtio-gpu-gl-pci"])
     if args.gdb_port is not None:
         command.extend(["-S", "-gdb", f"tcp:127.0.0.1:{args.gdb_port}"])
+    if args.vnc_socket:
+        command.extend(["-vnc", f"unix:{output / 'vnc.sock'}"])
     command.extend(["-qmp", f"unix:{qmp_socket},server=on,wait=off",
                     "-kernel", str(args.kernel.resolve()),
                     "-initrd", str(args.initramfs.resolve()),
