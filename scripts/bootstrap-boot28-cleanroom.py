@@ -47,6 +47,7 @@ PATCH_SETS = {
         ("0014-jaguar-enable-aes-pclmul-baseline.patch", "build/soong"),
         ("0015-abseil-use-aesni-with-legacy-opcodes.patch", "external/abseil-cpp"),
         ("0016-angle-abseil-legacy-aesni.patch", "external/angle"),
+        ("0017-hwui-ruby-system-abi.patch", "."),
     ],
     "mesa-gbm": [
         ("0001-ps4-legacy-kms-hwc3.patch", "external/drm_hwcomposer"),
@@ -64,6 +65,7 @@ PATCH_SETS = {
         ("0014-jaguar-enable-aes-pclmul-baseline.patch", "build/soong"),
         ("0015-abseil-use-aesni-with-legacy-opcodes.patch", "external/abseil-cpp"),
         ("0016-angle-abseil-legacy-aesni.patch", "external/angle"),
+        ("0017-hwui-ruby-system-abi.patch", "."),
     ],
     "all": [
         ("0001-ps4-legacy-kms-hwc3.patch", "external/drm_hwcomposer"),
@@ -82,6 +84,7 @@ PATCH_SETS = {
         ("0014-jaguar-enable-aes-pclmul-baseline.patch", "build/soong"),
         ("0015-abseil-use-aesni-with-legacy-opcodes.patch", "external/abseil-cpp"),
         ("0016-angle-abseil-legacy-aesni.patch", "external/angle"),
+        ("0017-hwui-ruby-system-abi.patch", "."),
     ],
 }
 

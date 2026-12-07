@@ -350,7 +350,7 @@ A third private release, `boot28-cleanroom-android-ps4-extras-2026-12-07` (lock 
 
 Restore them with `scripts/boot28-cleanroom-input-bundle.py restore`.
 
-The working AOSP tree for this candidate is reproducible from Git. On 7 December the full checkout that built the Jaguar libhwui matched the pinned manifest in all 1,087 projects. Its local changes were exactly the core patches 0001–0016 and patch 0017, plus `device/sony/ps4`, which matches this repository apart from the locally staged `adb_keys`. Its build output is not kept; rebuild it from that tree.
+The working AOSP tree for this candidate is reproducible from Git. On 7 December the full checkout that built the Jaguar libhwui matched the pinned manifest in all 1,087 projects. All 15 core patches (0001–0005, 0008–0017) verified, and no local change was left unexplained ([`source-parity-2026-12-07.json`](reports/source-parity-2026-12-07.json)). Its `device/sony/ps4` matches this repository apart from the locally staged `adb_keys`. Patch 0017 is now part of the bootstrap patch sets; before this it was applied by hand, so a bootstrap would have produced a tree without it. Its build output is not kept; rebuild it from that tree.
 
 ## Updating the source lock
 

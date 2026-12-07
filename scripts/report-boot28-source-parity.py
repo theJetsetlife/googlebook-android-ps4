@@ -43,6 +43,7 @@ CORE_PATCHES = {
     "0014-jaguar-enable-aes-pclmul-baseline.patch": "build/soong",
     "0015-abseil-use-aesni-with-legacy-opcodes.patch": "external/abseil-cpp",
     "0016-angle-abseil-legacy-aesni.patch": "external/angle",
+    "0017-hwui-ruby-system-abi.patch": ".",
 }
 
 
