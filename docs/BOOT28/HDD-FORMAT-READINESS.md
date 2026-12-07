@@ -12,6 +12,16 @@ Private releases on this repository:
 
 With these releases, `scripts/inventory-boot28-cleanroom.py` reports all 31 inputs of `candidate024q-virgl-010` as covered. [`CLEANROOM-BUILD.md`](CLEANROOM-BUILD.md) describes the restore.
 
+## Restore verification, 7 December 2026
+
+A build root was restored into an empty folder from the GitHub releases alone with `scripts/restore-boot28-cleanroom.py`:
+
+- the 12 Ruby images verified;
+- all 100 input-bundle entries were restored, with every chunk and file checked by SHA-256;
+- `scripts/inventory-boot28-cleanroom.py` against the restored root, with full hashing, found 31 of 31 recipe inputs present and no mismatches.
+
+The images were not rebuilt from the restored root; the operator chose verification only.
+
 ## Folders
 
 | Folder | Status | Recovery |
