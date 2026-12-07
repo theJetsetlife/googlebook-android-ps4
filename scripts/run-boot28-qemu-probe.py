@@ -693,6 +693,15 @@ def main():
     if args.gdb_port is not None:
         command.extend(["-S", "-gdb", f"tcp:127.0.0.1:{args.gdb_port}"])
     if args.vnc_socket:
+        # The VNC server loads the en-us keymap from a data directory. A QEMU
+        # run from its build tree may have no generated keymaps (the bundle
+        # link dangles when the build lacks xkbcommon), while the source
+        # tree's pc-bios directory ships them next to the same firmware.
+        build_dir = Path(binary).resolve().parent
+        for data_dir in (build_dir / "qemu-bundle/usr/local/share/qemu", build_dir.parent / "pc-bios"):
+            if (data_dir / "keymaps/en-us").is_file():
+                command.extend(["-L", str(data_dir)])
+                break
         command.extend(["-vnc", f"unix:{output / 'vnc.sock'}"])
     command.extend(["-qmp", f"unix:{qmp_socket},server=on,wait=off",
                     "-kernel", str(args.kernel.resolve()),
