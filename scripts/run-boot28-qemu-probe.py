@@ -3,8 +3,12 @@
 
 The strict profile models the Jaguar ISA in TCG using one published Aeolia
 PS4 CPU identity/feature sample and AMD/LLVM feature tables. It does not model
-the complete Aeolia/Belize/Baikal/Pro PS4 machine. The KVM profile is host-CPU
-accelerated and is never counted as Jaguar compatibility evidence.
+the complete Aeolia/Belize/Baikal/Pro PS4 machine. The fast-kvm profile is
+host-CPU accelerated and is never counted as Jaguar compatibility evidence.
+The jaguar-cpuid-kvm profile runs under KVM with the strict profile's CPUID, so
+software that selects code paths from CPUID takes the Jaguar paths; KVM does
+not trap instructions the CPUID hides, so it is functional evidence at usable
+speed, never Jaguar ISA evidence.
 """
 
 import argparse
@@ -217,7 +221,7 @@ def collect_qmp_snapshot(sock_path, process, profile):
                         return response.get("return")
             cpu_model = "host" if profile == "fast-kvm" else "qemu64"
             expanded_model = {"name": cpu_model}
-            if profile == "strict-jaguar-tcg":
+            if profile in ("strict-jaguar-tcg", "jaguar-cpuid-kvm"):
                 expanded_model["props"] = {
                     "vendor": "AuthenticAMD", "family": 22, "model": 17, "stepping": 3,
                     "model-id": "AMD Jaguar Family 16h Aeolia CPUID sample",
@@ -481,7 +485,7 @@ def main():
     parser.add_argument("--avbtool", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--timeout", type=int, default=180)
-    parser.add_argument("--profile", choices=("strict-jaguar-tcg", "fast-kvm"),
+    parser.add_argument("--profile", choices=("strict-jaguar-tcg", "jaguar-cpuid-kvm", "fast-kvm"),
                         default="strict-jaguar-tcg")
     parser.add_argument("--qemu-binary", default="qemu-system-x86_64")
     parser.add_argument("--qemu-module-dir", type=Path,
@@ -666,7 +670,7 @@ def main():
         userdata_layout = grow_userdata_in_overlay(overlay, raw, args.grow_userdata_gib, output)
     machine = "pc-q35-11.1"
     accelerator = "tcg,thread=multi" if args.profile == "strict-jaguar-tcg" else "kvm"
-    cpu = STRICT_CPU if args.profile == "strict-jaguar-tcg" else "host"
+    cpu = "host" if args.profile == "fast-kvm" else STRICT_CPU
     qmp_socket = output / "qmp.sock"
     command = [binary, "-machine", machine, "-accel", accelerator,
                "-cpu", cpu, "-m", "8192", "-smp", SMP_TOPOLOGY,
@@ -722,6 +726,18 @@ def main():
                          "cores_per_module": 4, "threads_per_core": 1, "vcpus": 8},
             "memory_mib": 8192,
             "feature_expectations": CPU_FLAG_REPORT,
+            "unimplemented_ps4_sku_device_models": True,
+        }
+    elif args.profile == "jaguar-cpuid-kvm":
+        profile_details = {
+            "qemu_cpu_model": "qemu64 template with the strict profile's Aeolia Jaguar CPUID allowlist",
+            "accelerator": "KVM",
+            "host_cpu_is_not_jaguar": True,
+            "jaguar_isa_enforced": False,
+            "cpu_profile_limitations": "Guest CPUID matches the strict profile, but KVM executes instructions the CPUID hides instead of faulting; features the host cannot provide are dropped by QEMU with a warning.",
+            "topology": {"sockets": 1, "dies": 1, "clusters": 1, "modules": 2,
+                         "cores_per_module": 4, "threads_per_core": 1, "vcpus": 8},
+            "memory_mib": 8192,
             "unimplemented_ps4_sku_device_models": True,
         }
     else:
