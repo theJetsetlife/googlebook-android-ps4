@@ -8,6 +8,16 @@ In `candidate024q-virgl-004` the display stays off. SurfaceFlinger has the virti
 
 Ruby's `libhwui.so` contains only the `avx2::` and `ml4::` raster-pipeline variants (from its `.gnu_debugdata` symbols). Skia was built with AVX2 as the baseline, so there is no SSE path to dispatch to on Jaguar, and every software-rendered pixel is emulated. This affects the PS4 too. The pinned AOSP tree has a `gb01_ps4` product with the `jaguar` arch variant (`-march=btver2 -mno-avx2 -mno-bmi2 -mno-fma`), whose Soong out directory now lives on the build drive; its ninja files still name the old out path, which a symlink at that path satisfies. `libhwui` for `android_x86_64_jaguar_shared` is being built from it. Its exports and JNI registrations must be compared with Ruby's before it can replace Ruby's copy, because Ruby's framework is not AOSP's.
 
+## December 7 — candidate024q-virgl-010: working, interactive desktop in QEMU (level 7, QEMU only)
+
+`candidate024q-virgl-010` reaches a fully working Googlebook desktop under QEMU. The images are unchanged: system `a6153d99…`, gbvendor `8bed03f4…`, vbmeta `d183e985…`, disk `1ad6bbe5…`. It runs with kernel `boot28-qemu-android-base-rust-20261206-005` (bzImage `1dc851f5…`, `.config` `10cd4940…`), VirGL through `virtio-gpu-gl-pci`, and KVM with the strict profile's Jaguar CPUID.
+
+After the setup wizard (check-in needs network; the test provisioned the device over ADB, see above), the desktop login screen showed the wallpaper and the "User", "Use as guest" and "Add user" options. Logging in as User loaded NexusLauncher. The desktop then showed the "Up next" widget, desktop folders (Productivity, Media, Messaging, Tips, Settings), the status bar and the taskbar (Google, Gemini, Chrome, Gmail, Calendar, Messages, YouTube, Photos, Files, Play). A tap on Files in the taskbar opened it within 9 s in a freeform window with minimize, maximize and close controls.
+
+The viewing session used the distribution's QEMU 11.1.4, because the pinned 11.1.3 build has no GTK display (`-display gtk,gl=on`, VNC removed because GTK GL cannot share its context with it). Its USB tablet was removed, so the pointer drives the PS/2 mouse, which EventHub classes as `CURSOR`. On the build drive, the exact candidate, kernel and `.config`, initramfs, QEMU command lines, recipe, logs and screenshots are kept together in `preserved/desktop-working-candidate024q-virgl-010-2026-12-07/`.
+
+Limits: this is QEMU with VirGL on the host GPU, not Liverpool, and KVM does not enforce the Jaguar ISA. Strict TCG (009) rendered the same UI but hit ANR deadlines. Nothing here is PS4 hardware evidence.
+
 ## December 7 — candidate024q-virgl-010 (jaguar-cpuid-kvm): the setup wizard is interactive
 
 The rebuilt `candidate024q-virgl-010` reproduced all four of 008's image hashes. Under `jaguar-cpuid-kvm` it reached boot completion in about 23 minutes. The guest disk sits on the USB build drive with `cache=none`, so the cold boot was I/O-bound. PackageManager spent 324 s scanning 317 system packages with no package cache. The system_server watchdog killed the first system_server at about 900 s, and the restarted one completed boot. Early in system_server, a WTF raised before `dropbox` was published re-entered itself about 295,000 times within a minute.
