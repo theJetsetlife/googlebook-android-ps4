@@ -9,7 +9,9 @@
 // replays it through a uinput relative mouse. It first pins the cursor at the
 // origin, then emits the deltas that move Android's cursor to the tablet's
 // absolute position, tracking the cursor model with the same clamping Android
-// applies at the display edges.
+// applies at the display edges. Android can move its cursor on its own, for
+// example on a user switch or a display change, so after every pause of
+// RESYNC_IDLE_NS the bridge pins the cursor again before the next move.
 //
 // The gain argument is Android's pixels per relative count. With
 // mouse_pointer_acceleration_enabled=0 it is
@@ -27,7 +29,16 @@
 #include <stdlib.h>
 #include <string.h>
 #include <sys/ioctl.h>
+#include <time.h>
 #include <unistd.h>
+
+#define RESYNC_IDLE_NS 500000000LL
+
+static long long now_ns(void) {
+    struct timespec ts;
+    clock_gettime(CLOCK_MONOTONIC, &ts);
+    return ts.tv_sec * 1000000000LL + ts.tv_nsec;
+}
 
 static int open_named(const char *want) {
     DIR *d = opendir("/dev/input");
@@ -93,6 +104,7 @@ int main(int argc, char **argv) {
     emit(out, EV_REL, REL_X, -32000); emit(out, EV_REL, REL_Y, -32000); emit(out, EV_SYN, SYN_REPORT, 0);
     double mx = 0, my = 0, tx = 0, ty = 0;
     int moved = 0;
+    long long last_move = 0;
     fprintf(stderr, "bridging \"%s\" %gx%g gain %g\n", name, w, h, gain);
 
     struct input_event ev;
@@ -105,6 +117,13 @@ int main(int argc, char **argv) {
             emit(out, ev.type, ev.code, ev.value);
         } else if (ev.type == EV_SYN && ev.code == SYN_REPORT) {
             if (moved) {
+                long long t = now_ns();
+                if (t - last_move > RESYNC_IDLE_NS) {
+                    emit(out, EV_REL, REL_X, -32000); emit(out, EV_REL, REL_Y, -32000);
+                    emit(out, EV_SYN, SYN_REPORT, 0);
+                    mx = my = 0;
+                }
+                last_move = t;
                 long cx = lround((tx - mx) / gain), cy = lround((ty - my) / gain);
                 if (cx) { emit(out, EV_REL, REL_X, (int)cx); mx = fmin(fmax(mx + cx * gain, 0), w - 1); }
                 if (cy) { emit(out, EV_REL, REL_Y, (int)cy); my = fmin(fmax(my + cy * gain, 0), h - 1); }
