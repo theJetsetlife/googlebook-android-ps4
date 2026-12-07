@@ -349,10 +349,10 @@ index fdd510cfeb79..6089a9f155ad 100644
  ANDROID_API const char* getMimeType(SkEncodedImageFormat);
 +}  // namespace android
 diff --git a/frameworks/base/libs/hwui/jni/Paint.cpp b/frameworks/base/libs/hwui/jni/Paint.cpp
-index 3fbd95b1d74e..79c3f3998ac6 100644
+index 3fbd95b1d74e..f124400eab6d 100644
 --- a/frameworks/base/libs/hwui/jni/Paint.cpp
 +++ b/frameworks/base/libs/hwui/jni/Paint.cpp
-@@ -553,6 +553,15 @@ namespace PaintGlue {
+@@ -577,6 +577,15 @@ namespace PaintGlue {
          return result;
      }
  
@@ -365,9 +365,9 @@ index 3fbd95b1d74e..79c3f3998ac6 100644
 +                                                     advances, advancesIndex, drawBounds, nullptr);
 +    }
 +
-     static jfloat getRunCharacterAdvance___CIIIIZI_FI_F(JNIEnv* env, jclass, jlong paintHandle,
-                                                         jcharArray text, jint start, jint end,
-                                                         jint contextStart, jint contextEnd,
+     static jint doOffsetForAdvance(const Paint* paint, const Typeface* typeface, const jchar buf[],
+             jint start, jint count, jint bufSize, jboolean isRtl, jfloat advance) {
+         minikin::Bidi bidiFlags = isRtl ? minikin::Bidi::FORCE_RTL : minikin::Bidi::FORCE_LTR;
 @@ -1196,6 +1205,8 @@ static const JNINativeMethod methods[] = {
           (void*)PaintGlue::getCharArrayBounds},
          {"nHasGlyph", "(JILjava/lang/String;)Z", (void*)PaintGlue::hasGlyph},
