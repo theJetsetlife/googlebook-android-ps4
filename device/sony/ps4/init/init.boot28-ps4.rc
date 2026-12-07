@@ -1,0 +1,5 @@
+import /oem/init.gbrunch.rc
+
+on fs
+    mkdir /oem/logs 0770 shell shell
+    mount vfat /dev/block/by-name/GBLOG /oem/logs nosuid nodev noexec rw uid=2000,gid=2000,fmask=0077,dmask=0077,context=u:object_r:shell_data_file:s0

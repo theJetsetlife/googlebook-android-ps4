@@ -1,0 +1,231 @@
+{
+  "candidate": "BOOT28-PS4-native",
+  "baseline": "/run/media/majorxghost/BOOT28_BUILD/preserved/desktop-working-candidate024q-virgl-010-2026-12-07/candidate/assembled/BOOT28-development.raw",
+  "kernel_base": "3938c8d97142d5cf31543aa96f864a2cf832dda0",
+  "partitions": [
+    {
+      "label": "userdata",
+      "offset": 14598275072,
+      "size": 4336885760
+    },
+    {
+      "label": "KERN-A",
+      "offset": 209715200,
+      "size": 536870912
+    },
+    {
+      "label": "super",
+      "offset": 746586112,
+      "size": 12884901888
+    },
+    {
+      "label": "KERN-B",
+      "offset": 13631488000,
+      "size": 4194304
+    },
+    {
+      "label": "ROOT-B",
+      "offset": 13635682304,
+      "size": 536870912
+    },
+    {
+      "label": "KERN-C",
+      "offset": 136314880,
+      "size": 512
+    },
+    {
+      "label": "ROOT-C",
+      "offset": 136315392,
+      "size": 512
+    },
+    {
+      "label": "OEM",
+      "offset": 138412032,
+      "size": 4194304
+    },
+    {
+      "label": "ota_recovery_a",
+      "offset": 2097152,
+      "size": 134217728
+    },
+    {
+      "label": "ota_recovery_b",
+      "offset": 18935160832,
+      "size": 134217728
+    },
+    {
+      "label": "GBRUNCH",
+      "offset": 19070451712,
+      "size": 67108864
+    },
+    {
+      "label": "EFI-SYSTEM",
+      "offset": 142606336,
+      "size": 67108864
+    },
+    {
+      "label": "boot_a",
+      "offset": 14172553216,
+      "size": 67108864
+    },
+    {
+      "label": "boot_b",
+      "offset": 14239662080,
+      "size": 67108864
+    },
+    {
+      "label": "vbmeta_a",
+      "offset": 14306770944,
+      "size": 4194304
+    },
+    {
+      "label": "vbmeta_b",
+      "offset": 14310965248,
+      "size": 4194304
+    },
+    {
+      "label": "metadata",
+      "offset": 14315159552,
+      "size": 67108864
+    },
+    {
+      "label": "init_boot_a",
+      "offset": 14382268416,
+      "size": 8388608
+    },
+    {
+      "label": "init_boot_b",
+      "offset": 14390657024,
+      "size": 8388608
+    },
+    {
+      "label": "vendor_boot_a",
+      "offset": 14399045632,
+      "size": 33554432
+    },
+    {
+      "label": "vendor_boot_b",
+      "offset": 14432600064,
+      "size": 33554432
+    },
+    {
+      "label": "pvmfw_a",
+      "offset": 14466154496,
+      "size": 4194304
+    },
+    {
+      "label": "pvmfw_b",
+      "offset": 14470348800,
+      "size": 4194304
+    },
+    {
+      "label": "misc",
+      "offset": 14474543104,
+      "size": 4194304
+    },
+    {
+      "label": "RWFW-A",
+      "offset": 136315904,
+      "size": 512
+    },
+    {
+      "label": "RWFW-B",
+      "offset": 136316416,
+      "size": 512
+    },
+    {
+      "label": "recovery_a",
+      "offset": 14478737408,
+      "size": 33554432
+    },
+    {
+      "label": "recovery_b",
+      "offset": 14512291840,
+      "size": 33554432
+    },
+    {
+      "label": "desktop_security_persist",
+      "offset": 14545846272,
+      "size": 16777216
+    },
+    {
+      "label": "desktop_security_storage",
+      "offset": 14562623488,
+      "size": 33554432
+    },
+    {
+      "label": "frp_persist",
+      "offset": 14596177920,
+      "size": 2097152
+    },
+    {
+      "label": "GBVENDOR",
+      "offset": 19137560576,
+      "size": 380633088
+    },
+    {
+      "label": "GBLOG",
+      "offset": 19518193664,
+      "size": 268435456
+    }
+  ],
+  "physical_storage_written": false,
+  "physical_ps4_boot_tested": false,
+  "boot_method": "External PS4 payload loader loads boot/bzImage and boot/initramfs.cpio.gz with boot/bootargs.txt and boot/vram.txt",
+  "development_only": true,
+  "hardware_requirements": [
+    "PS4 loader handoff, USB storage enumeration, AMDGPU KMS, HWC3 presentation and Ruby startup require physical console testing"
+  ],
+  "artifacts": {
+    "BOOT28-PS4-native.raw": {
+      "bytes": 19786646016,
+      "sha256": "8add9f29ef4c36757951e3dc57b9ec6a0d12ce08c199dffdc2a640ced5e9d74d"
+    },
+    "boot/bootargs.txt": {
+      "bytes": 691,
+      "sha256": "3323c6f1098cd89c3c85d58acca5562c1cec773c16add9d32a2f9be54b59e7c0"
+    },
+    "boot/bzImage": {
+      "bytes": 19395584,
+      "sha256": "3c4d80f385e382dfe851b2accaa67d437db58bdb782f38b59901e7166e3eee73"
+    },
+    "boot/fstab.android-desktop": {
+      "bytes": 1705,
+      "sha256": "1e83742a2f5bcdf5a3d9f809de091d8cc1f573d98527fcd8e3efc83e66ac6244"
+    },
+    "boot/initramfs.cpio.gz": {
+      "bytes": 7539036,
+      "sha256": "9caf09fd32fcaea0ceac557ae937a853dfd9b0c2c74fb861f7c5b12cee7fa78e"
+    },
+    "boot/kernel.config": {
+      "bytes": 160944,
+      "sha256": "69bd8dec5a5b67065f542b8c3a577089dd7a2ed75380a4af255f62ea822827e2"
+    },
+    "boot/vram.txt": {
+      "bytes": 5,
+      "sha256": "4f71bb761ace37c88826cd8cc1c948e1cf5b5d0cd153dc651a6efdb3dfb9f2b1"
+    },
+    "install-boot28-native.py": {
+      "bytes": 2425,
+      "sha256": "e727781314d68b81c68a12903a977616b4f4f25f2356ff980d1bf5cb4cdb4642"
+    }
+  },
+  "graphics": {
+    "backend": "native",
+    "mesa": "26.3.1",
+    "android_api": 37,
+    "physical_gbvendor_sha256": "14552181511168bcb1f0916c7288c6acbbd58777ea4cbaa157f0fb8c94a5dba6",
+    "hwc": "HWC3 DRM legacy KMS",
+    "scanout": "linear",
+    "init_note": "Legacy init.boot28-qemu.rc filename now contains native init actions without wake lock or timeout override."
+  },
+  "verification": {
+    "kernel_sha256": "passed",
+    "native_vendor_erofs_and_selinux_roundtrip": "passed",
+    "elf_architecture": "x86_64",
+    "dynamic_partition_metadata": "lpdump passed, original Ruby super extents preserved",
+    "avb": "Preserved Android AVB descriptors and RSA4096 signature verified. Only physical GBVENDOR changed, which has no AVB descriptor.",
+    "first_stage_mounts": "GBVENDOR=/vendor, GBRUNCH=/oem, GBLOG persistent logs"
+  },
+  "source_revision": "43575296c79ba4335903bd13ba065f57263b7083"
+}
