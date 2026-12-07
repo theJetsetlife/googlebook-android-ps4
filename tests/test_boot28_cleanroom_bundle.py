@@ -82,7 +82,9 @@ class RoundTripTests(unittest.TestCase):
         record = {"name": "lib", "relative_path": "lib.so", "kind": "file", "mode": "0o644"}
         record.update(bundle.package_file(source, "lib.so", self.out, 1_000_000))
         asset = self.out / record["chunks"][0]["asset"]
-        asset.write_bytes(asset.read_bytes()[:-1] + b"\0")
+        data = bytearray(asset.read_bytes())
+        data[-1] ^= 0xFF
+        asset.write_bytes(bytes(data))
         with self.assertRaises(SystemExit):
             bundle.restore(SimpleNamespace(asset_dir=self.out, lock=self.make_lock([record]),
                                            build_root=self.root / "restored"))
