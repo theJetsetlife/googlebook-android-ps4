@@ -25,6 +25,7 @@ import json
 import shutil
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[1]
@@ -40,10 +41,36 @@ def run(command: list[str]) -> None:
     subprocess.run(command, check=True)
 
 
-def download(repository: str, tag: str, destination: Path) -> None:
+def release_sizes(repository: str, tag: str) -> dict[str, int]:
+    out = subprocess.check_output(
+        ["gh", "api", "--paginate", f"repos/{repository}/releases/tags/{tag}",
+         "-q", ".assets[] | \"\\(.name) \\(.size)\""], text=True)
+    return {name: int(size) for name, size in (line.rsplit(" ", 1) for line in out.splitlines())}
+
+
+def download(repository: str, tag: str, destination: Path, attempts: int = 6) -> None:
+    """Download every asset of a release, retrying dropped connections.
+
+    An asset whose size differs from the release record (a truncated earlier
+    attempt) is deleted and fetched again; content hashes are checked later
+    against the bundle lock.
+    """
     destination.mkdir(parents=True, exist_ok=True)
-    run(["gh", "release", "download", tag, "--repo", repository,
-         "--dir", str(destination), "--skip-existing"])
+    sizes = release_sizes(repository, tag)
+    for attempt in range(1, attempts + 1):
+        for name, size in sizes.items():
+            path = destination / name
+            if path.exists() and path.stat().st_size != size:
+                path.unlink()
+        missing = [n for n, size in sizes.items() if not (destination / n).is_file()]
+        if not missing:
+            return
+        print(f"download attempt {attempt}: {len(missing)} of {len(sizes)} assets to fetch", flush=True)
+        result = subprocess.run(["gh", "release", "download", tag, "--repo", repository,
+                                 "--dir", str(destination), "--skip-existing"])
+        if result.returncode != 0:
+            time.sleep(min(60, 10 * attempt))
+    raise SystemExit(f"Could not download all assets of {tag} after {attempts} attempts")
 
 
 def main() -> int:

@@ -101,6 +101,22 @@ class RoundTripTests(unittest.TestCase):
             bundle.restore(SimpleNamespace(asset_dir=self.out, lock=self.make_lock([record]),
                                            build_root=restored))
 
+    def test_drop_removes_matching_entries_and_lists_their_assets(self):
+        entries = [
+            {"name": "qemu", "chunks": [{"asset": "a.part000.zst"}]},
+            {"name": "extra:preserved/x", "chunks": [{"asset": "b.part000.zst"}, {"asset": "b.part001.zst"}]},
+        ]
+        lock = self.make_lock(entries)
+        out = self.root / "kept.json"
+        import contextlib, io
+        printed = io.StringIO()
+        with contextlib.redirect_stdout(printed), contextlib.redirect_stderr(io.StringIO()):
+            bundle.drop(SimpleNamespace(lock=lock, name_prefix=["extra:preserved/"], output_lock=out))
+        self.assertEqual([e["name"] for e in json.loads(out.read_text())["entries"]], ["qemu"])
+        self.assertEqual(printed.getvalue().split(), ["b.part000.zst", "b.part001.zst"])
+        with self.assertRaises(SystemExit):
+            bundle.drop(SimpleNamespace(lock=lock, name_prefix=["nothing"], output_lock=out))
+
     def test_unsafe_paths_are_rejected(self):
         for value in ("/etc/passwd", "../x", ""):
             with self.assertRaises(SystemExit):

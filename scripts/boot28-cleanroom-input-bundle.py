@@ -19,6 +19,8 @@ SHA-256 and size of every file, uncompressed chunk and asset.
           --release-tag TAG [--extra RELPATH ...]
   verify  --asset-dir DIR --lock F
   restore --asset-dir DIR --lock F --build-root NEW_ROOT
+  drop    --lock F --name-prefix P [...] --output-lock F2
+          (writes a lock without the matching entries and prints their assets)
 """
 
 from __future__ import annotations
@@ -306,6 +308,21 @@ def restore(args) -> None:
     print(f"restored {len(lock['entries'])} entries into {root}")
 
 
+def drop(args) -> None:
+    lock = read_lock(args.lock)
+    kept, removed = [], []
+    for entry in lock["entries"]:
+        (removed if any(entry["name"].startswith(p) for p in args.name_prefix) else kept).append(entry)
+    if not removed:
+        raise SystemExit("No entry matches the given prefixes")
+    lock["entries"] = kept
+    args.output_lock.write_text(json.dumps(lock, indent=2) + "\n")
+    for entry in removed:
+        for chunk in entry["chunks"]:
+            print(chunk["asset"])
+    print(f"kept {len(kept)} entries, removed {len(removed)}", file=sys.stderr)
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     sub = parser.add_subparsers(dest="command", required=True)
@@ -326,8 +343,12 @@ def main() -> None:
     rebuild.add_argument("--asset-dir", type=Path, required=True)
     rebuild.add_argument("--lock", type=Path, required=True)
     rebuild.add_argument("--build-root", type=Path, required=True)
+    prune = sub.add_parser("drop")
+    prune.add_argument("--lock", type=Path, required=True)
+    prune.add_argument("--name-prefix", action="append", required=True)
+    prune.add_argument("--output-lock", type=Path, required=True)
     args = parser.parse_args()
-    {"package": package, "verify": verify, "restore": restore}[args.command](args)
+    {"package": package, "verify": verify, "restore": restore, "drop": drop}[args.command](args)
 
 
 if __name__ == "__main__":
