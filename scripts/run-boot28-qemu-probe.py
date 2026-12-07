@@ -527,6 +527,10 @@ def main():
     parser.add_argument("--virtio-gpu-gl", action="store_true",
                         help="attach VirGL and render through the host GPU; not Liverpool validation")
     parser.add_argument("--display", choices=("none", "gtk", "egl-headless"), default="none")
+    parser.add_argument("--pointer", choices=("usb-tablet", "ps2-mouse"), default="usb-tablet",
+                        help="pointer device for display input; Android classes QEMU's USB tablet as a "
+                             "rotary encoder (absolute axes, no touch bit), so ps2-mouse omits it and "
+                             "QEMU sends display pointer events to the relative PS/2 mouse instead")
     parser.add_argument("--vnc-socket", action="store_true",
                         help="serve the display on a VNC UNIX socket (vnc.sock) in the output directory; "
                              "with egl-headless this is the only way to read the VirGL scanout, because "
@@ -680,8 +684,9 @@ def main():
                "-nodefaults", "-device", "ich9-ahci,id=sata",
                "-drive", f"if=none,id=bootdisk,file={overlay},format=qcow2,cache=none",
                "-device", "ide-hd,drive=bootdisk,bus=sata.0,bootindex=1",
-               "-device", "qemu-xhci,id=usb", "-device", "usb-kbd,bus=usb.0",
-               "-device", "usb-tablet,bus=usb.0"]
+               "-device", "qemu-xhci,id=usb", "-device", "usb-kbd,bus=usb.0"]
+    if args.pointer == "usb-tablet":
+        command.extend(["-device", "usb-tablet,bus=usb.0"])
     if args.adb_public_key:
         command.extend(["-netdev", f"user,id=net0,restrict=on,hostfwd=tcp:127.0.0.1:{args.adb_host_port}-:{args.adb_guest_port}",
                         "-device", "virtio-net-pci,netdev=net0"])

@@ -115,12 +115,33 @@ def click(sock, x, y):
     sock.sendall(struct.pack(">BBHH", 5, 0, x, y))
 
 
+KEYSYMS = {"tab": 0xFF09, "enter": 0xFF0D, "escape": 0xFF1B, "backspace": 0xFF08,
+           "left": 0xFF51, "up": 0xFF52, "right": 0xFF53, "down": 0xFF54,
+           "shift": 0xFFE1, "ctrl": 0xFFE3, "alt": 0xFFE9, "super": 0xFFEB, "space": 0x20}
+
+
+def press_keys(sock, combo):
+    """Press a key or a chord such as "shift+tab"; single characters are sent as themselves."""
+    syms = [KEYSYMS[k] if k in KEYSYMS else ord(k) for k in combo.lower().split("+")]
+    for sym in syms:
+        sock.sendall(struct.pack(">BBxxI", 4, 1, sym))
+        time.sleep(0.05)
+    time.sleep(0.15)
+    for sym in reversed(syms):
+        sock.sendall(struct.pack(">BBxxI", 4, 0, sym))
+        time.sleep(0.05)
+    time.sleep(0.5)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("socket", help="the probe's vnc.sock")
     parser.add_argument("png", help="output PNG path")
     parser.add_argument("--click", metavar="X,Y", action="append", default=[],
                         help="send a left click at X,Y (absolute pointer) before capturing")
+    parser.add_argument("--key", metavar="KEY", action="append", default=[],
+                        help="press a key or chord (tab, enter, shift+tab, super, a, ...) before "
+                             "capturing; keys go to the guest's keyboard, which Android does use")
     parser.add_argument("--settle", type=float, default=0.0,
                         help="seconds to wait after input before capturing")
     args = parser.parse_args()
@@ -131,6 +152,8 @@ def main():
     for point in args.click:
         x, y = (int(v) for v in point.split(","))
         click(sock, x, y)
+    for combo in args.key:
+        press_keys(sock, combo)
     if args.settle:
         time.sleep(args.settle)
     width, height, frame = read_frame(sock, width, height)
