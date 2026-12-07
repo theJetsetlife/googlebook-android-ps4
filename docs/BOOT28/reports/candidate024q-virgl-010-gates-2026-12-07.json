@@ -1,0 +1,280 @@
+{
+  "candidate": "candidate024q-virgl-010",
+  "source_revision": "890e518",
+  "date": "2026-12-07",
+  "note": "Status per directive section 17. BLOCKED, SKIP and UNTESTED are not successes. QEMU results are not PS4 hardware evidence.",
+  "gates": [
+    {
+      "id": 1,
+      "gate": "Source integrity",
+      "status": "PASS",
+      "environment": "QEMU 11.1.3 pinned probe, jaguar-cpuid-kvm (KVM, strict Jaguar CPUID, ISA not enforced), virtio-gpu-gl (VirGL on host GPU)",
+      "actual": "31 recipe inputs verified by SHA-256 before every step; all four outputs reproduced recorded hashes",
+      "limits": ""
+    },
+    {
+      "id": 2,
+      "gate": "Host environment validation",
+      "status": "PASS",
+      "environment": "QEMU 11.1.3 pinned probe, jaguar-cpuid-kvm (KVM, strict Jaguar CPUID, ISA not enforced), virtio-gpu-gl (VirGL on host GPU)",
+      "actual": "probe checks the QEMU version pin (11.1.3) and records the expanded CPU model over QMP",
+      "limits": "Viewing sessions used distribution QEMU 11.1.4 for its GTK display; not used as gate evidence"
+    },
+    {
+      "id": 3,
+      "gate": "Toolchain compatibility",
+      "status": "PASS",
+      "environment": "QEMU 11.1.3 pinned probe, jaguar-cpuid-kvm (KVM, strict Jaguar CPUID, ISA not enforced), virtio-gpu-gl (VirGL on host GPU)",
+      "actual": "kernel built with Android clang 21; Jaguar libhwui, libz and BoringSSL built with -march=btver2",
+      "limits": ""
+    },
+    {
+      "id": 4,
+      "gate": "Patch application",
+      "status": "PASS",
+      "environment": "QEMU 11.1.3 pinned probe, jaguar-cpuid-kvm (KVM, strict Jaguar CPUID, ISA not enforced), virtio-gpu-gl (VirGL on host GPU)",
+      "actual": "patches/aosp17/0017-hwui-ruby-system-abi.patch applied; libhwui f991911f built from it",
+      "limits": ""
+    },
+    {
+      "id": 5,
+      "gate": "Kernel compilation",
+      "status": "PASS",
+      "environment": "QEMU 11.1.3 pinned probe, jaguar-cpuid-kvm (KVM, strict Jaguar CPUID, ISA not enforced), virtio-gpu-gl (VirGL on host GPU)",
+      "actual": "bzImage 1dc851f5, .config 10cd4940 (boot28-qemu-android-base-rust-20261206-005)",
+      "limits": "QEMU kernel; the PS4 kernel configuration is separate and untested here"
+    },
+    {
+      "id": 6,
+      "gate": "Android compilation",
+      "status": "PASS",
+      "environment": "QEMU 11.1.3 pinned probe, jaguar-cpuid-kvm (KVM, strict Jaguar CPUID, ISA not enforced), virtio-gpu-gl (VirGL on host GPU)",
+      "actual": "replacement system libraries compiled and installed by recipe; system image a6153d99",
+      "limits": "Most of the system is the Ruby image; only listed components are rebuilt"
+    },
+    {
+      "id": 7,
+      "gate": "ISA compatibility",
+      "status": "PASS",
+      "environment": "QEMU 11.1.3 pinned probe, strict-jaguar-tcg (candidate024q-virgl-009, identical images)",
+      "actual": "009 under strict Jaguar TCG reached boot completion and rendered the setup wizard and status bar with no SIGILL",
+      "limits": "Emulated ISA only; physical Jaguar untested"
+    },
+    {
+      "id": 8,
+      "gate": "Image assembly",
+      "status": "PASS",
+      "environment": "QEMU 11.1.3 pinned probe, jaguar-cpuid-kvm (KVM, strict Jaguar CPUID, ISA not enforced), virtio-gpu-gl (VirGL on host GPU)",
+      "actual": "disk image 1ad6bbe5 reproduced across 008, 009 and 010",
+      "limits": ""
+    },
+    {
+      "id": 9,
+      "gate": "Filesystem integrity",
+      "status": "PASS",
+      "environment": "QEMU 11.1.3 pinned probe, jaguar-cpuid-kvm (KVM, strict Jaguar CPUID, ISA not enforced), virtio-gpu-gl (VirGL on host GPU)",
+      "actual": "fsck.erofs and an extract round trip with SELinux xattr comparison in the system step; a truncated input on a full disk was caught by the expected hash",
+      "limits": "Builder now refuses steps without free space"
+    },
+    {
+      "id": 10,
+      "gate": "Bootloader handoff",
+      "status": "UNTESTED",
+      "environment": "PS4",
+      "actual": "QEMU boots the kernel directly (-kernel/-initrd); the PS4 handoff path was not exercised",
+      "limits": ""
+    },
+    {
+      "id": 11,
+      "gate": "Kernel initialization",
+      "status": "PASS",
+      "environment": "QEMU 11.1.3 pinned probe, jaguar-cpuid-kvm (KVM, strict Jaguar CPUID, ISA not enforced), virtio-gpu-gl (VirGL on host GPU)",
+      "actual": "serial log reaches Android init with no panic",
+      "limits": ""
+    },
+    {
+      "id": 12,
+      "gate": "CPU feature detection",
+      "status": "PASS",
+      "environment": "QEMU 11.1.3 pinned probe, jaguar-cpuid-kvm (KVM, strict Jaguar CPUID, ISA not enforced), virtio-gpu-gl (VirGL on host GPU)",
+      "actual": "guest CPUID matches the strict Jaguar allowlist (QMP cpu-model expansion recorded); MONITOR absent on the host is dropped with a QEMU warning",
+      "limits": "CPUID only; KVM does not trap hidden instructions"
+    },
+    {
+      "id": 13,
+      "gate": "Memory reservations",
+      "status": "UNTESTED",
+      "environment": "PS4",
+      "actual": "PS4 memory map not modelled by QEMU",
+      "limits": ""
+    },
+    {
+      "id": 14,
+      "gate": "PCI enumeration",
+      "status": "PASS",
+      "environment": "QEMU 11.1.3 pinned probe, jaguar-cpuid-kvm (KVM, strict Jaguar CPUID, ISA not enforced), virtio-gpu-gl (VirGL on host GPU)",
+      "actual": "q35 devices enumerate (virtio-gpu, vsock, rng, net, xHCI)",
+      "limits": "Aeolia/Baikal PCI topology not modelled"
+    },
+    {
+      "id": 15,
+      "gate": "Southbridge initialization",
+      "status": "UNTESTED",
+      "environment": "PS4",
+      "actual": "Aeolia/Belize/Baikal southbridge not modelled",
+      "limits": ""
+    },
+    {
+      "id": 16,
+      "gate": "DRM device initialization",
+      "status": "PASS",
+      "environment": "QEMU 11.1.3 pinned probe, jaguar-cpuid-kvm (KVM, strict Jaguar CPUID, ISA not enforced), virtio-gpu-gl (VirGL on host GPU)",
+      "actual": "virtio_gpu DRM device; CRTC active at 1920x1080 and 1280x800 modes",
+      "limits": "Not the Liverpool/amdgpu path"
+    },
+    {
+      "id": 17,
+      "gate": "Android init startup",
+      "status": "PASS",
+      "environment": "QEMU 11.1.3 pinned probe, jaguar-cpuid-kvm (KVM, strict Jaguar CPUID, ISA not enforced), virtio-gpu-gl (VirGL on host GPU)",
+      "actual": "init reaches late-init and starts all class main services",
+      "limits": ""
+    },
+    {
+      "id": 18,
+      "gate": "Vendor dependency resolution",
+      "status": "PASS",
+      "environment": "QEMU 11.1.3 pinned probe, jaguar-cpuid-kvm (KVM, strict Jaguar CPUID, ISA not enforced), virtio-gpu-gl (VirGL on host GPU)",
+      "actual": "vendor services link and start; no unresolved-library aborts in 010",
+      "limits": ""
+    },
+    {
+      "id": 19,
+      "gate": "HAL registration",
+      "status": "FAIL",
+      "environment": "QEMU 11.1.3 pinned probe, jaguar-cpuid-kvm (KVM, strict Jaguar CPUID, ISA not enforced), virtio-gpu-gl (VirGL on host GPU)",
+      "actual": "composer, allocator, power, keymint register; Bluetooth HAL aborts (no HCI), audio HAL NO_INIT, cros_ec charge control and timberslide fail (no EC)",
+      "limits": "Failures are missing QEMU hardware; still not counted as success"
+    },
+    {
+      "id": 20,
+      "gate": "Vulkan driver initialization",
+      "status": "UNTESTED",
+      "environment": "QEMU 11.1.3 pinned probe, jaguar-cpuid-kvm (KVM, strict Jaguar CPUID, ISA not enforced), virtio-gpu-gl (VirGL on host GPU)",
+      "actual": "ro.hardware.vulkan=radeon; no Vulkan-capable device exposed in QEMU",
+      "limits": ""
+    },
+    {
+      "id": 21,
+      "gate": "Compute shader correctness",
+      "status": "UNTESTED",
+      "environment": "QEMU 11.1.3 pinned probe, jaguar-cpuid-kvm (KVM, strict Jaguar CPUID, ISA not enforced), virtio-gpu-gl (VirGL on host GPU)",
+      "actual": "no Vulkan compute device",
+      "limits": ""
+    },
+    {
+      "id": 22,
+      "gate": "Offscreen rendering correctness",
+      "status": "UNTESTED",
+      "environment": "QEMU 11.1.3 pinned probe, jaguar-cpuid-kvm (KVM, strict Jaguar CPUID, ISA not enforced), virtio-gpu-gl (VirGL on host GPU)",
+      "actual": "no explicit offscreen correctness test was run",
+      "limits": ""
+    },
+    {
+      "id": 23,
+      "gate": "Graphics memory allocation",
+      "status": "PASS",
+      "environment": "QEMU 11.1.3 pinned probe, jaguar-cpuid-kvm (KVM, strict Jaguar CPUID, ISA not enforced), virtio-gpu-gl (VirGL on host GPU)",
+      "actual": "minigbm allocator serves SurfaceFlinger and apps",
+      "limits": "Unsupported format 0x3c rejected (descriptor conversion warning)"
+    },
+    {
+      "id": 24,
+      "gate": "DMA-BUF interoperability",
+      "status": "PASS",
+      "environment": "QEMU 11.1.3 pinned probe, jaguar-cpuid-kvm (KVM, strict Jaguar CPUID, ISA not enforced), virtio-gpu-gl (VirGL on host GPU)",
+      "actual": "app buffers allocated by minigbm are composited by SurfaceFlinger and scanned out",
+      "limits": "Implied by composition; no dedicated test"
+    },
+    {
+      "id": 25,
+      "gate": "Synchronization",
+      "status": "PASS",
+      "environment": "QEMU 11.1.3 pinned probe, jaguar-cpuid-kvm (KVM, strict Jaguar CPUID, ISA not enforced), virtio-gpu-gl (VirGL on host GPU)",
+      "actual": "EGL_ANDROID_native_fence_sync and EGL_KHR_wait_sync in use by RenderEngine",
+      "limits": "Idle suspend/resume stalls virtio queues in QEMU (007); sessions hold a wake lock"
+    },
+    {
+      "id": 26,
+      "gate": "KMS presentation",
+      "status": "PASS",
+      "environment": "QEMU 11.1.3 pinned probe, jaguar-cpuid-kvm (KVM, strict Jaguar CPUID, ISA not enforced), virtio-gpu-gl (VirGL on host GPU)",
+      "actual": "frames read from the scanout over VNC and in the GTK window",
+      "limits": ""
+    },
+    {
+      "id": 27,
+      "gate": "HWC3 registration",
+      "status": "PASS",
+      "environment": "QEMU 11.1.3 pinned probe, jaguar-cpuid-kvm (KVM, strict Jaguar CPUID, ISA not enforced), virtio-gpu-gl (VirGL on host GPU)",
+      "actual": "android.hardware.composer.hwc3-service.drm registers and attaches the Virtual-1 connector",
+      "limits": ""
+    },
+    {
+      "id": 28,
+      "gate": "SurfaceFlinger initialization",
+      "status": "PASS",
+      "environment": "QEMU 11.1.3 pinned probe, jaguar-cpuid-kvm (KVM, strict Jaguar CPUID, ISA not enforced), virtio-gpu-gl (VirGL on host GPU)",
+      "actual": "SurfaceFlinger runs Skia GL RenderEngine on Mesa virgl",
+      "limits": ""
+    },
+    {
+      "id": 29,
+      "gate": "Zygote initialization",
+      "status": "PASS",
+      "environment": "QEMU 11.1.3 pinned probe, jaguar-cpuid-kvm (KVM, strict Jaguar CPUID, ISA not enforced), virtio-gpu-gl (VirGL on host GPU)",
+      "actual": "zygote64 starts; restarted once after the system_server watchdog on the I/O-bound cold boot",
+      "limits": ""
+    },
+    {
+      "id": 30,
+      "gate": "Android framework initialization",
+      "status": "PASS",
+      "environment": "QEMU 11.1.3 pinned probe, jaguar-cpuid-kvm (KVM, strict Jaguar CPUID, ISA not enforced), virtio-gpu-gl (VirGL on host GPU)",
+      "actual": "system_server completes all phases; first cold boot was killed by its watchdog at about 900 s (I/O bound) and the restart completed",
+      "limits": "Cold boot on USB-backed storage is slow"
+    },
+    {
+      "id": 31,
+      "gate": "Ruby Desktop initialization",
+      "status": "PASS",
+      "environment": "QEMU 11.1.3 pinned probe, jaguar-cpuid-kvm (KVM, strict Jaguar CPUID, ISA not enforced), virtio-gpu-gl (VirGL on host GPU)",
+      "actual": "desktop login screen, NexusLauncher desktop, widgets, folders, taskbar and status bar render",
+      "limits": ""
+    },
+    {
+      "id": 32,
+      "gate": "Android boot completion",
+      "status": "PASS",
+      "environment": "QEMU 11.1.3 pinned probe, jaguar-cpuid-kvm (KVM, strict Jaguar CPUID, ISA not enforced), virtio-gpu-gl (VirGL on host GPU)",
+      "actual": "sys.boot_completed=1 on four boots of the same disk",
+      "limits": ""
+    },
+    {
+      "id": 33,
+      "gate": "Interactive desktop usability",
+      "status": "PASS",
+      "environment": "QEMU 11.1.3 pinned probe, jaguar-cpuid-kvm (KVM, strict Jaguar CPUID, ISA not enforced), virtio-gpu-gl (VirGL on host GPU)",
+      "actual": "setup wizard pages, login and a taskbar launch of Files (freeform window, 9 s) driven by input",
+      "limits": "Setup completed over ADB settings (no network for check-in); runtime battery override; USB tablet ignored by EventHub, PS/2 mouse used"
+    },
+    {
+      "id": 34,
+      "gate": "Native physical hardware validation",
+      "status": "BLOCKED",
+      "environment": "PS4",
+      "actual": "no physical PS4 run",
+      "limits": "Requires explicit authorization for PS4 storage writes"
+    }
+  ]
+}
