@@ -103,8 +103,13 @@ def write_png(path, width, height, bgrx):
 
 
 def click(sock, x, y):
+    # QEMU's USB tablet drops a move that is followed at once by a button
+    # change, so move first (twice, in case the pointer is already there),
+    # and let the guest poll it before pressing.
+    sock.sendall(struct.pack(">BBHH", 5, 0, max(x - 1, 0), y))
+    time.sleep(0.4)
     sock.sendall(struct.pack(">BBHH", 5, 0, x, y))
-    time.sleep(0.05)
+    time.sleep(0.4)
     sock.sendall(struct.pack(">BBHH", 5, 1, x, y))
     time.sleep(0.15)
     sock.sendall(struct.pack(">BBHH", 5, 0, x, y))
