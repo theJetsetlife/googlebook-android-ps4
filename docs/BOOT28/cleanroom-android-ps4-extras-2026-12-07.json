@@ -1,0 +1,80 @@
+{
+  "format": "BOOT28-cleanroom-input-bundle-v1",
+  "release_tag": "boot28-cleanroom-android-ps4-extras-2026-12-07",
+  "recipe": "candidate024q-virgl-010",
+  "covered_by": [
+    "ruby-image-bundle.lock.json",
+    "cleanroom-input-bundle.lock.json"
+  ],
+  "zstd": "Zstandard CLI (64-bit) v1.6.0, by Yann Collet ***",
+  "entries": [
+    {
+      "name": "extra:aosp-source/android17-full/.boot28-local-backups",
+      "relative_path": "aosp-source/android17-full/.boot28-local-backups",
+      "kind": "directory-tar",
+      "size_bytes": 51200,
+      "sha256": "81010f56266a5161cd847b8bd9fda45c0cf1e2b54b4957d91dbd7870362eb73a",
+      "chunks": [
+        {
+          "asset": "aosp-source__android17-full__.boot28-local-backups.tar.part000.zst",
+          "uncompressed_size_bytes": 51200,
+          "uncompressed_sha256": "81010f56266a5161cd847b8bd9fda45c0cf1e2b54b4957d91dbd7870362eb73a",
+          "asset_size_bytes": 4184,
+          "asset_sha256": "574dd75b6dd93ebf469e92e539c7997bc694254706b488fd8d72fda9b784c084"
+        }
+      ]
+    },
+    {
+      "name": "extra:projects/ps4/builds/ps4build/linux-psx/platforms/ps4/config/fragments/android-tv.config",
+      "relative_path": "projects/ps4/builds/ps4build/linux-psx/platforms/ps4/config/fragments/android-tv.config",
+      "kind": "file",
+      "mode": "0o644",
+      "size_bytes": 2855,
+      "sha256": "f4e6154a38e4b91cc60265e215f05af7a934a8c2ca9b1d205099e4742dc9d016",
+      "chunks": [
+        {
+          "asset": "projects__ps4__builds__ps4build__linux-psx__platforms__ps4__config__fragments__android-tv.config.part000.zst",
+          "uncompressed_size_bytes": 2855,
+          "uncompressed_sha256": "f4e6154a38e4b91cc60265e215f05af7a934a8c2ca9b1d205099e4742dc9d016",
+          "asset_size_bytes": 898,
+          "asset_sha256": "381c72a6e12963ffe1baa7d8d6af13e3e424c357ab3f6b1050028f69ecb2793b"
+        }
+      ]
+    },
+    {
+      "name": "extra:projects/ps4/builds/ps4build/linux-psx/ps4_embed.py",
+      "relative_path": "projects/ps4/builds/ps4build/linux-psx/ps4_embed.py",
+      "kind": "file",
+      "mode": "0o644",
+      "size_bytes": 7018,
+      "sha256": "642297825ddf48b1e0d95c02e9a9db40275ccd4eab695455cb3c2b4685f18445",
+      "chunks": [
+        {
+          "asset": "projects__ps4__builds__ps4build__linux-psx__ps4_embed.py.part000.zst",
+          "uncompressed_size_bytes": 7018,
+          "uncompressed_sha256": "642297825ddf48b1e0d95c02e9a9db40275ccd4eab695455cb3c2b4685f18445",
+          "asset_size_bytes": 2911,
+          "asset_sha256": "8ad5587ffb7f5ac74b361f5e3ee808746a2bda30e0d54a6373519ec483985afc"
+        }
+      ],
+      "provenance_readme": "<div align=\"center\">\n  <h1>Linux psX</h1>\n  <p><strong>Linux kernel development for <a href=\"#playstation-4\">PlayStation 4</a> and <a href=\"#playstation-5\">PlayStation 5</a>.</strong></p>\n  <p>Console kernels, graphics drivers, configurations and build tools.</p>\n  <p>\n    <a href=\"https://github.com/meerzulee/linux-psx/wiki\">Wiki</a>\n    &middot;\n    <a href=\"https://github.com/meerzulee/omarchy-psx\">Omarchy psX</a>\n    &middot;\n    <a href=\"https://github.com/meerzulee/linux-psx/issues\">Issues &amp; contributions</a>\n  </p>\n</div>\n\nLinux psX brings PS4 and PS5 kernel development into one source project with\nseparate console targets. It owns the kernel patches, builds, matching modules, PS4 Mesa source\nand hardware evidence. Distribution and desktop integration live in\n[Omarchy psX](https://github.com/meerzulee/omarchy-psx).\n\n## PlayStation 4\n\nCurrent PS4 development focuses on **Linux 7.2.11 for Baikal consoles**.\nThe project includes AMDGPU changes, native MTS Ethernet and an experimental\nLiverpool UVD decoder. Aeolia and Belize have reference source stacks; local\nhardware testing has been on one PS4 Slim with a **Baikal B1 southbridge**.\n\n### Compatibility by southbridge\n\nThis table summarizes recorded project evidence, including separate experimental\nbuilds. Columns identify southbridges; GPU and wireless chipsets must be\nidentified separately. Results apply to the exact tested artifacts, not every\nconsole or a fresh rebuild.\n\n\u2705 Observed working \u00b7 \ud83e\uddea Experimental or partial \u00b7 \u274c Unavailable or failing \u00b7\n\u23f3 Not yet tested or qualified\n\n| Feature | Baikal (tested B1) | Aeolia | Belize |\n| --- | --- | --- | --- |\n| Linux 7.2 kernel | \u2705 7.2.11 boot observed | \u23f3 Reference source; unbooted | \u23f3 Reference source; unbooted |\n| GPU / OpenGL / display | \u2705 Liverpool; OpenGL 4.6; 1080p at 60 Hz | \u23f3 Untested | \u23f3 Untested |\n| Mesa version | \ud83e\uddea 26.1.7 restored; fixed 26.2.5 isolated GL tests passed; system trial rolled back | \u23f3 Untested | \u23f3 Untested |\n| Vulkan | \ud83e\uddea 26.2.5 dev5: HTILE depth oracle and 120 cube presentations passed | \u23f3 Untested | \u23f3 Untested |\n| UVD / H.264 decode | \ud83e\uddea UVD runtime experiments passed 1080p30; the current default hybrid boot falls back to software | \u23f3 Untested | \u23f3 Untested |\n| VCE / hardware encoding | \u23f3 Not qualified | \u23f3 Untested | \u23f3 Untested |\n| Ethernet | \u2705 Native `psx0`; DHCP and bidirectional traffic | \u23f3 Untested | \u23f3 Untested |\n| Internal storage / SATA | \ud83e\uddea Hybrid USB root + internal ext4 test image RW; 64 MiB write/read and 256 MiB direct read passed; repeat boots, stress and encryption/UFS remain unqualified | \u23f3 Untested | \u23f3 Untested |\n| External USB root | \u2705 Read/write root booted on 7.2 | \u23f3 Untested | \u23f3 Untested |\n| Wi-Fi | \ud83e\uddea Historical external firmware stack worked; current Omarchy root has no MT7668 firmware | \u23f3 Untested | \u23f3 Untested |\n| Bluetooth audio | \ud83e\uddea Historical external stack worked; current Omarchy root has no firmware | \u23f3 Untested | \u23f3 Untested |\n| HDMI audio | \u2705 Clean 44.1 kHz; native 48 kHz remains broken | \u23f3 Untested | \u23f3 Untested |\n| Temperature monitoring | \u2705 Historical `k10temp` readings on 6.18 | \u23f3 Untested | \u23f3 Untested |\n| Fan control | \u23f3 Not qualified | \u23f3 Untested | \u23f3 Untested |\n| Blu-ray / optical | \u23f3 Not detected; controller port and power path unknown | \u23f3 Untested | \u23f3 Untested |\n| Shutdown / reboot / suspend | \u23f3 Not qualified; UVD recovery restrictions apply | \u23f3 Untested | \u23f3 Untested |\n\nThe current internal-SATA result is a hybrid USB-root Omarchy boot with an\ninternal ext4 test image mounted read-write. The legacy AHCI timer was disabled\nand the command-scoped completion probe was active. Short write/read and direct\nread tests passed. Repeat boots, sustained/random I/O, the Sony encrypted/UFS\nstack, installation and a proper production completion path remain unqualified.\n\n### Remaining hardware work\n\n- **Internal SATA:** repeat hybrid boots; sustained and random I/O; flush and\n  error-path testing; validate the Sony encrypted/UFS layers; only then consider\n  an installer or internal-"
+    },
+    {
+      "name": "extra:projects/ps4/builds/ps4build/linux-psx/targets/7.2-ps4-baikal-android.env",
+      "relative_path": "projects/ps4/builds/ps4build/linux-psx/targets/7.2-ps4-baikal-android.env",
+      "kind": "file",
+      "mode": "0o644",
+      "size_bytes": 1173,
+      "sha256": "43eab2dfec154edeb1dcabe525fd63fe3cd94caae3dabf4af398e6a7f62d9cd5",
+      "chunks": [
+        {
+          "asset": "projects__ps4__builds__ps4build__linux-psx__targets__7.2-ps4-baikal-android.env.part000.zst",
+          "uncompressed_size_bytes": 1173,
+          "uncompressed_sha256": "43eab2dfec154edeb1dcabe525fd63fe3cd94caae3dabf4af398e6a7f62d9cd5",
+          "asset_size_bytes": 667,
+          "asset_sha256": "2ea5ceb56704b1891f285516cfd5992bce5a4293d8f7e0e78fb39da9eb7c75f5"
+        }
+      ]
+    }
+  ]
+}

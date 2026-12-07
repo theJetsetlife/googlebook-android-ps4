@@ -294,6 +294,64 @@ Googlebook/Ruby image inputs. Hardware-specific firmware remains a separate
 authorized input and must be hash-locked before a build that consumes it. No
 physical PS4 result is implied by host builds or QEMU probes.
 
+## Restore a complete build root from the private releases
+
+A candidate recipe needs more than the Ruby images. `candidate024q-virgl-010`, the working QEMU desktop, also uses derived inputs that are produced by earlier candidates or separate builds:
+
+- the Candidate 022 system image and the Candidate 023 disk image;
+- the Jaguar BoringSSL, zlib and libhwui builds;
+- the Mesa/minigbm VirGL libraries;
+- `fec`;
+- the pinned QEMU 11.1.3 build, the QEMU kernel, initramfs and boot arguments.
+
+These travel in a second private release, the cleanroom input bundle, which `scripts/boot28-cleanroom-input-bundle.py` packages, verifies and restores. Its lock, [`cleanroom-input-bundle-candidate024q-virgl-010-2026-12-07.json`](cleanroom-input-bundle-candidate024q-virgl-010-2026-12-07.json), records the SHA-256 and size of every file, uncompressed chunk and asset, along with each input's provenance note. The bundle also carries:
+
+- the QEMU firmware directory;
+- the kernel's `.config` and build log;
+- the libhwui link statement;
+- the preserved working-desktop evidence bundle.
+
+`scripts/inventory-boot28-cleanroom.py` reports, for a recipe, which inputs any uploaded lock covers. An input that no lock covers exists only on the local build drive.
+
+Restore a build root using only GitHub, then rebuild the candidate:
+
+```fish
+python3 scripts/restore-boot28-cleanroom.py --build-root /path/to/new-build-root \
+  --inputs-tag boot28-cleanroom-inputs-candidate024q-virgl-010-2026-12-07
+env BOOT28_BUILD_ROOT=/path/to/new-build-root python3 scripts/inventory-boot28-cleanroom.py \
+  --recipe docs/BOOT28/recipes/candidate024q-virgl-010.json \
+  --lock docs/BOOT28/ruby-image-bundle-candidate016-2026-12-05.json \
+  --lock docs/BOOT28/cleanroom-input-bundle-candidate024q-virgl-010-2026-12-07.json
+env BOOT28_BUILD_ROOT=/path/to/new-build-root python3 scripts/build-boot28-candidate.py \
+  --recipe docs/BOOT28/recipes/candidate024q-virgl-010.json --work /path/to/work \
+  --steps system,gbvendor,vbmeta,assemble
+```
+
+```bash
+python3 scripts/restore-boot28-cleanroom.py --build-root /path/to/new-build-root \
+  --inputs-tag boot28-cleanroom-inputs-candidate024q-virgl-010-2026-12-07
+BOOT28_BUILD_ROOT=/path/to/new-build-root python3 scripts/inventory-boot28-cleanroom.py \
+  --recipe docs/BOOT28/recipes/candidate024q-virgl-010.json \
+  --lock docs/BOOT28/ruby-image-bundle-candidate016-2026-12-05.json \
+  --lock docs/BOOT28/cleanroom-input-bundle-candidate024q-virgl-010-2026-12-07.json
+BOOT28_BUILD_ROOT=/path/to/new-build-root python3 scripts/build-boot28-candidate.py \
+  --recipe docs/BOOT28/recipes/candidate024q-virgl-010.json --work /path/to/work \
+  --steps system,gbvendor,vbmeta,assemble
+```
+
+The build still needs the development signing keys through `BOOT28_AVB_KEY` and `BOOT28_APEX_KEY_DIR`; neither release contains them. The restored QEMU binary is the exact build the probes used, but it links against host libraries. On another host, rebuild it from the pinned source and [`qemu/qemu-11.1.3-osxsave.patch`](qemu/qemu-11.1.3-osxsave.patch).
+
+The derived inputs are uploaded because not every one has a committed script that rebuilds it bit for bit. Their provenance notes record each one's source revision and build method. A provenance note documents a build; only a matching rebuild proves it.
+
+A third private release, `boot28-cleanroom-android-ps4-extras-2026-12-07` (lock [`cleanroom-android-ps4-extras-2026-12-07.json`](cleanroom-android-ps4-extras-2026-12-07.json)), holds the remaining Android-on-PS4 files that were kept only on the build drive:
+
+- earlier snapshots of the `device/sony/ps4` scaffold from the AOSP checkout;
+- the Android TV kernel configuration fragment, the Baikal Android build target and the embed script from the `linux-psx` PS4 kernel checkout.
+
+Restore them with `scripts/boot28-cleanroom-input-bundle.py restore`.
+
+The working AOSP tree for this candidate is reproducible from Git. On 7 December the full checkout that built the Jaguar libhwui matched the pinned manifest in all 1,087 projects. Its local changes were exactly the core patches 0001–0016 and patch 0017, plus `device/sony/ps4`, which matches this repository apart from the locally staged `adb_keys`. Its build output is not kept; rebuild it from that tree.
+
 ## Updating the source lock
 
 When the AOSP baseline intentionally changes, synchronize the reviewed source and export a new full manifest with `repo manifest -r`. Replace the checked-in manifest only after checking the project count, source revisions, patch applicability, and source diff. Record the new manifest hash and build result here. Never replace the full manifest with the 193-project dependency manifest.

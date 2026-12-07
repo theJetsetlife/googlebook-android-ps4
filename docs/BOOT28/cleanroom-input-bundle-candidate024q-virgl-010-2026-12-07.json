@@ -1,0 +1,1930 @@
+{
+  "format": "BOOT28-cleanroom-input-bundle-v1",
+  "release_tag": "boot28-cleanroom-inputs-candidate024q-virgl-010-2026-12-07",
+  "recipe": "candidate024q-virgl-010",
+  "covered_by": [
+    "ruby-image-bundle.lock.json"
+  ],
+  "zstd": "Zstandard CLI (64-bit) v1.6.0, by Yann Collet ***",
+  "entries": [
+    {
+      "name": "fec",
+      "relative_path": "tools/fec-host/fec",
+      "kind": "file",
+      "mode": "0o755",
+      "size_bytes": 21632,
+      "sha256": "6a7397436b9c0ebbccf4c9d72ae5dd73830fff5c8ce324d0099ec9f6d1e659f3",
+      "chunks": [
+        {
+          "asset": "tools__fec-host__fec.part000.zst",
+          "uncompressed_size_bytes": 21632,
+          "uncompressed_sha256": "6a7397436b9c0ebbccf4c9d72ae5dd73830fff5c8ce324d0099ec9f6d1e659f3",
+          "asset_size_bytes": 6559,
+          "asset_sha256": "f8a6cb83f9afd0ff892052466bf26a0256202d6e17347c8ac381b348a766eff8"
+        }
+      ]
+    },
+    {
+      "name": "jaguar_libcrypto",
+      "relative_path": "inputs/boringssl-btver2-6f172f68/libcrypto.so",
+      "kind": "file",
+      "mode": "0o644",
+      "size_bytes": 2102600,
+      "sha256": "a2a00a9cc24cf5adc5abed1152aa8872045f618693fe289ac269821f9b6cfede",
+      "chunks": [
+        {
+          "asset": "inputs__boringssl-btver2-6f172f68__libcrypto.so.part000.zst",
+          "uncompressed_size_bytes": 2102600,
+          "uncompressed_sha256": "a2a00a9cc24cf5adc5abed1152aa8872045f618693fe289ac269821f9b6cfede",
+          "asset_size_bytes": 888512,
+          "asset_sha256": "dc7894d60c915baac4abde02f0af988956401d48f6ab23adcdb7b9430c264177"
+        }
+      ],
+      "provenance_readme": "Project BoringSSL build for AMD Jaguar (-march=btver2), revision\n6f172f68409721f9e895a6c48d19f021690abbb7. Tests CPUID before SHA-NI/AVX2 use.\nInstalled as system/lib64/libcrypto.so and libssl.so from Candidate 024 on\n(uid 0, gid 0, mode 0644, u:object_r:system_lib_file:s0).\nPreserved here 2026-12-06 before the candidate012-system-002 tree was cleaned."
+    },
+    {
+      "name": "jaguar_libhwui",
+      "relative_path": "inputs/hwui-jaguar-ruby-jni-f991911f/libhwui.so",
+      "kind": "file",
+      "mode": "0o755",
+      "size_bytes": 13003864,
+      "sha256": "f991911f8a106206234442f4f6e05967284e00d9493f198b644c56fbe073300d",
+      "chunks": [
+        {
+          "asset": "inputs__hwui-jaguar-ruby-jni-f991911f__libhwui.so.part000.zst",
+          "uncompressed_size_bytes": 13003864,
+          "uncompressed_sha256": "f991911f8a106206234442f4f6e05967284e00d9493f198b644c56fbe073300d",
+          "asset_size_bytes": 4752592,
+          "asset_sha256": "643075a8116d4fd8df689c5ef1e896d596a88c8ed2bb80c80ddcc1352771f944"
+        }
+      ]
+    },
+    {
+      "name": "jaguar_libssl",
+      "relative_path": "inputs/boringssl-btver2-6f172f68/libssl.so",
+      "kind": "file",
+      "mode": "0o644",
+      "size_bytes": 671704,
+      "sha256": "7f7530bbf905fb2c3c2f2d4157bbc5a1985ee781bad013e4382b91528a6331ee",
+      "chunks": [
+        {
+          "asset": "inputs__boringssl-btver2-6f172f68__libssl.so.part000.zst",
+          "uncompressed_size_bytes": 671704,
+          "uncompressed_sha256": "7f7530bbf905fb2c3c2f2d4157bbc5a1985ee781bad013e4382b91528a6331ee",
+          "asset_size_bytes": 275445,
+          "asset_sha256": "f42cd95199774821643ada9c4bd6a32d4fb26762ee8ce8f81f12eaf8d332f015"
+        }
+      ],
+      "provenance_readme": "Project BoringSSL build for AMD Jaguar (-march=btver2), revision\n6f172f68409721f9e895a6c48d19f021690abbb7. Tests CPUID before SHA-NI/AVX2 use.\nInstalled as system/lib64/libcrypto.so and libssl.so from Candidate 024 on\n(uid 0, gid 0, mode 0644, u:object_r:system_lib_file:s0).\nPreserved here 2026-12-06 before the candidate012-system-002 tree was cleaned."
+    },
+    {
+      "name": "jaguar_libz",
+      "relative_path": "inputs/zlib-btver2-8731e676/libz.so",
+      "kind": "file",
+      "mode": "0o755",
+      "size_bytes": 109512,
+      "sha256": "35ca472192c56a5afdcd91f51e2cbb7c4f7ae5a2d5c408c140951f5e3669ce73",
+      "chunks": [
+        {
+          "asset": "inputs__zlib-btver2-8731e676__libz.so.part000.zst",
+          "uncompressed_size_bytes": 109512,
+          "uncompressed_sha256": "35ca472192c56a5afdcd91f51e2cbb7c4f7ae5a2d5c408c140951f5e3669ce73",
+          "asset_size_bytes": 60662,
+          "asset_sha256": "e534bc2d989e94904a6bb45573a1b45921f0bba391cd76d7e25cb1eb2a1b335c"
+        }
+      ],
+      "provenance_readme": "AOSP external/zlib (revision 8731e6760935ad5289fd64c37d28155a0fa289e3) built for\nAMD Jaguar (-march=btver2, NDK r30, API 37) by scripts/build-jaguar-libz.py with\nexternal/zlib/Android.bp's x86_64 definitions. Replaces Ruby's /system/lib64/libz.so,\nwhose Adler-32 SSSE3 path was compiled to AVX-VNNI (vpdpwssd).\nInstall: /system/lib64/libz.so, uid 0, gid 0, mode 0644, u:object_r:system_lib_file:s0."
+    },
+    {
+      "name": "qemu",
+      "relative_path": "qemu/source-11.1.3-osxsave/build/qemu-system-x86_64",
+      "kind": "file",
+      "mode": "0o755",
+      "size_bytes": 88511144,
+      "sha256": "ba953f95df416a4e6de9c33cf232c656ddf09afb9bed5fe82a64cae9f9b1e0b4",
+      "chunks": [
+        {
+          "asset": "qemu__source-11.1.3-osxsave__build__qemu-system-x86_64.part000.zst",
+          "uncompressed_size_bytes": 88511144,
+          "uncompressed_sha256": "ba953f95df416a4e6de9c33cf232c656ddf09afb9bed5fe82a64cae9f9b1e0b4",
+          "asset_size_bytes": 27608575,
+          "asset_sha256": "45886c43a715103a309500e941d2654391a02337d95fdc8ef6c08c31e5f8f98a"
+        }
+      ]
+    },
+    {
+      "name": "qemu_bootargs",
+      "relative_path": "reports/candidate020-rust-closure/resume-001/bootargs.txt",
+      "kind": "file",
+      "mode": "0o600",
+      "size_bytes": 957,
+      "sha256": "9e7f1d2bd0ae87e77cef116d37f7590afbed70f40ba69e1f1bfc432722ec5c10",
+      "chunks": [
+        {
+          "asset": "reports__candidate020-rust-closure__resume-001__bootargs.txt.part000.zst",
+          "uncompressed_size_bytes": 957,
+          "uncompressed_sha256": "9e7f1d2bd0ae87e77cef116d37f7590afbed70f40ba69e1f1bfc432722ec5c10",
+          "asset_size_bytes": 538,
+          "asset_sha256": "318b726607b175849e0a1261fdda4d3f0e1992711006113684498a202a405645"
+        }
+      ]
+    },
+    {
+      "name": "qemu_initramfs",
+      "relative_path": "candidates/candidate012-qemu-boot-002/initramfs.cpio.gz",
+      "kind": "file",
+      "mode": "0o644",
+      "size_bytes": 7695832,
+      "sha256": "6a07862f0d16c67a8a7fc3ad6f5be88eb48bafea981157c5fd024d4dc87251eb",
+      "chunks": [
+        {
+          "asset": "candidates__candidate012-qemu-boot-002__initramfs.cpio.gz.part000.zst",
+          "uncompressed_size_bytes": 7695832,
+          "uncompressed_sha256": "6a07862f0d16c67a8a7fc3ad6f5be88eb48bafea981157c5fd024d4dc87251eb",
+          "asset_size_bytes": 7696019,
+          "asset_sha256": "a3969b9928ab056306c9cf84257950ea5b78c64221e8536f3990ccd87ff54e01"
+        }
+      ]
+    },
+    {
+      "name": "qemu_kernel",
+      "relative_path": "kernel/boot28-qemu-android-base-rust-20261206-005/bzImage",
+      "kind": "file",
+      "mode": "0o644",
+      "size_bytes": 18289664,
+      "sha256": "1dc851f5ab070fd7d0e9f7fdeab31728a13ee9e9aabff5b2048adabf8bc4ee35",
+      "chunks": [
+        {
+          "asset": "kernel__boot28-qemu-android-base-rust-20261206-005__bzImage.part000.zst",
+          "uncompressed_size_bytes": 18289664,
+          "uncompressed_sha256": "1dc851f5ab070fd7d0e9f7fdeab31728a13ee9e9aabff5b2048adabf8bc4ee35",
+          "asset_size_bytes": 18177319,
+          "asset_sha256": "c4ccf769db36fe760c8595adae81ce2ce459faaaac2b58460015be68c1e8be32"
+        }
+      ]
+    },
+    {
+      "name": "source_image",
+      "relative_path": "candidates/candidate023-ps4-platform-overlay/assembled/BOOT28-development.raw",
+      "kind": "file",
+      "mode": "0o644",
+      "size_bytes": 19786646016,
+      "sha256": "d395e722087d32ea99474f6759c96400a762a653d63d33a287bac2765a7ef594",
+      "chunks": [
+        {
+          "asset": "candidates__candidate023-ps4-platform-overlay__assembled__BOOT28-development.raw.part000.zst",
+          "uncompressed_size_bytes": 1500000000,
+          "uncompressed_sha256": "532d6af1736ddb13818eea91028ed094751dd4115b1a97ed2de73715ab4a1e4e",
+          "asset_size_bytes": 809843974,
+          "asset_sha256": "2df135c22b104f285ca77584d51ea3e1ce621ce3d6e5c66cf05a7f6bcb887b27"
+        },
+        {
+          "asset": "candidates__candidate023-ps4-platform-overlay__assembled__BOOT28-development.raw.part001.zst",
+          "uncompressed_size_bytes": 1500000000,
+          "uncompressed_sha256": "a786e0a44221ad70b257c8042468cfb18935cb89898e2d3ec406252f49416f13",
+          "asset_size_bytes": 1398634554,
+          "asset_sha256": "6082fa072a3514e9cd4aa804cd5007078e17535a868800d4e0d52ed1881a817a"
+        },
+        {
+          "asset": "candidates__candidate023-ps4-platform-overlay__assembled__BOOT28-development.raw.part002.zst",
+          "uncompressed_size_bytes": 1500000000,
+          "uncompressed_sha256": "bd200efe654fb8e3bc56d5ab98398f93d061f26f1fc3b35b5a2bd93bbe892d79",
+          "asset_size_bytes": 1499752952,
+          "asset_sha256": "6709d6fc76bf2f05b0f8659fab35a85434d17cd773dee852430a06e4ed3eeb34"
+        },
+        {
+          "asset": "candidates__candidate023-ps4-platform-overlay__assembled__BOOT28-development.raw.part003.zst",
+          "uncompressed_size_bytes": 1500000000,
+          "uncompressed_sha256": "a0c69670c4a8054f9c2ec84a28d8c6741a6c6d327973876837e2dd47102796e9",
+          "asset_size_bytes": 1499785622,
+          "asset_sha256": "9940a4b3b44fd97b61e1e4743b22a8dc4b2e9b7b0219b8319f1711d3fea7659b"
+        },
+        {
+          "asset": "candidates__candidate023-ps4-platform-overlay__assembled__BOOT28-development.raw.part004.zst",
+          "uncompressed_size_bytes": 1500000000,
+          "uncompressed_sha256": "659d20d21b8ae318bcd1ba09c7727d917c4cb7a45a48203d0498c17fac17f172",
+          "asset_size_bytes": 1300649617,
+          "asset_sha256": "fe707aff7c4dcece67e63e4440c8219d9012e1ddfe61d75f1b5c3689f31c960a"
+        },
+        {
+          "asset": "candidates__candidate023-ps4-platform-overlay__assembled__BOOT28-development.raw.part005.zst",
+          "uncompressed_size_bytes": 1500000000,
+          "uncompressed_sha256": "55954bbebb8de84e248170ecd9be21502bda9e800c5093b9ff86ee77413b556a",
+          "asset_size_bytes": 1183322743,
+          "asset_sha256": "252292db5c24823e7abe419ea20e62c88c12885a0f6797e6efb3b8b3600fd568"
+        },
+        {
+          "asset": "candidates__candidate023-ps4-platform-overlay__assembled__BOOT28-development.raw.part006.zst",
+          "uncompressed_size_bytes": 1500000000,
+          "uncompressed_sha256": "1c5954e1c91f0fbe1c554067e042203a9a1259f439c126b08652b23bcb216065",
+          "asset_size_bytes": 47044,
+          "asset_sha256": "6cdc87b656b1ae7c5acb1642671a126a6272b8a55b19f009c559471e7ae57f65"
+        },
+        {
+          "asset": "candidates__candidate023-ps4-platform-overlay__assembled__BOOT28-development.raw.part007.zst",
+          "uncompressed_size_bytes": 1500000000,
+          "uncompressed_sha256": "1c5954e1c91f0fbe1c554067e042203a9a1259f439c126b08652b23bcb216065",
+          "asset_size_bytes": 47044,
+          "asset_sha256": "6cdc87b656b1ae7c5acb1642671a126a6272b8a55b19f009c559471e7ae57f65"
+        },
+        {
+          "asset": "candidates__candidate023-ps4-platform-overlay__assembled__BOOT28-development.raw.part008.zst",
+          "uncompressed_size_bytes": 1500000000,
+          "uncompressed_sha256": "1c5954e1c91f0fbe1c554067e042203a9a1259f439c126b08652b23bcb216065",
+          "asset_size_bytes": 47044,
+          "asset_sha256": "6cdc87b656b1ae7c5acb1642671a126a6272b8a55b19f009c559471e7ae57f65"
+        },
+        {
+          "asset": "candidates__candidate023-ps4-platform-overlay__assembled__BOOT28-development.raw.part009.zst",
+          "uncompressed_size_bytes": 1500000000,
+          "uncompressed_sha256": "49c56ce8f899e01d4d9607f741ae5804d39ba18c823db349ef9e772d5455f8af",
+          "asset_size_bytes": 120977342,
+          "asset_sha256": "e078beb9594ceb8cbb1820209359fba2e924e88910bd8ab14fc50d079b9ea85e"
+        },
+        {
+          "asset": "candidates__candidate023-ps4-platform-overlay__assembled__BOOT28-development.raw.part010.zst",
+          "uncompressed_size_bytes": 1500000000,
+          "uncompressed_sha256": "1c5954e1c91f0fbe1c554067e042203a9a1259f439c126b08652b23bcb216065",
+          "asset_size_bytes": 47044,
+          "asset_sha256": "6cdc87b656b1ae7c5acb1642671a126a6272b8a55b19f009c559471e7ae57f65"
+        },
+        {
+          "asset": "candidates__candidate023-ps4-platform-overlay__assembled__BOOT28-development.raw.part011.zst",
+          "uncompressed_size_bytes": 1500000000,
+          "uncompressed_sha256": "1c5954e1c91f0fbe1c554067e042203a9a1259f439c126b08652b23bcb216065",
+          "asset_size_bytes": 47044,
+          "asset_sha256": "6cdc87b656b1ae7c5acb1642671a126a6272b8a55b19f009c559471e7ae57f65"
+        },
+        {
+          "asset": "candidates__candidate023-ps4-platform-overlay__assembled__BOOT28-development.raw.part012.zst",
+          "uncompressed_size_bytes": 1500000000,
+          "uncompressed_sha256": "408af91db8066c1b9233bc90522ae1546c911c81ac891e18ef8ffe00a36a0f02",
+          "asset_size_bytes": 311813098,
+          "asset_sha256": "b8bf8f6e4856e2068f35c68072db67a772e6b3086d1922118c182899af8c956b"
+        },
+        {
+          "asset": "candidates__candidate023-ps4-platform-overlay__assembled__BOOT28-development.raw.part013.zst",
+          "uncompressed_size_bytes": 286646016,
+          "uncompressed_sha256": "3994c6284ece9876c065050af463ad86fbceaa2968c25561c0dece88b433173c",
+          "asset_size_bytes": 10627,
+          "asset_sha256": "5d7fec8282b215ba467df168d6ac2ba858659fdc7d7bbea27eaef674669d01c0"
+        }
+      ]
+    },
+    {
+      "name": "system_base",
+      "relative_path": "candidates/candidate022-ruby-rust-restore/system/system-a-avb.img",
+      "kind": "file",
+      "mode": "0o644",
+      "size_bytes": 1133674496,
+      "sha256": "dd92719d3a72399ef9eb010c4da2b4524d70283aa576850689da420270e7bd09",
+      "chunks": [
+        {
+          "asset": "candidates__candidate022-ruby-rust-restore__system__system-a-avb.img.part000.zst",
+          "uncompressed_size_bytes": 1133674496,
+          "uncompressed_sha256": "dd92719d3a72399ef9eb010c4da2b4524d70283aa576850689da420270e7bd09",
+          "asset_size_bytes": 970045969,
+          "asset_sha256": "351d337ca27fdd5b7411c29a28dcee1da5561974c8d5089348837417c6d446c7"
+        }
+      ]
+    },
+    {
+      "name": "virgl_dri_gbm_so",
+      "relative_path": "candidates/graphics-api37-qemu-virgl-001/lib64/gbm/dri_gbm.so",
+      "kind": "file",
+      "mode": "0o644",
+      "size_bytes": 180528,
+      "sha256": "42c0a7f499fe25f763db7a5881c798ccd765cef39db1186331a4924d2764d923",
+      "chunks": [
+        {
+          "asset": "candidates__graphics-api37-qemu-virgl-001__lib64__gbm__dri_gbm.so.part000.zst",
+          "uncompressed_size_bytes": 180528,
+          "uncompressed_sha256": "42c0a7f499fe25f763db7a5881c798ccd765cef39db1186331a4924d2764d923",
+          "asset_size_bytes": 56650,
+          "asset_sha256": "82c480372fbe37cf37ba22fc1a82e8ee851cbbbb46577be245e955a507e8e712"
+        }
+      ]
+    },
+    {
+      "name": "virgl_libEGL_mesa_so",
+      "relative_path": "candidates/graphics-api37-qemu-virgl-001/lib64/egl/libEGL_mesa.so",
+      "kind": "file",
+      "mode": "0o644",
+      "size_bytes": 431408,
+      "sha256": "5420cc5818fffaf53f8677d8d9357b65cb1783dc1c088c8bb8cef74992e2ecb3",
+      "chunks": [
+        {
+          "asset": "candidates__graphics-api37-qemu-virgl-001__lib64__egl__libEGL_mesa.so.part000.zst",
+          "uncompressed_size_bytes": 431408,
+          "uncompressed_sha256": "5420cc5818fffaf53f8677d8d9357b65cb1783dc1c088c8bb8cef74992e2ecb3",
+          "asset_size_bytes": 149352,
+          "asset_sha256": "2969d30d66d8b020d5c314a26f07d1a601be0d5db9a0e914a69a3b898db553c7"
+        }
+      ]
+    },
+    {
+      "name": "virgl_libGLESv1_CM_mesa_so",
+      "relative_path": "candidates/graphics-api37-qemu-virgl-001/lib64/egl/libGLESv1_CM_mesa.so",
+      "kind": "file",
+      "mode": "0o644",
+      "size_bytes": 33376,
+      "sha256": "c4027e9e15619516872f15418c2a8e6c8de4b0d57ba8362589c6014d46de46d7",
+      "chunks": [
+        {
+          "asset": "candidates__graphics-api37-qemu-virgl-001__lib64__egl__libGLESv1_CM_mesa.so.part000.zst",
+          "uncompressed_size_bytes": 33376,
+          "uncompressed_sha256": "c4027e9e15619516872f15418c2a8e6c8de4b0d57ba8362589c6014d46de46d7",
+          "asset_size_bytes": 8909,
+          "asset_sha256": "4991ba95ece2291e02e1640260d3c27cae3578adf032e8f7bcd89bad033e4d59"
+        }
+      ]
+    },
+    {
+      "name": "virgl_libGLESv2_mesa_so",
+      "relative_path": "candidates/graphics-api37-qemu-virgl-001/lib64/egl/libGLESv2_mesa.so",
+      "kind": "file",
+      "mode": "0o644",
+      "size_bytes": 81648,
+      "sha256": "5e91b3a8b4b2254b24f09c1ed932660273c31e4993922732acf05cacfb6a7a57",
+      "chunks": [
+        {
+          "asset": "candidates__graphics-api37-qemu-virgl-001__lib64__egl__libGLESv2_mesa.so.part000.zst",
+          "uncompressed_size_bytes": 81648,
+          "uncompressed_sha256": "5e91b3a8b4b2254b24f09c1ed932660273c31e4993922732acf05cacfb6a7a57",
+          "asset_size_bytes": 19213,
+          "asset_sha256": "dcba8d46dab6c7b921a0f62e8abdb27b3a4852138d69c60fa3b0e889f82b906e"
+        }
+      ]
+    },
+    {
+      "name": "virgl_libgallium_dri_so",
+      "relative_path": "candidates/graphics-api37-qemu-virgl-001/lib64/libgallium_dri.so",
+      "kind": "file",
+      "mode": "0o644",
+      "size_bytes": 27823792,
+      "sha256": "1ef905f677966579d99eeb1c6745ad8b4c01c13af970d9bc57437242f3d4cb14",
+      "chunks": [
+        {
+          "asset": "candidates__graphics-api37-qemu-virgl-001__lib64__libgallium_dri.so.part000.zst",
+          "uncompressed_size_bytes": 27823792,
+          "uncompressed_sha256": "1ef905f677966579d99eeb1c6745ad8b4c01c13af970d9bc57437242f3d4cb14",
+          "asset_size_bytes": 6752365,
+          "asset_sha256": "8651f4fe439c904a8762889c7daeb0459f1ed6db9a5222cf4d15b4758772dd3b"
+        }
+      ]
+    },
+    {
+      "name": "virgl_libgbm_mesa_so",
+      "relative_path": "candidates/graphics-api37-qemu-virgl-001/lib64/libgbm_mesa.so",
+      "kind": "file",
+      "mode": "0o644",
+      "size_bytes": 86344,
+      "sha256": "af1fcb2a33b49f701f697a8660ae6f338a422e202474be4a12ade31ef5c54e09",
+      "chunks": [
+        {
+          "asset": "candidates__graphics-api37-qemu-virgl-001__lib64__libgbm_mesa.so.part000.zst",
+          "uncompressed_size_bytes": 86344,
+          "uncompressed_sha256": "af1fcb2a33b49f701f697a8660ae6f338a422e202474be4a12ade31ef5c54e09",
+          "asset_size_bytes": 35324,
+          "asset_sha256": "0fbce410270c3a8430e3045693f41df563c8e6ef0112036e592e2a2b1e4c4ea8"
+        }
+      ]
+    },
+    {
+      "name": "virgl_libgbm_so",
+      "relative_path": "candidates/graphics-api37-qemu-virgl-001/lib64/libgbm.so",
+      "kind": "file",
+      "mode": "0o644",
+      "size_bytes": 162120,
+      "sha256": "56b4b512c0c0818c0f2c7b42af71ffe93a08683a4ad0c3be95ae52bf564c3bcd",
+      "chunks": [
+        {
+          "asset": "candidates__graphics-api37-qemu-virgl-001__lib64__libgbm.so.part000.zst",
+          "uncompressed_size_bytes": 162120,
+          "uncompressed_sha256": "56b4b512c0c0818c0f2c7b42af71ffe93a08683a4ad0c3be95ae52bf564c3bcd",
+          "asset_size_bytes": 74112,
+          "asset_sha256": "a6f8a2089c4e8f9a3849d61a5fa334243402e96fa37e7f183c2136253decec7d"
+        }
+      ]
+    },
+    {
+      "name": "virgl_libminigbm_gralloc_so",
+      "relative_path": "candidates/graphics-api37-qemu-virgl-001/lib64/libminigbm_gralloc.so",
+      "kind": "file",
+      "mode": "0o644",
+      "size_bytes": 198968,
+      "sha256": "d40b316f95a98cbccadce8dc9525ff50ec7172425c25e057900f2c1f1763e374",
+      "chunks": [
+        {
+          "asset": "candidates__graphics-api37-qemu-virgl-001__lib64__libminigbm_gralloc.so.part000.zst",
+          "uncompressed_size_bytes": 198968,
+          "uncompressed_sha256": "d40b316f95a98cbccadce8dc9525ff50ec7172425c25e057900f2c1f1763e374",
+          "asset_size_bytes": 88787,
+          "asset_sha256": "34d134dd5fd338087f56819cae56134bc0090eabc2f6635ee4ec424cc9f89e41"
+        }
+      ]
+    },
+    {
+      "name": "virgl_vulkan_radeon_so",
+      "relative_path": "candidates/graphics-api37-qemu-virgl-001/lib64/hw/vulkan.radeon.so",
+      "kind": "file",
+      "mode": "0o644",
+      "size_bytes": 20256089,
+      "sha256": "943fce256041a774b053fc833155c1810fcaa6133402b186451da7478db7c152",
+      "chunks": [
+        {
+          "asset": "candidates__graphics-api37-qemu-virgl-001__lib64__hw__vulkan.radeon.so.part000.zst",
+          "uncompressed_size_bytes": 20256089,
+          "uncompressed_sha256": "943fce256041a774b053fc833155c1810fcaa6133402b186451da7478db7c152",
+          "asset_size_bytes": 4424323,
+          "asset_sha256": "aaa1fa6c33431a8452ef70cc2fef2cf1f13a50811250bc3f84caad355822b13a"
+        }
+      ]
+    },
+    {
+      "name": "extra:qemu/source-11.1.3-osxsave/pc-bios",
+      "relative_path": "qemu/source-11.1.3-osxsave/pc-bios",
+      "kind": "directory-tar",
+      "size_bytes": 28764160,
+      "sha256": "0dc07a353d88b8f73f0d2a1dd86e613b06006fb296e274e2f5cd1f4f16e86c83",
+      "chunks": [
+        {
+          "asset": "qemu__source-11.1.3-osxsave__pc-bios.tar.part000.zst",
+          "uncompressed_size_bytes": 28764160,
+          "uncompressed_sha256": "0dc07a353d88b8f73f0d2a1dd86e613b06006fb296e274e2f5cd1f4f16e86c83",
+          "asset_size_bytes": 19206345,
+          "asset_sha256": "b8b0f292038979feb3d5e56ed94d658272af57205975da7918a3bc2e7a41836c"
+        }
+      ]
+    },
+    {
+      "name": "extra:kernel/boot28-qemu-android-base-rust-20261206-005",
+      "relative_path": "kernel/boot28-qemu-android-base-rust-20261206-005",
+      "kind": "directory-tar",
+      "size_bytes": 18677760,
+      "sha256": "a51f9c5bd1403161de012826c013d0beb91bbe4323b54eb5c0316b8d8d8ec272",
+      "chunks": [
+        {
+          "asset": "kernel__boot28-qemu-android-base-rust-20261206-005.tar.part000.zst",
+          "uncompressed_size_bytes": 18677760,
+          "uncompressed_sha256": "a51f9c5bd1403161de012826c013d0beb91bbe4323b54eb5c0316b8d8d8ec272",
+          "asset_size_bytes": 18251233,
+          "asset_sha256": "72f44a127471705d7d5f2c7a6bf2bc2548fe82adc78c6ff881c63d178f54e249"
+        }
+      ]
+    },
+    {
+      "name": "extra:inputs/hwui-jaguar-ruby-jni-f991911f/link-stmt.txt",
+      "relative_path": "inputs/hwui-jaguar-ruby-jni-f991911f/link-stmt.txt",
+      "kind": "file",
+      "mode": "0o644",
+      "size_bytes": 64617,
+      "sha256": "757ed5680f948fc36def7d49b9a6d99b3beccd3199dad5226bfb45f9379dd26c",
+      "chunks": [
+        {
+          "asset": "inputs__hwui-jaguar-ruby-jni-f991911f__link-stmt.txt.part000.zst",
+          "uncompressed_size_bytes": 64617,
+          "uncompressed_sha256": "757ed5680f948fc36def7d49b9a6d99b3beccd3199dad5226bfb45f9379dd26c",
+          "asset_size_bytes": 4453,
+          "asset_sha256": "4d5f1c0ac7ffb84c73c11a2b7d90763f310ae7fe34a381887b76b74c56273104"
+        }
+      ]
+    },
+    {
+      "name": "extra:inputs/zlib-btver2-8731e676/libz-build.json",
+      "relative_path": "inputs/zlib-btver2-8731e676/libz-build.json",
+      "kind": "file",
+      "mode": "0o644",
+      "size_bytes": 1801,
+      "sha256": "c44c9d175812b8879a9a5500d3caff656e8c069e7af214243fa800186d8cba89",
+      "chunks": [
+        {
+          "asset": "inputs__zlib-btver2-8731e676__libz-build.json.part000.zst",
+          "uncompressed_size_bytes": 1801,
+          "uncompressed_sha256": "c44c9d175812b8879a9a5500d3caff656e8c069e7af214243fa800186d8cba89",
+          "asset_size_bytes": 908,
+          "asset_sha256": "c05e928df04c6b5e5acca0022f171d46200b447a3ed6720bcbc5b71585cade3a"
+        }
+      ],
+      "provenance_readme": "AOSP external/zlib (revision 8731e6760935ad5289fd64c37d28155a0fa289e3) built for\nAMD Jaguar (-march=btver2, NDK r30, API 37) by scripts/build-jaguar-libz.py with\nexternal/zlib/Android.bp's x86_64 definitions. Replaces Ruby's /system/lib64/libz.so,\nwhose Adler-32 SSSE3 path was compiled to AVX-VNNI (vpdpwssd).\nInstall: /system/lib64/libz.so, uid 0, gid 0, mode 0644, u:object_r:system_lib_file:s0."
+    },
+    {
+      "name": "extra:preserved/desktop-working-candidate024q-virgl-010-2026-12-07/SHA256SUMS",
+      "relative_path": "preserved/desktop-working-candidate024q-virgl-010-2026-12-07/SHA256SUMS",
+      "kind": "file",
+      "mode": "0o644",
+      "size_bytes": 5332,
+      "sha256": "bd6386d23624cad74b80e5322253d83372e649ee04193d4bfd49efba55a9846e",
+      "chunks": [
+        {
+          "asset": "preserved__desktop-working-candidate024q-virgl-010-2026-12-07__SHA256SUMS.part000.zst",
+          "uncompressed_size_bytes": 5332,
+          "uncompressed_sha256": "bd6386d23624cad74b80e5322253d83372e649ee04193d4bfd49efba55a9846e",
+          "asset_size_bytes": 2516,
+          "asset_sha256": "4fb75f490619189809a82b70cbd097ef7d4168f18cb91b204147a94051405989"
+        }
+      ]
+    },
+    {
+      "name": "extra:preserved/desktop-working-candidate024q-virgl-010-2026-12-07/candidate/assemble.log",
+      "relative_path": "preserved/desktop-working-candidate024q-virgl-010-2026-12-07/candidate/assemble.log",
+      "kind": "file",
+      "mode": "0o644",
+      "size_bytes": 2135,
+      "sha256": "501d619b014c8c225d5e53f7b5f424fb368c5e7ee912fb5f42fae36bf2027b7e",
+      "chunks": [
+        {
+          "asset": "preserved__desktop-working-candidate024q-virgl-010-2026-12-07__candidate__assemble.log.part000.zst",
+          "uncompressed_size_bytes": 2135,
+          "uncompressed_sha256": "501d619b014c8c225d5e53f7b5f424fb368c5e7ee912fb5f42fae36bf2027b7e",
+          "asset_size_bytes": 533,
+          "asset_sha256": "714f9a8675253194026d05107a5e98ac7962cfaca39d7920883a27054583577e"
+        }
+      ]
+    },
+    {
+      "name": "extra:preserved/desktop-working-candidate024q-virgl-010-2026-12-07/candidate/assembled/BOOT28-development.raw",
+      "relative_path": "preserved/desktop-working-candidate024q-virgl-010-2026-12-07/candidate/assembled/BOOT28-development.raw",
+      "kind": "file",
+      "mode": "0o644",
+      "size_bytes": 19786646016,
+      "sha256": "1ad6bbe54c1645281f25328d18de5f007bc44bd81277b7ecb496962c4f1f1a2a",
+      "chunks": [
+        {
+          "asset": "preserved__desktop-working-candidate024q-virgl-010-2026-12-07__candidate__assembled__BOOT28-development.raw.part000.zst",
+          "uncompressed_size_bytes": 1500000000,
+          "uncompressed_sha256": "37d9b0877caec31fa0d41e4ba765a5b28eb64de18c1b78d7edd9f2d7677b24dc",
+          "asset_size_bytes": 809843970,
+          "asset_sha256": "3731c144b370df660cfbfdcffe51f5fcf361698572abe33d5b88c30bd28b6477"
+        },
+        {
+          "asset": "preserved__desktop-working-candidate024q-virgl-010-2026-12-07__candidate__assembled__BOOT28-development.raw.part001.zst",
+          "uncompressed_size_bytes": 1500000000,
+          "uncompressed_sha256": "433525a5963bd1c6697d485356a1a8705f1d9463547cff420b2f7842b797edfc",
+          "asset_size_bytes": 1398119497,
+          "asset_sha256": "2794921f86a0f6518e9302a67fab8a515c889ca57f3fc9d7ebe724c8399a9c6f"
+        },
+        {
+          "asset": "preserved__desktop-working-candidate024q-virgl-010-2026-12-07__candidate__assembled__BOOT28-development.raw.part002.zst",
+          "uncompressed_size_bytes": 1500000000,
+          "uncompressed_sha256": "bd200efe654fb8e3bc56d5ab98398f93d061f26f1fc3b35b5a2bd93bbe892d79",
+          "asset_size_bytes": 1499752952,
+          "asset_sha256": "6709d6fc76bf2f05b0f8659fab35a85434d17cd773dee852430a06e4ed3eeb34"
+        },
+        {
+          "asset": "preserved__desktop-working-candidate024q-virgl-010-2026-12-07__candidate__assembled__BOOT28-development.raw.part003.zst",
+          "uncompressed_size_bytes": 1500000000,
+          "uncompressed_sha256": "a0c69670c4a8054f9c2ec84a28d8c6741a6c6d327973876837e2dd47102796e9",
+          "asset_size_bytes": 1499785622,
+          "asset_sha256": "9940a4b3b44fd97b61e1e4743b22a8dc4b2e9b7b0219b8319f1711d3fea7659b"
+        },
+        {
+          "asset": "preserved__desktop-working-candidate024q-virgl-010-2026-12-07__candidate__assembled__BOOT28-development.raw.part004.zst",
+          "uncompressed_size_bytes": 1500000000,
+          "uncompressed_sha256": "659d20d21b8ae318bcd1ba09c7727d917c4cb7a45a48203d0498c17fac17f172",
+          "asset_size_bytes": 1300649617,
+          "asset_sha256": "fe707aff7c4dcece67e63e4440c8219d9012e1ddfe61d75f1b5c3689f31c960a"
+        },
+        {
+          "asset": "preserved__desktop-working-candidate024q-virgl-010-2026-12-07__candidate__assembled__BOOT28-development.raw.part005.zst",
+          "uncompressed_size_bytes": 1500000000,
+          "uncompressed_sha256": "55954bbebb8de84e248170ecd9be21502bda9e800c5093b9ff86ee77413b556a",
+          "asset_size_bytes": 1183322743,
+          "asset_sha256": "252292db5c24823e7abe419ea20e62c88c12885a0f6797e6efb3b8b3600fd568"
+        },
+        {
+          "asset": "preserved__desktop-working-candidate024q-virgl-010-2026-12-07__candidate__assembled__BOOT28-development.raw.part006.zst",
+          "uncompressed_size_bytes": 1500000000,
+          "uncompressed_sha256": "1c5954e1c91f0fbe1c554067e042203a9a1259f439c126b08652b23bcb216065",
+          "asset_size_bytes": 47044,
+          "asset_sha256": "6cdc87b656b1ae7c5acb1642671a126a6272b8a55b19f009c559471e7ae57f65"
+        },
+        {
+          "asset": "preserved__desktop-working-candidate024q-virgl-010-2026-12-07__candidate__assembled__BOOT28-development.raw.part007.zst",
+          "uncompressed_size_bytes": 1500000000,
+          "uncompressed_sha256": "1c5954e1c91f0fbe1c554067e042203a9a1259f439c126b08652b23bcb216065",
+          "asset_size_bytes": 47044,
+          "asset_sha256": "6cdc87b656b1ae7c5acb1642671a126a6272b8a55b19f009c559471e7ae57f65"
+        },
+        {
+          "asset": "preserved__desktop-working-candidate024q-virgl-010-2026-12-07__candidate__assembled__BOOT28-development.raw.part008.zst",
+          "uncompressed_size_bytes": 1500000000,
+          "uncompressed_sha256": "1c5954e1c91f0fbe1c554067e042203a9a1259f439c126b08652b23bcb216065",
+          "asset_size_bytes": 47044,
+          "asset_sha256": "6cdc87b656b1ae7c5acb1642671a126a6272b8a55b19f009c559471e7ae57f65"
+        },
+        {
+          "asset": "preserved__desktop-working-candidate024q-virgl-010-2026-12-07__candidate__assembled__BOOT28-development.raw.part009.zst",
+          "uncompressed_size_bytes": 1500000000,
+          "uncompressed_sha256": "a9d9cb94ddf6a4b60a88ecad93bfe3e59012e6ffb762f53f9afd986d3e09b95e",
+          "asset_size_bytes": 120977342,
+          "asset_sha256": "ed7dd5844de7db8344946076b193afa7adfdd3ef8cec9e7ac1b66453ec5530bc"
+        },
+        {
+          "asset": "preserved__desktop-working-candidate024q-virgl-010-2026-12-07__candidate__assembled__BOOT28-development.raw.part010.zst",
+          "uncompressed_size_bytes": 1500000000,
+          "uncompressed_sha256": "1c5954e1c91f0fbe1c554067e042203a9a1259f439c126b08652b23bcb216065",
+          "asset_size_bytes": 47044,
+          "asset_sha256": "6cdc87b656b1ae7c5acb1642671a126a6272b8a55b19f009c559471e7ae57f65"
+        },
+        {
+          "asset": "preserved__desktop-working-candidate024q-virgl-010-2026-12-07__candidate__assembled__BOOT28-development.raw.part011.zst",
+          "uncompressed_size_bytes": 1500000000,
+          "uncompressed_sha256": "1c5954e1c91f0fbe1c554067e042203a9a1259f439c126b08652b23bcb216065",
+          "asset_size_bytes": 47044,
+          "asset_sha256": "6cdc87b656b1ae7c5acb1642671a126a6272b8a55b19f009c559471e7ae57f65"
+        },
+        {
+          "asset": "preserved__desktop-working-candidate024q-virgl-010-2026-12-07__candidate__assembled__BOOT28-development.raw.part012.zst",
+          "uncompressed_size_bytes": 1500000000,
+          "uncompressed_sha256": "8dae275c6c5ea3954ac6778edb3e115f233b3d3f18bec371fc0f79371b21d0d7",
+          "asset_size_bytes": 311368138,
+          "asset_sha256": "93891359d26894e609a403c2bd6b5b40847298a09212239a0be559659fa7328d"
+        },
+        {
+          "asset": "preserved__desktop-working-candidate024q-virgl-010-2026-12-07__candidate__assembled__BOOT28-development.raw.part013.zst",
+          "uncompressed_size_bytes": 286646016,
+          "uncompressed_sha256": "3994c6284ece9876c065050af463ad86fbceaa2968c25561c0dece88b433173c",
+          "asset_size_bytes": 10627,
+          "asset_sha256": "5d7fec8282b215ba467df168d6ac2ba858659fdc7d7bbea27eaef674669d01c0"
+        }
+      ]
+    },
+    {
+      "name": "extra:preserved/desktop-working-candidate024q-virgl-010-2026-12-07/candidate/assembled/partitions/boot.img",
+      "relative_path": "preserved/desktop-working-candidate024q-virgl-010-2026-12-07/candidate/assembled/partitions/boot.img",
+      "kind": "file",
+      "mode": "0o644",
+      "size_bytes": 67108864,
+      "sha256": "243468e178b650cab5c22de14e6ec0e0ff7e3f3dc8855d45fec63e19cdbe3a23",
+      "chunks": [
+        {
+          "asset": "preserved__desktop-working-candidate024q-virgl-010-2026-12-07__candidate__assembled__partitions__boot.img.part000.zst",
+          "uncompressed_size_bytes": 67108864,
+          "uncompressed_sha256": "243468e178b650cab5c22de14e6ec0e0ff7e3f3dc8855d45fec63e19cdbe3a23",
+          "asset_size_bytes": 23165075,
+          "asset_sha256": "413540c4cb36aeb9291017ae267698633dd815124bf0a58a63f8660a7ac24644"
+        }
+      ]
+    },
+    {
+      "name": "extra:preserved/desktop-working-candidate024q-virgl-010-2026-12-07/candidate/assembled/partitions/init_boot.img",
+      "relative_path": "preserved/desktop-working-candidate024q-virgl-010-2026-12-07/candidate/assembled/partitions/init_boot.img",
+      "kind": "file",
+      "mode": "0o644",
+      "size_bytes": 8388608,
+      "sha256": "c5ca940d7482b000cbb0788310cf6cc850eaf07af3460b51e5423c013af23793",
+      "chunks": [
+        {
+          "asset": "preserved__desktop-working-candidate024q-virgl-010-2026-12-07__candidate__assembled__partitions__init_boot.img.part000.zst",
+          "uncompressed_size_bytes": 8388608,
+          "uncompressed_sha256": "c5ca940d7482b000cbb0788310cf6cc850eaf07af3460b51e5423c013af23793",
+          "asset_size_bytes": 2604078,
+          "asset_sha256": "1c1e852e045145282c04fc4a629995ed10f0eb55f512fa82ee18b7119af7874d"
+        }
+      ]
+    },
+    {
+      "name": "extra:preserved/desktop-working-candidate024q-virgl-010-2026-12-07/candidate/assembled/partitions/product.img",
+      "relative_path": "preserved/desktop-working-candidate024q-virgl-010-2026-12-07/candidate/assembled/partitions/product.img",
+      "kind": "file",
+      "mode": "0o644",
+      "size_bytes": 1971519488,
+      "sha256": "5003b5b52d47b12016e8e1f78292e2fbb9a330ae1b2d705d98b8ccdedb8e8e4b",
+      "chunks": [
+        {
+          "asset": "preserved__desktop-working-candidate024q-virgl-010-2026-12-07__candidate__assembled__partitions__product.img.part000.zst",
+          "uncompressed_size_bytes": 1500000000,
+          "uncompressed_sha256": "4cd8c037428b5936d4d3403e5f0b9245a570c696fefd2121c95a912a3e831163",
+          "asset_size_bytes": 1317112639,
+          "asset_sha256": "ce62facec5325d965368bf5dd33832ff0615dac445d424a4f32129104abd9d19"
+        },
+        {
+          "asset": "preserved__desktop-working-candidate024q-virgl-010-2026-12-07__candidate__assembled__partitions__product.img.part001.zst",
+          "uncompressed_size_bytes": 471519488,
+          "uncompressed_sha256": "581ce5111e35503fd4b990f07b4c4e3cd0918c9c8d96bdefc1d0d00d159b15a4",
+          "asset_size_bytes": 356957545,
+          "asset_sha256": "260630678dc9c3c659d543c60b85c3c4afe4790d137c51da67043a9c74f4266d"
+        }
+      ]
+    },
+    {
+      "name": "extra:preserved/desktop-working-candidate024q-virgl-010-2026-12-07/candidate/assembled/partitions/product_a.img",
+      "relative_path": "preserved/desktop-working-candidate024q-virgl-010-2026-12-07/candidate/assembled/partitions/product_a.img",
+      "kind": "file",
+      "mode": "0o644",
+      "size_bytes": 1971519488,
+      "sha256": "5003b5b52d47b12016e8e1f78292e2fbb9a330ae1b2d705d98b8ccdedb8e8e4b",
+      "chunks": [
+        {
+          "asset": "preserved__desktop-working-candidate024q-virgl-010-2026-12-07__candidate__assembled__partitions__product_a.img.part000.zst",
+          "uncompressed_size_bytes": 1500000000,
+          "uncompressed_sha256": "4cd8c037428b5936d4d3403e5f0b9245a570c696fefd2121c95a912a3e831163",
+          "asset_size_bytes": 1317112639,
+          "asset_sha256": "ce62facec5325d965368bf5dd33832ff0615dac445d424a4f32129104abd9d19"
+        },
+        {
+          "asset": "preserved__desktop-working-candidate024q-virgl-010-2026-12-07__candidate__assembled__partitions__product_a.img.part001.zst",
+          "uncompressed_size_bytes": 471519488,
+          "uncompressed_sha256": "581ce5111e35503fd4b990f07b4c4e3cd0918c9c8d96bdefc1d0d00d159b15a4",
+          "asset_size_bytes": 356957545,
+          "asset_sha256": "260630678dc9c3c659d543c60b85c3c4afe4790d137c51da67043a9c74f4266d"
+        }
+      ]
+    },
+    {
+      "name": "extra:preserved/desktop-working-candidate024q-virgl-010-2026-12-07/candidate/assembled/partitions/pvmfw.img",
+      "relative_path": "preserved/desktop-working-candidate024q-virgl-010-2026-12-07/candidate/assembled/partitions/pvmfw.img",
+      "kind": "file",
+      "mode": "0o644",
+      "size_bytes": 4194304,
+      "sha256": "9e557c168c4bbcc943de6f8ce1d3367cc49c47a23edf2b5bf8c96ed47707be8a",
+      "chunks": [
+        {
+          "asset": "preserved__desktop-working-candidate024q-virgl-010-2026-12-07__candidate__assembled__partitions__pvmfw.img.part000.zst",
+          "uncompressed_size_bytes": 4194304,
+          "uncompressed_sha256": "9e557c168c4bbcc943de6f8ce1d3367cc49c47a23edf2b5bf8c96ed47707be8a",
+          "asset_size_bytes": 394920,
+          "asset_sha256": "d61297c229c527f4327c8edddb442cfc6abda1ece28ca1c26fe21faf01b6fed7"
+        }
+      ]
+    },
+    {
+      "name": "extra:preserved/desktop-working-candidate024q-virgl-010-2026-12-07/candidate/assembled/partitions/system.img",
+      "relative_path": "preserved/desktop-working-candidate024q-virgl-010-2026-12-07/candidate/assembled/partitions/system.img",
+      "kind": "file",
+      "mode": "0o644",
+      "size_bytes": 1133674496,
+      "sha256": "a6153d99a0eaf514220ea9236bed3cba2872f822c3d77f8cbbfc7ffbd923aab5",
+      "chunks": [
+        {
+          "asset": "preserved__desktop-working-candidate024q-virgl-010-2026-12-07__candidate__assembled__partitions__system.img.part000.zst",
+          "uncompressed_size_bytes": 1133674496,
+          "uncompressed_sha256": "a6153d99a0eaf514220ea9236bed3cba2872f822c3d77f8cbbfc7ffbd923aab5",
+          "asset_size_bytes": 969561714,
+          "asset_sha256": "4031266458101c7a2be1cb9cd4d9540c5c416b07335bab163bec600b514f5a7b"
+        }
+      ]
+    },
+    {
+      "name": "extra:preserved/desktop-working-candidate024q-virgl-010-2026-12-07/candidate/assembled/partitions/system_a.img",
+      "relative_path": "preserved/desktop-working-candidate024q-virgl-010-2026-12-07/candidate/assembled/partitions/system_a.img",
+      "kind": "file",
+      "mode": "0o644",
+      "size_bytes": 1133674496,
+      "sha256": "a6153d99a0eaf514220ea9236bed3cba2872f822c3d77f8cbbfc7ffbd923aab5",
+      "chunks": [
+        {
+          "asset": "preserved__desktop-working-candidate024q-virgl-010-2026-12-07__candidate__assembled__partitions__system_a.img.part000.zst",
+          "uncompressed_size_bytes": 1133674496,
+          "uncompressed_sha256": "a6153d99a0eaf514220ea9236bed3cba2872f822c3d77f8cbbfc7ffbd923aab5",
+          "asset_size_bytes": 969561714,
+          "asset_sha256": "4031266458101c7a2be1cb9cd4d9540c5c416b07335bab163bec600b514f5a7b"
+        }
+      ]
+    },
+    {
+      "name": "extra:preserved/desktop-working-candidate024q-virgl-010-2026-12-07/candidate/assembled/partitions/system_dlkm.img",
+      "relative_path": "preserved/desktop-working-candidate024q-virgl-010-2026-12-07/candidate/assembled/partitions/system_dlkm.img",
+      "kind": "file",
+      "mode": "0o644",
+      "size_bytes": 9232384,
+      "sha256": "942fbd4c6b9af84cf6971a21fb36e237b08eb227656650cdc0a552bc403f1f34",
+      "chunks": [
+        {
+          "asset": "preserved__desktop-working-candidate024q-virgl-010-2026-12-07__candidate__assembled__partitions__system_dlkm.img.part000.zst",
+          "uncompressed_size_bytes": 9232384,
+          "uncompressed_sha256": "942fbd4c6b9af84cf6971a21fb36e237b08eb227656650cdc0a552bc403f1f34",
+          "asset_size_bytes": 7761367,
+          "asset_sha256": "5b27f328e1e6d04853cf7b3e45ec617c318723a938c00dffffdbafccbbf474a7"
+        }
+      ]
+    },
+    {
+      "name": "extra:preserved/desktop-working-candidate024q-virgl-010-2026-12-07/candidate/assembled/partitions/system_dlkm_a.img",
+      "relative_path": "preserved/desktop-working-candidate024q-virgl-010-2026-12-07/candidate/assembled/partitions/system_dlkm_a.img",
+      "kind": "file",
+      "mode": "0o644",
+      "size_bytes": 9232384,
+      "sha256": "942fbd4c6b9af84cf6971a21fb36e237b08eb227656650cdc0a552bc403f1f34",
+      "chunks": [
+        {
+          "asset": "preserved__desktop-working-candidate024q-virgl-010-2026-12-07__candidate__assembled__partitions__system_dlkm_a.img.part000.zst",
+          "uncompressed_size_bytes": 9232384,
+          "uncompressed_sha256": "942fbd4c6b9af84cf6971a21fb36e237b08eb227656650cdc0a552bc403f1f34",
+          "asset_size_bytes": 7761367,
+          "asset_sha256": "5b27f328e1e6d04853cf7b3e45ec617c318723a938c00dffffdbafccbbf474a7"
+        }
+      ]
+    },
+    {
+      "name": "extra:preserved/desktop-working-candidate024q-virgl-010-2026-12-07/candidate/assembled/partitions/system_ext.img",
+      "relative_path": "preserved/desktop-working-candidate024q-virgl-010-2026-12-07/candidate/assembled/partitions/system_ext.img",
+      "kind": "file",
+      "mode": "0o644",
+      "size_bytes": 252346368,
+      "sha256": "da7fd503976de920eb556b56fcc05f6ff4a5af8a1ce8996f7c1591e0711fe0f1",
+      "chunks": [
+        {
+          "asset": "preserved__desktop-working-candidate024q-virgl-010-2026-12-07__candidate__assembled__partitions__system_ext.img.part000.zst",
+          "uncompressed_size_bytes": 252346368,
+          "uncompressed_sha256": "da7fd503976de920eb556b56fcc05f6ff4a5af8a1ce8996f7c1591e0711fe0f1",
+          "asset_size_bytes": 221456468,
+          "asset_sha256": "df5af2a7641937bf4ea8d242c678ab1d50591d861d6aa90df5162244fdfcfb89"
+        }
+      ]
+    },
+    {
+      "name": "extra:preserved/desktop-working-candidate024q-virgl-010-2026-12-07/candidate/assembled/partitions/system_ext_a.img",
+      "relative_path": "preserved/desktop-working-candidate024q-virgl-010-2026-12-07/candidate/assembled/partitions/system_ext_a.img",
+      "kind": "file",
+      "mode": "0o644",
+      "size_bytes": 252346368,
+      "sha256": "da7fd503976de920eb556b56fcc05f6ff4a5af8a1ce8996f7c1591e0711fe0f1",
+      "chunks": [
+        {
+          "asset": "preserved__desktop-working-candidate024q-virgl-010-2026-12-07__candidate__assembled__partitions__system_ext_a.img.part000.zst",
+          "uncompressed_size_bytes": 252346368,
+          "uncompressed_sha256": "da7fd503976de920eb556b56fcc05f6ff4a5af8a1ce8996f7c1591e0711fe0f1",
+          "asset_size_bytes": 221456468,
+          "asset_sha256": "df5af2a7641937bf4ea8d242c678ab1d50591d861d6aa90df5162244fdfcfb89"
+        }
+      ]
+    },
+    {
+      "name": "extra:preserved/desktop-working-candidate024q-virgl-010-2026-12-07/candidate/assembled/partitions/vbmeta_a.img",
+      "relative_path": "preserved/desktop-working-candidate024q-virgl-010-2026-12-07/candidate/assembled/partitions/vbmeta_a.img",
+      "kind": "file",
+      "mode": "0o644",
+      "size_bytes": 4194304,
+      "sha256": "6ff036ddfe9496900abc3f7f57f2127632d80a795a94df11b86f6297dfcbf599",
+      "chunks": [
+        {
+          "asset": "preserved__desktop-working-candidate024q-virgl-010-2026-12-07__candidate__assembled__partitions__vbmeta_a.img.part000.zst",
+          "uncompressed_size_bytes": 4194304,
+          "uncompressed_sha256": "6ff036ddfe9496900abc3f7f57f2127632d80a795a94df11b86f6297dfcbf599",
+          "asset_size_bytes": 2954,
+          "asset_sha256": "3901230fbc584a6c9cd5d061744621a485167059af799d9b6df94c18f28abd02"
+        }
+      ]
+    },
+    {
+      "name": "extra:preserved/desktop-working-candidate024q-virgl-010-2026-12-07/candidate/assembled/partitions/vendor.img",
+      "relative_path": "preserved/desktop-working-candidate024q-virgl-010-2026-12-07/candidate/assembled/partitions/vendor.img",
+      "kind": "file",
+      "mode": "0o644",
+      "size_bytes": 387108864,
+      "sha256": "871114788bc3d49403c52a75b8268cffa87a925bea0b9cc4ff5cd46a6967beb2",
+      "chunks": [
+        {
+          "asset": "preserved__desktop-working-candidate024q-virgl-010-2026-12-07__candidate__assembled__partitions__vendor.img.part000.zst",
+          "uncompressed_size_bytes": 387108864,
+          "uncompressed_sha256": "871114788bc3d49403c52a75b8268cffa87a925bea0b9cc4ff5cd46a6967beb2",
+          "asset_size_bytes": 311623514,
+          "asset_sha256": "f77709bccf4efd571e1d14a45238438e4a8f7b6feab2635bf3315d391f3dd692"
+        }
+      ]
+    },
+    {
+      "name": "extra:preserved/desktop-working-candidate024q-virgl-010-2026-12-07/candidate/assembled/partitions/vendor_a.img",
+      "relative_path": "preserved/desktop-working-candidate024q-virgl-010-2026-12-07/candidate/assembled/partitions/vendor_a.img",
+      "kind": "file",
+      "mode": "0o644",
+      "size_bytes": 387108864,
+      "sha256": "871114788bc3d49403c52a75b8268cffa87a925bea0b9cc4ff5cd46a6967beb2",
+      "chunks": [
+        {
+          "asset": "preserved__desktop-working-candidate024q-virgl-010-2026-12-07__candidate__assembled__partitions__vendor_a.img.part000.zst",
+          "uncompressed_size_bytes": 387108864,
+          "uncompressed_sha256": "871114788bc3d49403c52a75b8268cffa87a925bea0b9cc4ff5cd46a6967beb2",
+          "asset_size_bytes": 311623514,
+          "asset_sha256": "f77709bccf4efd571e1d14a45238438e4a8f7b6feab2635bf3315d391f3dd692"
+        }
+      ]
+    },
+    {
+      "name": "extra:preserved/desktop-working-candidate024q-virgl-010-2026-12-07/candidate/assembled/partitions/vendor_boot.img",
+      "relative_path": "preserved/desktop-working-candidate024q-virgl-010-2026-12-07/candidate/assembled/partitions/vendor_boot.img",
+      "kind": "file",
+      "mode": "0o644",
+      "size_bytes": 33554432,
+      "sha256": "eebfa7877732a53fb7b9e5a36311683bfe67c8753effe2e13790092b78494125",
+      "chunks": [
+        {
+          "asset": "preserved__desktop-working-candidate024q-virgl-010-2026-12-07__candidate__assembled__partitions__vendor_boot.img.part000.zst",
+          "uncompressed_size_bytes": 33554432,
+          "uncompressed_sha256": "eebfa7877732a53fb7b9e5a36311683bfe67c8753effe2e13790092b78494125",
+          "asset_size_bytes": 28068317,
+          "asset_sha256": "e6b021cb9975ef9fa6374cd8c2d2e0984d3139d462fe358a04d790bbf087285c"
+        }
+      ]
+    },
+    {
+      "name": "extra:preserved/desktop-working-candidate024q-virgl-010-2026-12-07/candidate/assembled/partitions/vendor_dlkm.img",
+      "relative_path": "preserved/desktop-working-candidate024q-virgl-010-2026-12-07/candidate/assembled/partitions/vendor_dlkm.img",
+      "kind": "file",
+      "mode": "0o644",
+      "size_bytes": 18096128,
+      "sha256": "6f4089f008aa33d407c2a36bb38c307e478b4fa494d9ff34bc9e4ff44cb6a1cf",
+      "chunks": [
+        {
+          "asset": "preserved__desktop-working-candidate024q-virgl-010-2026-12-07__candidate__assembled__partitions__vendor_dlkm.img.part000.zst",
+          "uncompressed_size_bytes": 18096128,
+          "uncompressed_sha256": "6f4089f008aa33d407c2a36bb38c307e478b4fa494d9ff34bc9e4ff44cb6a1cf",
+          "asset_size_bytes": 11723427,
+          "asset_sha256": "908942b9aa61ffcb507c300a06e0031329e0a99a7b6e37df7c7a140039479170"
+        }
+      ]
+    },
+    {
+      "name": "extra:preserved/desktop-working-candidate024q-virgl-010-2026-12-07/candidate/assembled/partitions/vendor_dlkm_a.img",
+      "relative_path": "preserved/desktop-working-candidate024q-virgl-010-2026-12-07/candidate/assembled/partitions/vendor_dlkm_a.img",
+      "kind": "file",
+      "mode": "0o644",
+      "size_bytes": 18096128,
+      "sha256": "6f4089f008aa33d407c2a36bb38c307e478b4fa494d9ff34bc9e4ff44cb6a1cf",
+      "chunks": [
+        {
+          "asset": "preserved__desktop-working-candidate024q-virgl-010-2026-12-07__candidate__assembled__partitions__vendor_dlkm_a.img.part000.zst",
+          "uncompressed_size_bytes": 18096128,
+          "uncompressed_sha256": "6f4089f008aa33d407c2a36bb38c307e478b4fa494d9ff34bc9e4ff44cb6a1cf",
+          "asset_size_bytes": 11723427,
+          "asset_sha256": "908942b9aa61ffcb507c300a06e0031329e0a99a7b6e37df7c7a140039479170"
+        }
+      ]
+    },
+    {
+      "name": "extra:preserved/desktop-working-candidate024q-virgl-010-2026-12-07/candidate/candidate.json",
+      "relative_path": "preserved/desktop-working-candidate024q-virgl-010-2026-12-07/candidate/candidate.json",
+      "kind": "file",
+      "mode": "0o644",
+      "size_bytes": 4325,
+      "sha256": "aed5beb66c419986164c47621d0ed7f93c49b6a89b099eff1efecf8512952914",
+      "chunks": [
+        {
+          "asset": "preserved__desktop-working-candidate024q-virgl-010-2026-12-07__candidate__candidate.json.part000.zst",
+          "uncompressed_size_bytes": 4325,
+          "uncompressed_sha256": "aed5beb66c419986164c47621d0ed7f93c49b6a89b099eff1efecf8512952914",
+          "asset_size_bytes": 1685,
+          "asset_sha256": "f123a7033723a4628619a3ada039e0b183a695dcc4e09e7304511ff6346bde41"
+        }
+      ]
+    },
+    {
+      "name": "extra:preserved/desktop-working-candidate024q-virgl-010-2026-12-07/candidate/gbvendor.log",
+      "relative_path": "preserved/desktop-working-candidate024q-virgl-010-2026-12-07/candidate/gbvendor.log",
+      "kind": "file",
+      "mode": "0o644",
+      "size_bytes": 87533,
+      "sha256": "3c93b7bf21879a1042645af8b7b4dede916a17a6bbe75ccf915563272257280a",
+      "chunks": [
+        {
+          "asset": "preserved__desktop-working-candidate024q-virgl-010-2026-12-07__candidate__gbvendor.log.part000.zst",
+          "uncompressed_size_bytes": 87533,
+          "uncompressed_sha256": "3c93b7bf21879a1042645af8b7b4dede916a17a6bbe75ccf915563272257280a",
+          "asset_size_bytes": 13178,
+          "asset_sha256": "448df41525b15fb34e802b620308edfdaa01441b7e3d7665e39d5f8b1e2cff4a"
+        }
+      ]
+    },
+    {
+      "name": "extra:preserved/desktop-working-candidate024q-virgl-010-2026-12-07/candidate/probe.log",
+      "relative_path": "preserved/desktop-working-candidate024q-virgl-010-2026-12-07/candidate/probe.log",
+      "kind": "file",
+      "mode": "0o644",
+      "size_bytes": 544,
+      "sha256": "7a1cb2eac371316bbdfc33549cf982bf863fd8557ef2569ac7a7f5ce193da489",
+      "chunks": [
+        {
+          "asset": "preserved__desktop-working-candidate024q-virgl-010-2026-12-07__candidate__probe.log.part000.zst",
+          "uncompressed_size_bytes": 544,
+          "uncompressed_sha256": "7a1cb2eac371316bbdfc33549cf982bf863fd8557ef2569ac7a7f5ce193da489",
+          "asset_size_bytes": 316,
+          "asset_sha256": "4106d3c29ae6bff09cb65197913273e9a52a8d686e5e98709e0bd0fdaa5b91ec"
+        }
+      ]
+    },
+    {
+      "name": "extra:preserved/desktop-working-candidate024q-virgl-010-2026-12-07/candidate/recipe-result.json",
+      "relative_path": "preserved/desktop-working-candidate024q-virgl-010-2026-12-07/candidate/recipe-result.json",
+      "kind": "file",
+      "mode": "0o644",
+      "size_bytes": 57,
+      "sha256": "2067224716508f045c17aa25648182582692d9a3b6bd99c089cc9a9eca9b6d80",
+      "chunks": [
+        {
+          "asset": "preserved__desktop-working-candidate024q-virgl-010-2026-12-07__candidate__recipe-result.json.part000.zst",
+          "uncompressed_size_bytes": 57,
+          "uncompressed_sha256": "2067224716508f045c17aa25648182582692d9a3b6bd99c089cc9a9eca9b6d80",
+          "asset_size_bytes": 70,
+          "asset_sha256": "45c82b3e03c9cfd2558e6f9ca0a023dfe15f050684e43342e7e37ab4b29cfc6f"
+        }
+      ]
+    },
+    {
+      "name": "extra:preserved/desktop-working-candidate024q-virgl-010-2026-12-07/candidate/system-a-avb.img",
+      "relative_path": "preserved/desktop-working-candidate024q-virgl-010-2026-12-07/candidate/system-a-avb.img",
+      "kind": "file",
+      "mode": "0o644",
+      "size_bytes": 1133674496,
+      "sha256": "a6153d99a0eaf514220ea9236bed3cba2872f822c3d77f8cbbfc7ffbd923aab5",
+      "chunks": [
+        {
+          "asset": "preserved__desktop-working-candidate024q-virgl-010-2026-12-07__candidate__system-a-avb.img.part000.zst",
+          "uncompressed_size_bytes": 1133674496,
+          "uncompressed_sha256": "a6153d99a0eaf514220ea9236bed3cba2872f822c3d77f8cbbfc7ffbd923aab5",
+          "asset_size_bytes": 969561714,
+          "asset_sha256": "4031266458101c7a2be1cb9cd4d9540c5c416b07335bab163bec600b514f5a7b"
+        }
+      ]
+    },
+    {
+      "name": "extra:preserved/desktop-working-candidate024q-virgl-010-2026-12-07/candidate/system.log",
+      "relative_path": "preserved/desktop-working-candidate024q-virgl-010-2026-12-07/candidate/system.log",
+      "kind": "file",
+      "mode": "0o644",
+      "size_bytes": 203776,
+      "sha256": "a0d2a1f159a26acee9c62093faad19b56aa151abce5f53f65ed3e9fd829a71a1",
+      "chunks": [
+        {
+          "asset": "preserved__desktop-working-candidate024q-virgl-010-2026-12-07__candidate__system.log.part000.zst",
+          "uncompressed_size_bytes": 203776,
+          "uncompressed_sha256": "a0d2a1f159a26acee9c62093faad19b56aa151abce5f53f65ed3e9fd829a71a1",
+          "asset_size_bytes": 21516,
+          "asset_sha256": "102de941365bf7d764758b5110b2b879a6b8412d259f6fcc87ec0b18e147a11e"
+        }
+      ]
+    },
+    {
+      "name": "extra:preserved/desktop-working-candidate024q-virgl-010-2026-12-07/candidate/vbmeta/avb-public-key.bin",
+      "relative_path": "preserved/desktop-working-candidate024q-virgl-010-2026-12-07/candidate/vbmeta/avb-public-key.bin",
+      "kind": "file",
+      "mode": "0o644",
+      "size_bytes": 1032,
+      "sha256": "c2ee92a4d811f12febb45043f55b2c78b63a3668c7c7020271c1b7c0a2d918d1",
+      "chunks": [
+        {
+          "asset": "preserved__desktop-working-candidate024q-virgl-010-2026-12-07__candidate__vbmeta__avb-public-key.bin.part000.zst",
+          "uncompressed_size_bytes": 1032,
+          "uncompressed_sha256": "c2ee92a4d811f12febb45043f55b2c78b63a3668c7c7020271c1b7c0a2d918d1",
+          "asset_size_bytes": 1045,
+          "asset_sha256": "267c35d934f262a1725165ef6d4b6c37453571f767f706de5b233cab08333217"
+        }
+      ]
+    },
+    {
+      "name": "extra:preserved/desktop-working-candidate024q-virgl-010-2026-12-07/candidate/vbmeta/boot.img",
+      "relative_path": "preserved/desktop-working-candidate024q-virgl-010-2026-12-07/candidate/vbmeta/boot.img",
+      "kind": "file",
+      "mode": "0o644",
+      "size_bytes": 67108864,
+      "sha256": "243468e178b650cab5c22de14e6ec0e0ff7e3f3dc8855d45fec63e19cdbe3a23",
+      "chunks": [
+        {
+          "asset": "preserved__desktop-working-candidate024q-virgl-010-2026-12-07__candidate__vbmeta__boot.img.part000.zst",
+          "uncompressed_size_bytes": 67108864,
+          "uncompressed_sha256": "243468e178b650cab5c22de14e6ec0e0ff7e3f3dc8855d45fec63e19cdbe3a23",
+          "asset_size_bytes": 23165075,
+          "asset_sha256": "413540c4cb36aeb9291017ae267698633dd815124bf0a58a63f8660a7ac24644"
+        }
+      ]
+    },
+    {
+      "name": "extra:preserved/desktop-working-candidate024q-virgl-010-2026-12-07/candidate/vbmeta/candidate.json",
+      "relative_path": "preserved/desktop-working-candidate024q-virgl-010-2026-12-07/candidate/vbmeta/candidate.json",
+      "kind": "file",
+      "mode": "0o644",
+      "size_bytes": 1459,
+      "sha256": "1b50a314ed4041b76454f32b36d2a7611f4dfed2da1f5ec53a5db85ff4efc4a1",
+      "chunks": [
+        {
+          "asset": "preserved__desktop-working-candidate024q-virgl-010-2026-12-07__candidate__vbmeta__candidate.json.part000.zst",
+          "uncompressed_size_bytes": 1459,
+          "uncompressed_sha256": "1b50a314ed4041b76454f32b36d2a7611f4dfed2da1f5ec53a5db85ff4efc4a1",
+          "asset_size_bytes": 805,
+          "asset_sha256": "16eaa2809404d7e11b1496aed4ee6a10338fd3233ebe65bfef219282a47122a3"
+        }
+      ]
+    },
+    {
+      "name": "extra:preserved/desktop-working-candidate024q-virgl-010-2026-12-07/candidate/vbmeta/descriptor-carrier.vbmeta",
+      "relative_path": "preserved/desktop-working-candidate024q-virgl-010-2026-12-07/candidate/vbmeta/descriptor-carrier.vbmeta",
+      "kind": "file",
+      "mode": "0o644",
+      "size_bytes": 6720,
+      "sha256": "6a3087d984ffeeeec4151a05dac24734e68929535223b108fafa7d8f10ee3943",
+      "chunks": [
+        {
+          "asset": "preserved__desktop-working-candidate024q-virgl-010-2026-12-07__candidate__vbmeta__descriptor-carrier.vbmeta.part000.zst",
+          "uncompressed_size_bytes": 6720,
+          "uncompressed_sha256": "6a3087d984ffeeeec4151a05dac24734e68929535223b108fafa7d8f10ee3943",
+          "asset_size_bytes": 1040,
+          "asset_sha256": "25ca0b36fa248ba6b317e496a7ee46486b566c4e3c2c8dfa8cd297c836ab5e44"
+        }
+      ]
+    },
+    {
+      "name": "extra:preserved/desktop-working-candidate024q-virgl-010-2026-12-07/candidate/vbmeta/init_boot.img",
+      "relative_path": "preserved/desktop-working-candidate024q-virgl-010-2026-12-07/candidate/vbmeta/init_boot.img",
+      "kind": "file",
+      "mode": "0o644",
+      "size_bytes": 8388608,
+      "sha256": "c5ca940d7482b000cbb0788310cf6cc850eaf07af3460b51e5423c013af23793",
+      "chunks": [
+        {
+          "asset": "preserved__desktop-working-candidate024q-virgl-010-2026-12-07__candidate__vbmeta__init_boot.img.part000.zst",
+          "uncompressed_size_bytes": 8388608,
+          "uncompressed_sha256": "c5ca940d7482b000cbb0788310cf6cc850eaf07af3460b51e5423c013af23793",
+          "asset_size_bytes": 2604078,
+          "asset_sha256": "1c1e852e045145282c04fc4a629995ed10f0eb55f512fa82ee18b7119af7874d"
+        }
+      ]
+    },
+    {
+      "name": "extra:preserved/desktop-working-candidate024q-virgl-010-2026-12-07/candidate/vbmeta/product.img",
+      "relative_path": "preserved/desktop-working-candidate024q-virgl-010-2026-12-07/candidate/vbmeta/product.img",
+      "kind": "file",
+      "mode": "0o644",
+      "size_bytes": 1971519488,
+      "sha256": "5003b5b52d47b12016e8e1f78292e2fbb9a330ae1b2d705d98b8ccdedb8e8e4b",
+      "chunks": [
+        {
+          "asset": "preserved__desktop-working-candidate024q-virgl-010-2026-12-07__candidate__vbmeta__product.img.part000.zst",
+          "uncompressed_size_bytes": 1500000000,
+          "uncompressed_sha256": "4cd8c037428b5936d4d3403e5f0b9245a570c696fefd2121c95a912a3e831163",
+          "asset_size_bytes": 1317112639,
+          "asset_sha256": "ce62facec5325d965368bf5dd33832ff0615dac445d424a4f32129104abd9d19"
+        },
+        {
+          "asset": "preserved__desktop-working-candidate024q-virgl-010-2026-12-07__candidate__vbmeta__product.img.part001.zst",
+          "uncompressed_size_bytes": 471519488,
+          "uncompressed_sha256": "581ce5111e35503fd4b990f07b4c4e3cd0918c9c8d96bdefc1d0d00d159b15a4",
+          "asset_size_bytes": 356957545,
+          "asset_sha256": "260630678dc9c3c659d543c60b85c3c4afe4790d137c51da67043a9c74f4266d"
+        }
+      ]
+    },
+    {
+      "name": "extra:preserved/desktop-working-candidate024q-virgl-010-2026-12-07/candidate/vbmeta/pvmfw.img",
+      "relative_path": "preserved/desktop-working-candidate024q-virgl-010-2026-12-07/candidate/vbmeta/pvmfw.img",
+      "kind": "file",
+      "mode": "0o644",
+      "size_bytes": 4194304,
+      "sha256": "9e557c168c4bbcc943de6f8ce1d3367cc49c47a23edf2b5bf8c96ed47707be8a",
+      "chunks": [
+        {
+          "asset": "preserved__desktop-working-candidate024q-virgl-010-2026-12-07__candidate__vbmeta__pvmfw.img.part000.zst",
+          "uncompressed_size_bytes": 4194304,
+          "uncompressed_sha256": "9e557c168c4bbcc943de6f8ce1d3367cc49c47a23edf2b5bf8c96ed47707be8a",
+          "asset_size_bytes": 394920,
+          "asset_sha256": "d61297c229c527f4327c8edddb442cfc6abda1ece28ca1c26fe21faf01b6fed7"
+        }
+      ]
+    },
+    {
+      "name": "extra:preserved/desktop-working-candidate024q-virgl-010-2026-12-07/candidate/vbmeta/system.img",
+      "relative_path": "preserved/desktop-working-candidate024q-virgl-010-2026-12-07/candidate/vbmeta/system.img",
+      "kind": "file",
+      "mode": "0o644",
+      "size_bytes": 1133674496,
+      "sha256": "a6153d99a0eaf514220ea9236bed3cba2872f822c3d77f8cbbfc7ffbd923aab5",
+      "chunks": [
+        {
+          "asset": "preserved__desktop-working-candidate024q-virgl-010-2026-12-07__candidate__vbmeta__system.img.part000.zst",
+          "uncompressed_size_bytes": 1133674496,
+          "uncompressed_sha256": "a6153d99a0eaf514220ea9236bed3cba2872f822c3d77f8cbbfc7ffbd923aab5",
+          "asset_size_bytes": 969561714,
+          "asset_sha256": "4031266458101c7a2be1cb9cd4d9540c5c416b07335bab163bec600b514f5a7b"
+        }
+      ]
+    },
+    {
+      "name": "extra:preserved/desktop-working-candidate024q-virgl-010-2026-12-07/candidate/vbmeta/system_dlkm.img",
+      "relative_path": "preserved/desktop-working-candidate024q-virgl-010-2026-12-07/candidate/vbmeta/system_dlkm.img",
+      "kind": "file",
+      "mode": "0o644",
+      "size_bytes": 9232384,
+      "sha256": "942fbd4c6b9af84cf6971a21fb36e237b08eb227656650cdc0a552bc403f1f34",
+      "chunks": [
+        {
+          "asset": "preserved__desktop-working-candidate024q-virgl-010-2026-12-07__candidate__vbmeta__system_dlkm.img.part000.zst",
+          "uncompressed_size_bytes": 9232384,
+          "uncompressed_sha256": "942fbd4c6b9af84cf6971a21fb36e237b08eb227656650cdc0a552bc403f1f34",
+          "asset_size_bytes": 7761367,
+          "asset_sha256": "5b27f328e1e6d04853cf7b3e45ec617c318723a938c00dffffdbafccbbf474a7"
+        }
+      ]
+    },
+    {
+      "name": "extra:preserved/desktop-working-candidate024q-virgl-010-2026-12-07/candidate/vbmeta/system_ext.img",
+      "relative_path": "preserved/desktop-working-candidate024q-virgl-010-2026-12-07/candidate/vbmeta/system_ext.img",
+      "kind": "file",
+      "mode": "0o644",
+      "size_bytes": 252346368,
+      "sha256": "da7fd503976de920eb556b56fcc05f6ff4a5af8a1ce8996f7c1591e0711fe0f1",
+      "chunks": [
+        {
+          "asset": "preserved__desktop-working-candidate024q-virgl-010-2026-12-07__candidate__vbmeta__system_ext.img.part000.zst",
+          "uncompressed_size_bytes": 252346368,
+          "uncompressed_sha256": "da7fd503976de920eb556b56fcc05f6ff4a5af8a1ce8996f7c1591e0711fe0f1",
+          "asset_size_bytes": 221456468,
+          "asset_sha256": "df5af2a7641937bf4ea8d242c678ab1d50591d861d6aa90df5162244fdfcfb89"
+        }
+      ]
+    },
+    {
+      "name": "extra:preserved/desktop-working-candidate024q-virgl-010-2026-12-07/candidate/vbmeta/vbmeta-a-development.img",
+      "relative_path": "preserved/desktop-working-candidate024q-virgl-010-2026-12-07/candidate/vbmeta/vbmeta-a-development.img",
+      "kind": "file",
+      "mode": "0o644",
+      "size_bytes": 12288,
+      "sha256": "d183e9851cb65a57d29fb61668fb965b72678bf94829cc73dff18da5f5b24be5",
+      "chunks": [
+        {
+          "asset": "preserved__desktop-working-candidate024q-virgl-010-2026-12-07__candidate__vbmeta__vbmeta-a-development.img.part000.zst",
+          "uncompressed_size_bytes": 12288,
+          "uncompressed_sha256": "d183e9851cb65a57d29fb61668fb965b72678bf94829cc73dff18da5f5b24be5",
+          "asset_size_bytes": 2830,
+          "asset_sha256": "9064ccbeb21f39de92249e42ca0d45f0714637abe0b8b378979418db1d077bec"
+        }
+      ]
+    },
+    {
+      "name": "extra:preserved/desktop-working-candidate024q-virgl-010-2026-12-07/candidate/vbmeta/vendor.img",
+      "relative_path": "preserved/desktop-working-candidate024q-virgl-010-2026-12-07/candidate/vbmeta/vendor.img",
+      "kind": "file",
+      "mode": "0o644",
+      "size_bytes": 387108864,
+      "sha256": "871114788bc3d49403c52a75b8268cffa87a925bea0b9cc4ff5cd46a6967beb2",
+      "chunks": [
+        {
+          "asset": "preserved__desktop-working-candidate024q-virgl-010-2026-12-07__candidate__vbmeta__vendor.img.part000.zst",
+          "uncompressed_size_bytes": 387108864,
+          "uncompressed_sha256": "871114788bc3d49403c52a75b8268cffa87a925bea0b9cc4ff5cd46a6967beb2",
+          "asset_size_bytes": 311623514,
+          "asset_sha256": "f77709bccf4efd571e1d14a45238438e4a8f7b6feab2635bf3315d391f3dd692"
+        }
+      ]
+    },
+    {
+      "name": "extra:preserved/desktop-working-candidate024q-virgl-010-2026-12-07/candidate/vbmeta/vendor_boot.img",
+      "relative_path": "preserved/desktop-working-candidate024q-virgl-010-2026-12-07/candidate/vbmeta/vendor_boot.img",
+      "kind": "file",
+      "mode": "0o644",
+      "size_bytes": 33554432,
+      "sha256": "eebfa7877732a53fb7b9e5a36311683bfe67c8753effe2e13790092b78494125",
+      "chunks": [
+        {
+          "asset": "preserved__desktop-working-candidate024q-virgl-010-2026-12-07__candidate__vbmeta__vendor_boot.img.part000.zst",
+          "uncompressed_size_bytes": 33554432,
+          "uncompressed_sha256": "eebfa7877732a53fb7b9e5a36311683bfe67c8753effe2e13790092b78494125",
+          "asset_size_bytes": 28068317,
+          "asset_sha256": "e6b021cb9975ef9fa6374cd8c2d2e0984d3139d462fe358a04d790bbf087285c"
+        }
+      ]
+    },
+    {
+      "name": "extra:preserved/desktop-working-candidate024q-virgl-010-2026-12-07/candidate/vbmeta/vendor_dlkm.img",
+      "relative_path": "preserved/desktop-working-candidate024q-virgl-010-2026-12-07/candidate/vbmeta/vendor_dlkm.img",
+      "kind": "file",
+      "mode": "0o644",
+      "size_bytes": 18096128,
+      "sha256": "6f4089f008aa33d407c2a36bb38c307e478b4fa494d9ff34bc9e4ff44cb6a1cf",
+      "chunks": [
+        {
+          "asset": "preserved__desktop-working-candidate024q-virgl-010-2026-12-07__candidate__vbmeta__vendor_dlkm.img.part000.zst",
+          "uncompressed_size_bytes": 18096128,
+          "uncompressed_sha256": "6f4089f008aa33d407c2a36bb38c307e478b4fa494d9ff34bc9e4ff44cb6a1cf",
+          "asset_size_bytes": 11723427,
+          "asset_sha256": "908942b9aa61ffcb507c300a06e0031329e0a99a7b6e37df7c7a140039479170"
+        }
+      ]
+    },
+    {
+      "name": "extra:preserved/desktop-working-candidate024q-virgl-010-2026-12-07/candidate/vbmeta/verify.log",
+      "relative_path": "preserved/desktop-working-candidate024q-virgl-010-2026-12-07/candidate/vbmeta/verify.log",
+      "kind": "file",
+      "mode": "0o644",
+      "size_bytes": 2052,
+      "sha256": "a764c1d2df538a454171a24256da42baa9b48f5670f8979f1f0a4542df4c0c98",
+      "chunks": [
+        {
+          "asset": "preserved__desktop-working-candidate024q-virgl-010-2026-12-07__candidate__vbmeta__verify.log.part000.zst",
+          "uncompressed_size_bytes": 2052,
+          "uncompressed_sha256": "a764c1d2df538a454171a24256da42baa9b48f5670f8979f1f0a4542df4c0c98",
+          "asset_size_bytes": 434,
+          "asset_sha256": "1b8e58ef6e38186c11fcfb3f32aa13019afac5a39e9ce27f256ccc78ca93b83e"
+        }
+      ]
+    },
+    {
+      "name": "extra:preserved/desktop-working-candidate024q-virgl-010-2026-12-07/candidate/vbmeta.log",
+      "relative_path": "preserved/desktop-working-candidate024q-virgl-010-2026-12-07/candidate/vbmeta.log",
+      "kind": "file",
+      "mode": "0o644",
+      "size_bytes": 1196,
+      "sha256": "211b6a3519f4f622db66659f880caa152b6ec8a55d56d9e10170e998af43ab8e",
+      "chunks": [
+        {
+          "asset": "preserved__desktop-working-candidate024q-virgl-010-2026-12-07__candidate__vbmeta.log.part000.zst",
+          "uncompressed_size_bytes": 1196,
+          "uncompressed_sha256": "211b6a3519f4f622db66659f880caa152b6ec8a55d56d9e10170e998af43ab8e",
+          "asset_size_bytes": 464,
+          "asset_sha256": "ab4725cbc0fb3521bb196006380da7fee40b2170a5b56f82a91ce7ae73e3666d"
+        }
+      ]
+    },
+    {
+      "name": "extra:preserved/desktop-working-candidate024q-virgl-010-2026-12-07/candidate/vendor.erofs",
+      "relative_path": "preserved/desktop-working-candidate024q-virgl-010-2026-12-07/candidate/vendor.erofs",
+      "kind": "file",
+      "mode": "0o644",
+      "size_bytes": 360960000,
+      "sha256": "8bed03f432806038b12cb2cc2df6b9cda3dacbf1019e18f8dc651149f47da46c",
+      "chunks": [
+        {
+          "asset": "preserved__desktop-working-candidate024q-virgl-010-2026-12-07__candidate__vendor.erofs.part000.zst",
+          "uncompressed_size_bytes": 360960000,
+          "uncompressed_sha256": "8bed03f432806038b12cb2cc2df6b9cda3dacbf1019e18f8dc651149f47da46c",
+          "asset_size_bytes": 305387372,
+          "asset_sha256": "635f9decb89869b0d2229a223451fb68d9143a5fc81c4fbc599a00ac1c833065"
+        }
+      ]
+    },
+    {
+      "name": "extra:preserved/desktop-working-candidate024q-virgl-010-2026-12-07/conf/bootargs.txt",
+      "relative_path": "preserved/desktop-working-candidate024q-virgl-010-2026-12-07/conf/bootargs.txt",
+      "kind": "file",
+      "mode": "0o600",
+      "size_bytes": 1009,
+      "sha256": "efbeb618cf43f96f77beb0de17747b2709232642d2eabdc20ac65d4e82cd9a7f",
+      "chunks": [
+        {
+          "asset": "preserved__desktop-working-candidate024q-virgl-010-2026-12-07__conf__bootargs.txt.part000.zst",
+          "uncompressed_size_bytes": 1009,
+          "uncompressed_sha256": "efbeb618cf43f96f77beb0de17747b2709232642d2eabdc20ac65d4e82cd9a7f",
+          "asset_size_bytes": 562,
+          "asset_sha256": "3c97c090373397814eedfd6424a3bdfe7a70506a971513061a65dc7c95d2af5e"
+        }
+      ]
+    },
+    {
+      "name": "extra:preserved/desktop-working-candidate024q-virgl-010-2026-12-07/conf/candidate024q-virgl-010.json",
+      "relative_path": "preserved/desktop-working-candidate024q-virgl-010-2026-12-07/conf/candidate024q-virgl-010.json",
+      "kind": "file",
+      "mode": "0o644",
+      "size_bytes": 11389,
+      "sha256": "8c2b326e0f9a467ac2c06b91dd8a0904b0e53ce691ba3c43efd7caf497382b31",
+      "chunks": [
+        {
+          "asset": "preserved__desktop-working-candidate024q-virgl-010-2026-12-07__conf__candidate024q-virgl-010.json.part000.zst",
+          "uncompressed_size_bytes": 11389,
+          "uncompressed_sha256": "8c2b326e0f9a467ac2c06b91dd8a0904b0e53ce691ba3c43efd7caf497382b31",
+          "asset_size_bytes": 4189,
+          "asset_sha256": "4e46aa0a90959037bdd06ab279b5da565fcc46dd91d40d83f8d2d987f04be1bd"
+        }
+      ]
+    },
+    {
+      "name": "extra:preserved/desktop-working-candidate024q-virgl-010-2026-12-07/conf/gtk-session-command.json",
+      "relative_path": "preserved/desktop-working-candidate024q-virgl-010-2026-12-07/conf/gtk-session-command.json",
+      "kind": "file",
+      "mode": "0o644",
+      "size_bytes": 2917,
+      "sha256": "432724dbc1ec3c67ed8752f0aeb1f0558d55ed115f83cec161fc03bcd3e4d30d",
+      "chunks": [
+        {
+          "asset": "preserved__desktop-working-candidate024q-virgl-010-2026-12-07__conf__gtk-session-command.json.part000.zst",
+          "uncompressed_size_bytes": 2917,
+          "uncompressed_sha256": "432724dbc1ec3c67ed8752f0aeb1f0558d55ed115f83cec161fc03bcd3e4d30d",
+          "asset_size_bytes": 1482,
+          "asset_sha256": "1af164eb68af9c0924356363cd0d5c836d0eca5598554b8ef896f6c11b2f5f32"
+        }
+      ]
+    },
+    {
+      "name": "extra:preserved/desktop-working-candidate024q-virgl-010-2026-12-07/conf/invocation.json",
+      "relative_path": "preserved/desktop-working-candidate024q-virgl-010-2026-12-07/conf/invocation.json",
+      "kind": "file",
+      "mode": "0o600",
+      "size_bytes": 6228,
+      "sha256": "563ab9b12a37b11d96cf0a59e77f81fe17564a263ce57cb5dee930eeee2caf57",
+      "chunks": [
+        {
+          "asset": "preserved__desktop-working-candidate024q-virgl-010-2026-12-07__conf__invocation.json.part000.zst",
+          "uncompressed_size_bytes": 6228,
+          "uncompressed_sha256": "563ab9b12a37b11d96cf0a59e77f81fe17564a263ce57cb5dee930eeee2caf57",
+          "asset_size_bytes": 2810,
+          "asset_sha256": "bfb531d152aa4f5489bad257393bb50b2835329fa415bc50d0a4d7d6ba160e19"
+        }
+      ]
+    },
+    {
+      "name": "extra:preserved/desktop-working-candidate024q-virgl-010-2026-12-07/conf/qmp-snapshot.json",
+      "relative_path": "preserved/desktop-working-candidate024q-virgl-010-2026-12-07/conf/qmp-snapshot.json",
+      "kind": "file",
+      "mode": "0o600",
+      "size_bytes": 18092,
+      "sha256": "9a53a4117676bb41168603ef7410bededbee5cf08fad9b8ccfe9ff269351dfdb",
+      "chunks": [
+        {
+          "asset": "preserved__desktop-working-candidate024q-virgl-010-2026-12-07__conf__qmp-snapshot.json.part000.zst",
+          "uncompressed_size_bytes": 18092,
+          "uncompressed_sha256": "9a53a4117676bb41168603ef7410bededbee5cf08fad9b8ccfe9ff269351dfdb",
+          "asset_size_bytes": 3836,
+          "asset_sha256": "2af09e7c779d0624928c7d90371bc50463da77461df12160349455a28fc1c10b"
+        }
+      ]
+    },
+    {
+      "name": "extra:preserved/desktop-working-candidate024q-virgl-010-2026-12-07/conf/result.json",
+      "relative_path": "preserved/desktop-working-candidate024q-virgl-010-2026-12-07/conf/result.json",
+      "kind": "file",
+      "mode": "0o600",
+      "size_bytes": 7507,
+      "sha256": "28fcc12a710f0e124aac65f43e62957a5e2ad5eae5b17679f1d464c856a39fee",
+      "chunks": [
+        {
+          "asset": "preserved__desktop-working-candidate024q-virgl-010-2026-12-07__conf__result.json.part000.zst",
+          "uncompressed_size_bytes": 7507,
+          "uncompressed_sha256": "28fcc12a710f0e124aac65f43e62957a5e2ad5eae5b17679f1d464c856a39fee",
+          "asset_size_bytes": 3191,
+          "asset_sha256": "47c25166b06589ce2343d9bc0173dd8098d6b27b561586496de6479a8e3518ea"
+        }
+      ]
+    },
+    {
+      "name": "extra:preserved/desktop-working-candidate024q-virgl-010-2026-12-07/kernel/.config",
+      "relative_path": "preserved/desktop-working-candidate024q-virgl-010-2026-12-07/kernel/.config",
+      "kind": "file",
+      "mode": "0o644",
+      "size_bytes": 163218,
+      "sha256": "10cd4940458a3f83c6bde6024742758d07aaf9625335a32cefb5b830d38f1d13",
+      "chunks": [
+        {
+          "asset": "preserved__desktop-working-candidate024q-virgl-010-2026-12-07__kernel__.config.part000.zst",
+          "uncompressed_size_bytes": 163218,
+          "uncompressed_sha256": "10cd4940458a3f83c6bde6024742758d07aaf9625335a32cefb5b830d38f1d13",
+          "asset_size_bytes": 36253,
+          "asset_sha256": "89bd6cce480e81e4772664626fb7968804910236210edc2148d4da4a200a43e8"
+        }
+      ]
+    },
+    {
+      "name": "extra:preserved/desktop-working-candidate024q-virgl-010-2026-12-07/kernel/SHA256SUMS",
+      "relative_path": "preserved/desktop-working-candidate024q-virgl-010-2026-12-07/kernel/SHA256SUMS",
+      "kind": "file",
+      "mode": "0o644",
+      "size_bytes": 148,
+      "sha256": "81d18a0512328685241f7c049b973dd6d5bca3484ebd5d71645de89c6d54d6c1",
+      "chunks": [
+        {
+          "asset": "preserved__desktop-working-candidate024q-virgl-010-2026-12-07__kernel__SHA256SUMS.part000.zst",
+          "uncompressed_size_bytes": 148,
+          "uncompressed_sha256": "81d18a0512328685241f7c049b973dd6d5bca3484ebd5d71645de89c6d54d6c1",
+          "asset_size_bytes": 121,
+          "asset_sha256": "b12b0ef1a1bdb0cf19b3cd9fd8118265ac43dd26d6bb385c308b9c4d67f8f14b"
+        }
+      ]
+    },
+    {
+      "name": "extra:preserved/desktop-working-candidate024q-virgl-010-2026-12-07/kernel/build.log",
+      "relative_path": "preserved/desktop-working-candidate024q-virgl-010-2026-12-07/kernel/build.log",
+      "kind": "file",
+      "mode": "0o644",
+      "size_bytes": 215333,
+      "sha256": "04452e5e723023ee5c6075a896d6fbe4cb544914207060a6775af71b3151df78",
+      "chunks": [
+        {
+          "asset": "preserved__desktop-working-candidate024q-virgl-010-2026-12-07__kernel__build.log.part000.zst",
+          "uncompressed_size_bytes": 215333,
+          "uncompressed_sha256": "04452e5e723023ee5c6075a896d6fbe4cb544914207060a6775af71b3151df78",
+          "asset_size_bytes": 31102,
+          "asset_sha256": "137b0fa4ca3dc071a51ba444f34128eb9b87514175037195c8ff602a6a95b2f4"
+        }
+      ]
+    },
+    {
+      "name": "extra:preserved/desktop-working-candidate024q-virgl-010-2026-12-07/kernel/bzImage",
+      "relative_path": "preserved/desktop-working-candidate024q-virgl-010-2026-12-07/kernel/bzImage",
+      "kind": "file",
+      "mode": "0o644",
+      "size_bytes": 18289664,
+      "sha256": "1dc851f5ab070fd7d0e9f7fdeab31728a13ee9e9aabff5b2048adabf8bc4ee35",
+      "chunks": [
+        {
+          "asset": "preserved__desktop-working-candidate024q-virgl-010-2026-12-07__kernel__bzImage.part000.zst",
+          "uncompressed_size_bytes": 18289664,
+          "uncompressed_sha256": "1dc851f5ab070fd7d0e9f7fdeab31728a13ee9e9aabff5b2048adabf8bc4ee35",
+          "asset_size_bytes": 18177319,
+          "asset_sha256": "c4ccf769db36fe760c8595adae81ce2ce459faaaac2b58460015be68c1e8be32"
+        }
+      ]
+    },
+    {
+      "name": "extra:preserved/desktop-working-candidate024q-virgl-010-2026-12-07/kernel/initramfs.cpio.gz",
+      "relative_path": "preserved/desktop-working-candidate024q-virgl-010-2026-12-07/kernel/initramfs.cpio.gz",
+      "kind": "file",
+      "mode": "0o644",
+      "size_bytes": 7695832,
+      "sha256": "6a07862f0d16c67a8a7fc3ad6f5be88eb48bafea981157c5fd024d4dc87251eb",
+      "chunks": [
+        {
+          "asset": "preserved__desktop-working-candidate024q-virgl-010-2026-12-07__kernel__initramfs.cpio.gz.part000.zst",
+          "uncompressed_size_bytes": 7695832,
+          "uncompressed_sha256": "6a07862f0d16c67a8a7fc3ad6f5be88eb48bafea981157c5fd024d4dc87251eb",
+          "asset_size_bytes": 7696019,
+          "asset_sha256": "a3969b9928ab056306c9cf84257950ea5b78c64221e8536f3990ccd87ff54e01"
+        }
+      ]
+    },
+    {
+      "name": "extra:preserved/desktop-working-candidate024q-virgl-010-2026-12-07/logs/adb-monitor.log",
+      "relative_path": "preserved/desktop-working-candidate024q-virgl-010-2026-12-07/logs/adb-monitor.log",
+      "kind": "file",
+      "mode": "0o600",
+      "size_bytes": 2298,
+      "sha256": "c2a9d3847fb3851551153e0fdbf088effd344f6ce49178b185f6d1bd70c69e86",
+      "chunks": [
+        {
+          "asset": "preserved__desktop-working-candidate024q-virgl-010-2026-12-07__logs__adb-monitor.log.part000.zst",
+          "uncompressed_size_bytes": 2298,
+          "uncompressed_sha256": "c2a9d3847fb3851551153e0fdbf088effd344f6ce49178b185f6d1bd70c69e86",
+          "asset_size_bytes": 445,
+          "asset_sha256": "b9711029e5ab88f1f188e668338a6303429c830354216f3838b8ba66db4afb87"
+        }
+      ]
+    },
+    {
+      "name": "extra:preserved/desktop-working-candidate024q-virgl-010-2026-12-07/logs/candidate024q-virgl-010-probe.log",
+      "relative_path": "preserved/desktop-working-candidate024q-virgl-010-2026-12-07/logs/candidate024q-virgl-010-probe.log",
+      "kind": "file",
+      "mode": "0o644",
+      "size_bytes": 1135,
+      "sha256": "ce71d2c53716a358343c75f6960ba97887219dc23b74bbce2a6b3734cf3360b6",
+      "chunks": [
+        {
+          "asset": "preserved__desktop-working-candidate024q-virgl-010-2026-12-07__logs__candidate024q-virgl-010-probe.log.part000.zst",
+          "uncompressed_size_bytes": 1135,
+          "uncompressed_sha256": "ce71d2c53716a358343c75f6960ba97887219dc23b74bbce2a6b3734cf3360b6",
+          "asset_size_bytes": 512,
+          "asset_sha256": "a1a76aeb051f6e9af86715d17d0828dab53e5a0a1c341710b513d9877d26995e"
+        }
+      ]
+    },
+    {
+      "name": "extra:preserved/desktop-working-candidate024q-virgl-010-2026-12-07/logs/candidate024q-virgl-010.log",
+      "relative_path": "preserved/desktop-working-candidate024q-virgl-010-2026-12-07/logs/candidate024q-virgl-010.log",
+      "kind": "file",
+      "mode": "0o644",
+      "size_bytes": 8820,
+      "sha256": "e345ff8f1045feaf9e509cb6b9b130d6c59cfbe3ee60b696d078026d8420d918",
+      "chunks": [
+        {
+          "asset": "preserved__desktop-working-candidate024q-virgl-010-2026-12-07__logs__candidate024q-virgl-010.log.part000.zst",
+          "uncompressed_size_bytes": 8820,
+          "uncompressed_sha256": "e345ff8f1045feaf9e509cb6b9b130d6c59cfbe3ee60b696d078026d8420d918",
+          "asset_size_bytes": 1535,
+          "asset_sha256": "afed288b146e5ab8f76d57c8e5248f8c629670d90d3c30271ca85867af947657"
+        }
+      ]
+    },
+    {
+      "name": "extra:preserved/desktop-working-candidate024q-virgl-010-2026-12-07/logs/logcat-all.txt",
+      "relative_path": "preserved/desktop-working-candidate024q-virgl-010-2026-12-07/logs/logcat-all.txt",
+      "kind": "file",
+      "mode": "0o600",
+      "size_bytes": 3582680617,
+      "sha256": "6d98a29bd726bea2f46139cc6a30d588991b34e222d81ec5dd07cf5d6cde5704",
+      "chunks": [
+        {
+          "asset": "preserved__desktop-working-candidate024q-virgl-010-2026-12-07__logs__logcat-all.txt.part000.zst",
+          "uncompressed_size_bytes": 1500000000,
+          "uncompressed_sha256": "f963a34765aab4280507e64a4cd4a896400636a5485bfad5a5d0d9ac9126a308",
+          "asset_size_bytes": 14176116,
+          "asset_sha256": "c9e0d462d759fe7f7a01ae9500ef84129174a39878517da0c0a6ceb264da3b2c"
+        },
+        {
+          "asset": "preserved__desktop-working-candidate024q-virgl-010-2026-12-07__logs__logcat-all.txt.part001.zst",
+          "uncompressed_size_bytes": 1500000000,
+          "uncompressed_sha256": "f8a3f479b0c2cd35f0b535d57228523ead9a555fb919debd897da05a74cf9b16",
+          "asset_size_bytes": 12560101,
+          "asset_sha256": "7925194642592196b1a12df6d220433ea3156cb34c6c3429aff134676434b44b"
+        },
+        {
+          "asset": "preserved__desktop-working-candidate024q-virgl-010-2026-12-07__logs__logcat-all.txt.part002.zst",
+          "uncompressed_size_bytes": 582680617,
+          "uncompressed_sha256": "2bf326d3f13bbba4cfae69d0189a53ee724bda7bd27b85bc01b8760a64cad1e5",
+          "asset_size_bytes": 6324219,
+          "asset_sha256": "84947c94630659e9001d11242ce89c748efade4bdc2d4908b0892a4f6871a80e"
+        }
+      ]
+    },
+    {
+      "name": "extra:preserved/desktop-working-candidate024q-virgl-010-2026-12-07/logs/serial-gtk-session.log",
+      "relative_path": "preserved/desktop-working-candidate024q-virgl-010-2026-12-07/logs/serial-gtk-session.log",
+      "kind": "file",
+      "mode": "0o644",
+      "size_bytes": 4379468,
+      "sha256": "3d502fa6234f7ff898e44b2e9807faf82008aaa4aed456f0a22b639e50a5a0c7",
+      "chunks": [
+        {
+          "asset": "preserved__desktop-working-candidate024q-virgl-010-2026-12-07__logs__serial-gtk-session.log.part000.zst",
+          "uncompressed_size_bytes": 4379468,
+          "uncompressed_sha256": "3d502fa6234f7ff898e44b2e9807faf82008aaa4aed456f0a22b639e50a5a0c7",
+          "asset_size_bytes": 319859,
+          "asset_sha256": "a7e339c0374a701f965bcd6cf85726182c2841e6d2089ee74710348fd7de460a"
+        }
+      ]
+    },
+    {
+      "name": "extra:preserved/desktop-working-candidate024q-virgl-010-2026-12-07/logs/serial.log",
+      "relative_path": "preserved/desktop-working-candidate024q-virgl-010-2026-12-07/logs/serial.log",
+      "kind": "file",
+      "mode": "0o600",
+      "size_bytes": 10806475,
+      "sha256": "c9ed1028bda495f419a2e7413a4f507965678d246115547daa0d662903ec3c29",
+      "chunks": [
+        {
+          "asset": "preserved__desktop-working-candidate024q-virgl-010-2026-12-07__logs__serial.log.part000.zst",
+          "uncompressed_size_bytes": 10806475,
+          "uncompressed_sha256": "c9ed1028bda495f419a2e7413a4f507965678d246115547daa0d662903ec3c29",
+          "asset_size_bytes": 617011,
+          "asset_sha256": "6e035587492adf398b68857f868313abecd27d52230efe37b242d30f6914dfd4"
+        }
+      ]
+    },
+    {
+      "name": "extra:preserved/desktop-working-candidate024q-virgl-010-2026-12-07/screenshots/00-during-boot.png",
+      "relative_path": "preserved/desktop-working-candidate024q-virgl-010-2026-12-07/screenshots/00-during-boot.png",
+      "kind": "file",
+      "mode": "0o644",
+      "size_bytes": 3057,
+      "sha256": "e6549146d9d29cbec38c3e9e197c93dfe72e16bb47b63e0d4c4295e3552b8f18",
+      "chunks": [
+        {
+          "asset": "preserved__desktop-working-candidate024q-virgl-010-2026-12-07__screenshots__00-during-boot.png.part000.zst",
+          "uncompressed_size_bytes": 3057,
+          "uncompressed_sha256": "e6549146d9d29cbec38c3e9e197c93dfe72e16bb47b63e0d4c4295e3552b8f18",
+          "asset_size_bytes": 104,
+          "asset_sha256": "58008eb217f2af7d56d0f38d7e6df4eb31e8a9017a74186d0594a9e6d835b70f"
+        }
+      ]
+    },
+    {
+      "name": "extra:preserved/desktop-working-candidate024q-virgl-010-2026-12-07/screenshots/01-boot-completed.png",
+      "relative_path": "preserved/desktop-working-candidate024q-virgl-010-2026-12-07/screenshots/01-boot-completed.png",
+      "kind": "file",
+      "mode": "0o644",
+      "size_bytes": 55034,
+      "sha256": "dcd1fadc9fecae85339412305a51a6bc1e576cd12981e31b7c7e5d9c7618e12a",
+      "chunks": [
+        {
+          "asset": "preserved__desktop-working-candidate024q-virgl-010-2026-12-07__screenshots__01-boot-completed.png.part000.zst",
+          "uncompressed_size_bytes": 55034,
+          "uncompressed_sha256": "dcd1fadc9fecae85339412305a51a6bc1e576cd12981e31b7c7e5d9c7618e12a",
+          "asset_size_bytes": 44790,
+          "asset_sha256": "c279e7480e48e8d3b576e3cb00b91f373c6cb2ec97037b4bc8ff9100eaef8be7"
+        }
+      ]
+    },
+    {
+      "name": "extra:preserved/desktop-working-candidate024q-virgl-010-2026-12-07/screenshots/02-after-next.png",
+      "relative_path": "preserved/desktop-working-candidate024q-virgl-010-2026-12-07/screenshots/02-after-next.png",
+      "kind": "file",
+      "mode": "0o644",
+      "size_bytes": 50877,
+      "sha256": "17a895cafba69103d4c1f12124b4078d3d8ccf64415c144259fac0c7cd8012df",
+      "chunks": [
+        {
+          "asset": "preserved__desktop-working-candidate024q-virgl-010-2026-12-07__screenshots__02-after-next.png.part000.zst",
+          "uncompressed_size_bytes": 50877,
+          "uncompressed_sha256": "17a895cafba69103d4c1f12124b4078d3d8ccf64415c144259fac0c7cd8012df",
+          "asset_size_bytes": 40851,
+          "asset_sha256": "c239b758ad323041d77f2af4e095fa3a97a933ebf590d83383f9b63c972dde9a"
+        }
+      ]
+    },
+    {
+      "name": "extra:preserved/desktop-working-candidate024q-virgl-010-2026-12-07/screenshots/03-after-battery-next.png",
+      "relative_path": "preserved/desktop-working-candidate024q-virgl-010-2026-12-07/screenshots/03-after-battery-next.png",
+      "kind": "file",
+      "mode": "0o644",
+      "size_bytes": 3057,
+      "sha256": "e6549146d9d29cbec38c3e9e197c93dfe72e16bb47b63e0d4c4295e3552b8f18",
+      "chunks": [
+        {
+          "asset": "preserved__desktop-working-candidate024q-virgl-010-2026-12-07__screenshots__03-after-battery-next.png.part000.zst",
+          "uncompressed_size_bytes": 3057,
+          "uncompressed_sha256": "e6549146d9d29cbec38c3e9e197c93dfe72e16bb47b63e0d4c4295e3552b8f18",
+          "asset_size_bytes": 104,
+          "asset_sha256": "58008eb217f2af7d56d0f38d7e6df4eb31e8a9017a74186d0594a9e6d835b70f"
+        }
+      ]
+    },
+    {
+      "name": "extra:preserved/desktop-working-candidate024q-virgl-010-2026-12-07/screenshots/04-language-picker.png",
+      "relative_path": "preserved/desktop-working-candidate024q-virgl-010-2026-12-07/screenshots/04-language-picker.png",
+      "kind": "file",
+      "mode": "0o644",
+      "size_bytes": 34766,
+      "sha256": "f13e301de1b815847d0d6c3fe76fd3a5b054c25a31d53970213467e3df7bbbdd",
+      "chunks": [
+        {
+          "asset": "preserved__desktop-working-candidate024q-virgl-010-2026-12-07__screenshots__04-language-picker.png.part000.zst",
+          "uncompressed_size_bytes": 34766,
+          "uncompressed_sha256": "f13e301de1b815847d0d6c3fe76fd3a5b054c25a31d53970213467e3df7bbbdd",
+          "asset_size_bytes": 22220,
+          "asset_sha256": "454ddf54f2bd3338829c9e1b4d9a755e4ea60ae8ffabd56398a38cbfc4f4ffa4"
+        }
+      ]
+    },
+    {
+      "name": "extra:preserved/desktop-working-candidate024q-virgl-010-2026-12-07/screenshots/05-after-english.png",
+      "relative_path": "preserved/desktop-working-candidate024q-virgl-010-2026-12-07/screenshots/05-after-english.png",
+      "kind": "file",
+      "mode": "0o644",
+      "size_bytes": 49161,
+      "sha256": "41cbb8594a04ed73c08ca0c3fa487aaf59a2cf3d6197007d652168cc92a1caea",
+      "chunks": [
+        {
+          "asset": "preserved__desktop-working-candidate024q-virgl-010-2026-12-07__screenshots__05-after-english.png.part000.zst",
+          "uncompressed_size_bytes": 49161,
+          "uncompressed_sha256": "41cbb8594a04ed73c08ca0c3fa487aaf59a2cf3d6197007d652168cc92a1caea",
+          "asset_size_bytes": 36800,
+          "asset_sha256": "88ce1cede13b82579aa074a88142910b53971731a6b52d6c1b203c039cec5219"
+        }
+      ]
+    },
+    {
+      "name": "extra:preserved/desktop-working-candidate024q-virgl-010-2026-12-07/screenshots/06-after-region.png",
+      "relative_path": "preserved/desktop-working-candidate024q-virgl-010-2026-12-07/screenshots/06-after-region.png",
+      "kind": "file",
+      "mode": "0o644",
+      "size_bytes": 59110,
+      "sha256": "a0e50ead7f5c6f2b5f71e6398d9b1d9129b3a90e26ba1c6a5333da5db9713d8e",
+      "chunks": [
+        {
+          "asset": "preserved__desktop-working-candidate024q-virgl-010-2026-12-07__screenshots__06-after-region.png.part000.zst",
+          "uncompressed_size_bytes": 59110,
+          "uncompressed_sha256": "a0e50ead7f5c6f2b5f71e6398d9b1d9129b3a90e26ba1c6a5333da5db9713d8e",
+          "asset_size_bytes": 49163,
+          "asset_sha256": "696b4b0a6668aa92077144a9f9016d58a13f774efbc43d0f5604ee2e077c7d3a"
+        }
+      ]
+    },
+    {
+      "name": "extra:preserved/desktop-working-candidate024q-virgl-010-2026-12-07/screenshots/07-after-skip-quickstart.png",
+      "relative_path": "preserved/desktop-working-candidate024q-virgl-010-2026-12-07/screenshots/07-after-skip-quickstart.png",
+      "kind": "file",
+      "mode": "0o644",
+      "size_bytes": 41136,
+      "sha256": "ec7cbb5fc2f42a2be840d6563384d785fa586612906169ba8c9a837f2f5f60cb",
+      "chunks": [
+        {
+          "asset": "preserved__desktop-working-candidate024q-virgl-010-2026-12-07__screenshots__07-after-skip-quickstart.png.part000.zst",
+          "uncompressed_size_bytes": 41136,
+          "uncompressed_sha256": "ec7cbb5fc2f42a2be840d6563384d785fa586612906169ba8c9a837f2f5f60cb",
+          "asset_size_bytes": 30456,
+          "asset_sha256": "c809341ce9b5f5802407c033c0b5a379e2e6d3bf7bf90f46152a144346e1d42c"
+        }
+      ]
+    },
+    {
+      "name": "extra:preserved/desktop-working-candidate024q-virgl-010-2026-12-07/screenshots/08-after-checkin.png",
+      "relative_path": "preserved/desktop-working-candidate024q-virgl-010-2026-12-07/screenshots/08-after-checkin.png",
+      "kind": "file",
+      "mode": "0o644",
+      "size_bytes": 44874,
+      "sha256": "86353711bc8642836cf7a693f0a4480989d6cf4a40238615207e3add2d44e730",
+      "chunks": [
+        {
+          "asset": "preserved__desktop-working-candidate024q-virgl-010-2026-12-07__screenshots__08-after-checkin.png.part000.zst",
+          "uncompressed_size_bytes": 44874,
+          "uncompressed_sha256": "86353711bc8642836cf7a693f0a4480989d6cf4a40238615207e3add2d44e730",
+          "asset_size_bytes": 34744,
+          "asset_sha256": "69668298c22914c6610faa8a2110cd846c00a59422e5f5f5f399f061c513e0b0"
+        }
+      ]
+    },
+    {
+      "name": "extra:preserved/desktop-working-candidate024q-virgl-010-2026-12-07/screenshots/09-gtk-session-login.png",
+      "relative_path": "preserved/desktop-working-candidate024q-virgl-010-2026-12-07/screenshots/09-gtk-session-login.png",
+      "kind": "file",
+      "mode": "0o644",
+      "size_bytes": 267147,
+      "sha256": "4c3cfe27357f9cb413c701060cf3c29850168749a920c66c2dea633efa264f7f",
+      "chunks": [
+        {
+          "asset": "preserved__desktop-working-candidate024q-virgl-010-2026-12-07__screenshots__09-gtk-session-login.png.part000.zst",
+          "uncompressed_size_bytes": 267147,
+          "uncompressed_sha256": "4c3cfe27357f9cb413c701060cf3c29850168749a920c66c2dea633efa264f7f",
+          "asset_size_bytes": 267166,
+          "asset_sha256": "659682684c661b8a26e8f83186dbbf2c74aebd32c608a537ed95ff6c59b9e334"
+        }
+      ]
+    },
+    {
+      "name": "extra:preserved/desktop-working-candidate024q-virgl-010-2026-12-07/screenshots/10-after-login-tap.png",
+      "relative_path": "preserved/desktop-working-candidate024q-virgl-010-2026-12-07/screenshots/10-after-login-tap.png",
+      "kind": "file",
+      "mode": "0o644",
+      "size_bytes": 259327,
+      "sha256": "f1254a44ffd13ab6447a2028cc8330c7a7a5b14bb346798bea4762b4c74b2465",
+      "chunks": [
+        {
+          "asset": "preserved__desktop-working-candidate024q-virgl-010-2026-12-07__screenshots__10-after-login-tap.png.part000.zst",
+          "uncompressed_size_bytes": 259327,
+          "uncompressed_sha256": "f1254a44ffd13ab6447a2028cc8330c7a7a5b14bb346798bea4762b4c74b2465",
+          "asset_size_bytes": 259343,
+          "asset_sha256": "648fd5c2842c9666e55aed163b90feffa8e1e9fb1cfaa08e2dc1d1d2d6a1b17d"
+        }
+      ]
+    },
+    {
+      "name": "extra:preserved/desktop-working-candidate024q-virgl-010-2026-12-07/screenshots/11-after-login.png",
+      "relative_path": "preserved/desktop-working-candidate024q-virgl-010-2026-12-07/screenshots/11-after-login.png",
+      "kind": "file",
+      "mode": "0o644",
+      "size_bytes": 609295,
+      "sha256": "8254e00f095a21a2420546eb8a0468b524f7cfaf56fd9f7f4489fd3908c2fc62",
+      "chunks": [
+        {
+          "asset": "preserved__desktop-working-candidate024q-virgl-010-2026-12-07__screenshots__11-after-login.png.part000.zst",
+          "uncompressed_size_bytes": 609295,
+          "uncompressed_sha256": "8254e00f095a21a2420546eb8a0468b524f7cfaf56fd9f7f4489fd3908c2fc62",
+          "asset_size_bytes": 609320,
+          "asset_sha256": "d3db7dc0b449840e9803daf4dc086d8296d5fe9c7faf10bca8770279fd8aae8f"
+        }
+      ]
+    },
+    {
+      "name": "extra:preserved/desktop-working-candidate024q-virgl-010-2026-12-07/screenshots/12-desktop.png",
+      "relative_path": "preserved/desktop-working-candidate024q-virgl-010-2026-12-07/screenshots/12-desktop.png",
+      "kind": "file",
+      "mode": "0o644",
+      "size_bytes": 379109,
+      "sha256": "ba3d07883e9ef45c3ccfc779a57b6f1bb86a7782fc56a695318c0dca7dc8f4df",
+      "chunks": [
+        {
+          "asset": "preserved__desktop-working-candidate024q-virgl-010-2026-12-07__screenshots__12-desktop.png.part000.zst",
+          "uncompressed_size_bytes": 379109,
+          "uncompressed_sha256": "ba3d07883e9ef45c3ccfc779a57b6f1bb86a7782fc56a695318c0dca7dc8f4df",
+          "asset_size_bytes": 379128,
+          "asset_sha256": "82d337bc2051484648749aa0e075e4e267ea1e1a106a67741d99d0fb597b864b"
+        }
+      ]
+    },
+    {
+      "name": "extra:preserved/desktop-working-candidate024q-virgl-010-2026-12-07/screenshots/13-desktop-now.png",
+      "relative_path": "preserved/desktop-working-candidate024q-virgl-010-2026-12-07/screenshots/13-desktop-now.png",
+      "kind": "file",
+      "mode": "0o644",
+      "size_bytes": 1009066,
+      "sha256": "c100345c380099f9c80f9db774f09dd9742e438f203b08282acea444500f6913",
+      "chunks": [
+        {
+          "asset": "preserved__desktop-working-candidate024q-virgl-010-2026-12-07__screenshots__13-desktop-now.png.part000.zst",
+          "uncompressed_size_bytes": 1009066,
+          "uncompressed_sha256": "c100345c380099f9c80f9db774f09dd9742e438f203b08282acea444500f6913",
+          "asset_size_bytes": 1009100,
+          "asset_sha256": "924dd3590f844453a212ddec51fb5b25a05e688bdfbc262a89658c010cc60fac"
+        }
+      ]
+    },
+    {
+      "name": "extra:preserved/desktop-working-candidate024q-virgl-010-2026-12-07/screenshots/13-desktop.png",
+      "relative_path": "preserved/desktop-working-candidate024q-virgl-010-2026-12-07/screenshots/13-desktop.png",
+      "kind": "file",
+      "mode": "0o644",
+      "size_bytes": 494715,
+      "sha256": "eb03c1b7151f47055051282eafc89199e826a32d54b51af4ead5ae590da0226f",
+      "chunks": [
+        {
+          "asset": "preserved__desktop-working-candidate024q-virgl-010-2026-12-07__screenshots__13-desktop.png.part000.zst",
+          "uncompressed_size_bytes": 494715,
+          "uncompressed_sha256": "eb03c1b7151f47055051282eafc89199e826a32d54b51af4ead5ae590da0226f",
+          "asset_size_bytes": 491999,
+          "asset_sha256": "5156777a6fb64740da61ff1f6c3ab27105e1ba5ba968105a8f2b7a727b1d777c"
+        }
+      ]
+    },
+    {
+      "name": "extra:preserved/desktop-working-candidate024q-virgl-010-2026-12-07/screenshots/14-files-app-open.png",
+      "relative_path": "preserved/desktop-working-candidate024q-virgl-010-2026-12-07/screenshots/14-files-app-open.png",
+      "kind": "file",
+      "mode": "0o644",
+      "size_bytes": 494614,
+      "sha256": "92e071f5758a9fc0061de667035a0fb932fe4c58a1322f813910eaf6df2b276e",
+      "chunks": [
+        {
+          "asset": "preserved__desktop-working-candidate024q-virgl-010-2026-12-07__screenshots__14-files-app-open.png.part000.zst",
+          "uncompressed_size_bytes": 494614,
+          "uncompressed_sha256": "92e071f5758a9fc0061de667035a0fb932fe4c58a1322f813910eaf6df2b276e",
+          "asset_size_bytes": 491912,
+          "asset_sha256": "4053f019b45a1eadc41b58d0abb8f38ecabb79765fcd4fda5e16c4020c292b8e"
+        }
+      ]
+    }
+  ]
+}
