@@ -2,6 +2,51 @@
 
 Updated 2026-12-05. This is the current engineering handoff for Android 17 and the Googlebook Ruby desktop on PlayStation 4. It supersedes older status notes where they conflict.
 
+## December 7 — PS4 legacy present-fence capability installed
+
+Source commit `96709eb35f812810bf8084f53ef52f0ac17d9de1` sets
+`ro.vendor.hwc.drm.present_fence_not_reliable=true` in the PS4 product.
+The legacy KMS sink completes presents synchronously and returns no present
+fence. The saved hardware log contains repeated `Invalid present fence`
+messages and its property dump lacks the capability flag. This change lets
+the existing HWC3 service advertise that limitation. It does not establish a
+fix for the separate ART `GetStringRegion` SIGSEGV in `system_server`.
+
+Reproduce from the workspace root using the preserved display-fix input:
+
+```bash
+mkdir -p outputs/ps4-stability-fix
+python3 - <<'PY'
+from pathlib import Path
+source = Path('outputs/boot28-display-fix/gbvendor/tree/build.prop')
+key = 'ro.vendor.hwc.drm.present_fence_not_reliable'
+lines = [s for s in source.read_text().splitlines() if not s.startswith(key + '=')]
+Path('outputs/ps4-stability-fix/staged-build.prop').write_text(
+    '\n'.join(lines + [key + '=true']) + '\n')
+PY
+fakeroot -- python3 work/googlebook-android-ps4/scripts/build-ruby-vendor-candidate.py \
+  --source-gbvendor-image outputs/boot28-display-fix/gbvendor/GBVENDOR.img \
+  --replacement build.prop=outputs/ps4-stability-fix/staged-build.prop \
+  --avbtool /usr/bin/avbtool --fsck-erofs /usr/bin/fsck.erofs \
+  --mkfs-erofs /usr/bin/mkfs.erofs \
+  --output outputs/ps4-stability-fix/gbvendor --allow-fakeroot
+cp outputs/ps4-stability-fix/gbvendor/vendor.erofs outputs/ps4-stability-fix/GBVENDOR.img
+truncate -s 380633088 outputs/ps4-stability-fix/GBVENDOR.img
+```
+
+The source partition SHA-256 is
+`bca0b29c53f38104c91798af96c072cbb046c1e7ef5138a6d2f2519fa4a98985`.
+The rebuilt EROFS passed filesystem and metadata roundtrip checks. Its padded
+GBVENDOR payload SHA-256 is
+`095739cd2de26bde0ffcd2d3e8678a32721ced6b6631b6d2ede6265b014cb476`.
+The authorized Toshiba HDD's GBVENDOR partition was backed up, written, and
+read back with that same hash. The previous partition hash is
+`48e11c09703238a6624f421167d3d0f39dd2bb980a1a0055cef92f9e7a6031b0`.
+The receipt and backup remain local under `outputs/ps4-stability-fix/`.
+GBVENDOR is raw EROFS without an AVB footer, so this change requires no AVB
+metadata update. Activation and stability after this update await physical
+PS4 boot testing. Generated images, backups, and user data remain outside Git.
+
 ## December 7 — no picture: screen-on waits on the wallpaper decode in AVX2-baseline libhwui
 
 In `candidate024q-virgl-004` the display stays off. SurfaceFlinger has the virtio display (`QEMU Monitor`, 1280x800) with `powerMode=Off`; `card0-Virtual-1` is connected but disabled. Power manager is awake with policy `BRIGHT`, no lid, and a wake key changes nothing, but `mDisplayReadyLocked=false` and `mScreenOnEarly=false`. `debuggerd -j` on `system_server` shows the `PowerManagerService` thread in `PhoneWindowManager.screenTurningOn`, waiting for `WallpaperManagerService`'s lock. The lock holder is a binder thread decoding the default wallpaper (`WallpaperCropper.generateDefaultWallpaperCrop`), now in `libhwui.so` Skia `avx2::lowp::seed_shader` with 186 s of kernel time. The libz part is gone; the remainder is Skia.
