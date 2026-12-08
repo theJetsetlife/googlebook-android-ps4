@@ -40,7 +40,7 @@ ADB_ENABLED=0
 
 # eng builds set ro.secure=0.
 SECURE="$(getprop ro.secure 1)"
-if [ "${SECURE}" -eq "0" ]; then
+if [ "${SECURE}" = "0" ]; then
   ADB_ENABLED=1
 else
   # PS4 has no ChromeOS GBB to consult. Restrict the decision to a debuggable
@@ -50,7 +50,7 @@ else
   # loads last, and Ruby's user /product reports "user" even when the system
   # image is userdebug.
   DEBUGGABLE="$(getprop ro.debuggable 0)"
-  if [ "${DEBUGGABLE}" -eq "1" ]; then
+  if [ "${DEBUGGABLE}" = "1" ]; then
     ADB_ENABLED=1
   fi
 fi

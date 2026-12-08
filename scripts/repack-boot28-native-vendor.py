@@ -21,7 +21,8 @@ def main():
         if f.is_file():
             args+=['--replacement',str(f.relative_to(a.graphics))+'='+str(f.resolve())]
     args+=['--replacement','build.prop='+str((a.graphics/'build.prop').resolve()),
-           '--replacement','etc/init/init.boot28-qemu.rc='+str(native_init)]
+           '--replacement','etc/init/init.boot28-qemu.rc='+str(native_init),
+           '--replacement','bin/init.adbd-killer.sh='+str((repo/'device/sony/ps4/vendor/init.adbd-killer.sh').resolve())]
     subprocess.run(args,check=True)
 if __name__=='__main__':
     main()
