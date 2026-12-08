@@ -1,6 +1,6 @@
 {
   "candidate": "BOOT28-PS4-FIRSTBOOT-FIX1",
-  "baseline": "/run/media/majorxghost/BOOT28_BUILD/preserved/desktop-working-candidate024q-virgl-010-2026-12-07/candidate/assembled/BOOT28-development.raw",
+  "baseline": "${BOOT28_BUILD_ROOT}/preserved/desktop-working-candidate024q-virgl-010-2026-12-07/candidate/assembled/BOOT28-development.raw",
   "kernel_base": "3938c8d97142d5cf31543aa96f864a2cf832dda0",
   "partitions": [
     {
