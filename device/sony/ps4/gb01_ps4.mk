@@ -9,7 +9,12 @@ $(call inherit-product, device/sony/ps4/device.mk)
 
 PRODUCT_NAME := gb01_ps4
 PRODUCT_DEVICE := ps4
+PRODUCT_BRAND := Sony
+PRODUCT_MODEL := PlayStation 4
 PRODUCT_MANUFACTURER := Sony
+
+TARGET_SUPPORTS_32_BIT_APPS := false
+TARGET_SUPPORTS_64_BIT_APPS := true
 
 # Ruby reports API 37 and dynamic partitions. The final framework manifest,
 # logical-partition groups, and image extents still require validation against

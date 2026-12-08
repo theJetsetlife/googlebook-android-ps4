@@ -22,6 +22,10 @@ PRODUCT_PACKAGES += \
 # fallback. Mesa GBM and any Ruby-native allocator libraries remain separate
 # integration inputs and are not replaced by these packages.
 PRODUCT_VENDOR_PROPERTIES += \
+    dalvik.vm.isa.x86_64.variant=generic \
+    ro.bionic.cpu_variant=generic \
+    ro.product.board=PS4 \
+    ro.board.platform=PS4 \
     ro.hardware.hwcomposer=drm \
     ro.vendor.hwc.use_overlay_planes=false \
     ro.vendor.hwc.drm.present_fence_not_reliable=true \

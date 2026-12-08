@@ -3,6 +3,7 @@
 # unvalidated; the existing PS4 ACK kernel is not rebuilt by this target.
 
 TARGET_BOARD_PLATFORM := ps4
+TARGET_BOOTLOADER_BOARD_NAME := PS4
 TARGET_ARCH := x86_64
 TARGET_ARCH_VARIANT := jaguar
 TARGET_CPU_VARIANT := generic

@@ -415,12 +415,13 @@ index 0000000..803bea3
 +                        DRM_MODE_PAGE_FLIP_EVENT,
 +                        reinterpret_cast<void *>(token)) != 0) {
 +      const int error = errno;
-+      if (error != EINVAL || args.seamless) {
++      if (error != EINVAL) {
 +        ALOGE("GB01: legacy page flip rejected: %d", error);
 +        return std::nullopt;
 +      }
-+      // EINVAL rejects the flip before an event is queued. A synchronous
-+      // setcrtc also handles changes to the framebuffer format or layout.
++      // The mode-changing path returns through PresentWithSetCrtc above, so
++      // this is a same-mode framebuffer update even when HWC staged a
++      // seamless config. DCE8 rejects page-flip events; recover synchronously.
 +      auto result = PresentWithSetCrtc(layer, *target_mode);
 +      if (result) {
 +        use_set_crtc_ = true;
