@@ -3,7 +3,7 @@ cd33cca7e0b16732de07ee72c9c4e393dd0150f8c22d86fe1176691f1563a7b9  device/sony/ps
 3bdbe760dc054e201022a98875fa430a066694c11e4a64abbd585e983e1f166e  device/sony/ps4/BoardConfig.mk
 89ebd7a8abe689a14ef5126c7d57a12155c939c9ccf3150562a0b8b8b71b7b90  device/sony/ps4/README.md
 368d67cfabab4b2879dc762c05f15e4f8754da872356d75c1d4f47dd20205b64  device/sony/ps4/bootargs/ps4-userdebug.args
-6de2f328f41c8b63905646b983022abfe1fc9647caace61498b5dc7a94f66b3e  device/sony/ps4/device.mk
+2a57bc4834cc8e1d477fd6297702a499552f5dffeb16a7a378d62c53c711dfc7  device/sony/ps4/device.mk
 1ce24e391c12ef73135f9dbde3e7148d9660bc8428d8b3a0abaa9faeb8c22771  device/sony/ps4/fstab/fstab.ps4
 960ba6588e3c53cbd813c40f69f32d22dbd9e40d570abd7081d3f1539b61bed8  device/sony/ps4/gb01_ps4.mk
 50b1080c059ef3c6ddfe8cfdbaca57c59b92468af8baea78414dc9009e29e20c  device/sony/ps4/init/init.ps4.rc
@@ -12,7 +12,7 @@ c1609e6eb1782a2bd557dd34199f2cbe5f85b9e8544d2ece4f40ea9ce0c7690e  device/sony/ps
 f8be9f25d93fe20fd86478455afb701cd8f5e34d94277810320b6d45c1ab33f5  device/sony/ps4/vendor/etc/init/init.adbd-killer.rc
 869c9160346ea2c276d67dbf67f56c3c7473403f6193f2028034ebf7f8cdb12c  device/sony/ps4/vintf/manifest.xml
 9c198bb3d1f42bad6ec813cd5660c75eafcfcbf6a4255fafceedfdd7d0afbadb  docs/BOOT28/aosp/manifests/android17-full-pinned.xml
-1a3e484eadbeee9eff6df8f2ec95f51dfee719a1fa7c8846ca99c10ec20b5952  docs/BOOT28/ps4-qemu-runtime-crosswalk.md
+3165dfac73f4a601d4c65dfcf76d0c80fcbf43c7d3a3879cd8b3c2a8342a5c44  docs/BOOT28/ps4-qemu-runtime-crosswalk.md
 efed59ce0ffe6003ff180b0396299e1f3e3e29db24419cb1ed295943f50817ae  docs/BOOT28/qemu/qemu-11.1.3-osxsave.patch
 d5729bd244c92afb07696bfbc0be8896a4b3853da1d7ab971b86cacbdaee586c  docs/BOOT28/qemu/qemu-11.1.3-vaes-cpuid.patch
 ff794500c1e2c7128477c8f2a890be36704b89b7f89dc44704047de96002820a  docs/BOOT28/ruby-image-bundle-candidate016-2026-12-05.json
