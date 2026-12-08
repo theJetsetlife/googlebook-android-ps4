@@ -24,6 +24,7 @@ PRODUCT_PACKAGES += \
 PRODUCT_VENDOR_PROPERTIES += \
     ro.hardware.hwcomposer=drm \
     ro.vendor.hwc.use_overlay_planes=false \
+    ro.vendor.hwc.drm.present_fence_not_reliable=true \
     debug.minigbm.amdgpu.linear_only=true
 
 PRODUCT_SYSTEM_PROPERTIES += \
