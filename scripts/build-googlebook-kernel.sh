@@ -10,6 +10,13 @@ cd "$SRC"
 version=$(awk '$1=="VERSION"{v=$3} $1=="PATCHLEVEL"{p=$3} $1=="SUBLEVEL"{s=$3} END{print v "." p "." s}' Makefile)
 [[ "$version" == 6.18.21 ]] || { echo "Expected ACK 6.18.21" >&2; exit 1; }
 git merge-base --is-ancestor 3938c8d97142d5cf31543aa96f864a2cf832dda0 HEAD || { echo "Incorrect ACK baseline" >&2; exit 1; }
+if grep -qx 'CONFIG_RUST=y' .config; then
+    for tool in ACK_LLVM RUSTC HOSTRUSTC RUST_LIB_SRC BINDGEN LIBCLANG_PATH; do
+        [[ -n "${!tool:-}" ]] || { echo "CONFIG_RUST=y requires $tool" >&2; exit 1; }
+    done
+    [[ -x "${ACK_LLVM%/}/clang" && -x "$RUSTC" && -x "$HOSTRUSTC" && -x "$BINDGEN" ]] || { echo "Pinned Rust/LLVM toolchain is incomplete" >&2; exit 1; }
+    [[ -f "$RUST_LIB_SRC/core/src/lib.rs" && -d "$LIBCLANG_PATH" ]] || { echo "Pinned Rust library or libclang is missing" >&2; exit 1; }
+fi
 python3 "$B/googlebook/check-ack-hardware.py" .config
 python3 "$B/googlebook/sync-ps4-irq.py" "$SRC" --check
 # Check resolved configuration, do not apply a generic profile or toggle the
@@ -44,12 +51,16 @@ git diff HEAD > "$OUT/source.diff"
 git ls-files --others --exclude-standard > "$OUT/untracked-files.txt"
 export KCFLAGS="-march=btver2 -mtune=btver2 -Os"
 export KAFLAGS="-march=btver2 -mtune=btver2"
-MAKE=(make LLVM=1 HOSTCFLAGS="-Wno-error=unused-but-set-global" -j"${JOBS:-$(nproc)}")
+MAKE=(make "LLVM=${ACK_LLVM:-1}" "HOSTCC=${ACK_HOSTCC:-gcc}" "HOSTCXX=${ACK_HOSTCXX:-g++}" "HOSTLD=${ACK_HOSTLD:-gcc}" "HOSTCFLAGS=${ACK_HOSTCFLAGS:--Wno-error=unused-but-set-variable}" -j"${JOBS:-$(nproc)}")
+for tool in RUSTC HOSTRUSTC RUST_LIB_SRC BINDGEN LIBCLANG_PATH; do
+    [[ -n "${!tool:-}" ]] && MAKE+=("$tool=${!tool}")
+done
 if [[ $1 == --clean-build ]]; then "${MAKE[@]}" clean; fi
-"${MAKE[@]}" bzImage 2>&1 | tee "$OUT/build.log"
+"${MAKE[@]}" bzImage modules 2>&1 | tee "$OUT/build.log"
 cmp .config "$OUT/config.before" || { echo "Kconfig changed during build; review before deployment" >&2; exit 1; }
 cp arch/x86/boot/bzImage "$OUT/bzImage"
 cp .config "$OUT/.config"
-(cd "$OUT" && sha256sum bzImage .config > SHA256SUMS)
+"${MAKE[@]}" INSTALL_MOD_PATH="$OUT/modules" modules_install 2>&1 | tee "$OUT/modules-install.log"
+(cd "$OUT" && find modules -type f -name '*.ko' -exec sha256sum {} + > modules.SHA256SUMS && sha256sum bzImage .config > SHA256SUMS)
 echo "Candidate only: $OUT/bzImage"
 echo "Keep the previously working loader and firmware delivery; no automatic deployment."

@@ -33,3 +33,5 @@ Toolchain, all from the pinned AOSP prebuilts:
 The compiler and bindgen's libclang must be the same clang. For clang builds the kernel passes the compiler's own flags to bindgen unfiltered (`rust/Makefile` filters flags only for GCC builds), so a libclang older than the compiler fails on warning options it does not know.
 
 Clang 21 is used rather than the newer AOSP clang 22 or the host's clang 23 because of a bindgen problem. With libclang 22 or newer, bindgen 0.72.0 emits an empty, one-byte struct for every type mentioned before its definition, such as `struct file_operations` or `struct inode`; 306 types were affected. The Rust kernel crate then fails with `struct ... has no field named ...`. `make rustavailable` does not detect this.
+
+The resolved PS4 profile in `googlebook/ack-build28.config` now enables Rust, ashmem, `MODVERSIONS`, `GENDWARFKSYMS`, and `LTO_NONE`, in addition to the Android base fragment. For reproducible builds, set the toolchain paths above as `ACK_LLVM`, `RUSTC`, `HOSTRUSTC`, `RUST_LIB_SRC`, `BINDGEN`, and `LIBCLANG_PATH`; the kernel builder validates and passes them to Kbuild.
