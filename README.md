@@ -2,7 +2,7 @@
 
 This repository develops an Android 17 port for the PlayStation 4 while preserving the Googlebook Ruby desktop environment. Work combines Android platform integration with the existing PS4 kernel, graphics, input, audio, and boot support.
 
-**Development status — 8 December 2026 (PS4 hardware testing underway):** On hardware, BOOT28 has reached Android Setup; boot animation, active HDMI picture and network ADB have been observed. Setup has also ANR'd and display stability remains under test. Captured logs show repeated HWC3 legacy KMS page-flip `EINVAL` failures. The targeted HWC3 service build contains synchronous `drmModeSetCrtc` recovery, confirmed in the executable with REA/Ghidra. A metadata-verified GBVENDOR EROFS candidate now contains that service and the PS4/Jaguar vendor properties; it is ready, but the HDD partition has not yet been written. Strict Jaguar QEMU TCG remains separate reference evidence: Android reaches `system_server` (acceptance level 6), and a 6 December variant reached `sys.boot_completed=1` at about 1000 s before a post-boot `system_server` watchdog tied to missing ashmem. The PS4 kernel config needs the Android base fragment (`googlebook/kernel-config/android-base-fix.config`). Liverpool acceleration and stable hardware boot completion remain unverified. See the [handoff](docs/BOOT28/HANDOFF.md).
+**Development status — 8 December 2026 (PS4 hardware testing):** BOOT28 has reached Android Setup with boot animation, active HDMI picture, and network ADB. Setup and display stability remain under hardware test. The PS4 patch stack has been rebased onto Android common mainline 7.3.0 and its native `bzImage` compiled successfully; this new kernel has not yet booted on the console. A userdebug product image, matching development vbmeta, and 3 GB VRAM/5 GB RAM boot files are staged for the authorized external HDD. See the [handoff](docs/BOOT28/HANDOFF.md).
 
 ### Evidence levels
 
@@ -17,6 +17,7 @@ Every claim in this repository is labelled by how it was established. *Implement
 | Set up a reproducible source and build environment | [Clean-room build guide](docs/BOOT28/CLEANROOM-BUILD.md) |
 | Check pinned source revisions and local-only inputs | [Source lock](docs/BOOT28/SOURCE-LOCK.md) |
 | Find project documentation by topic | [Documentation index](docs/README.md) |
+| Build the rebased PS4 mainline kernel | [`scripts/build-googlebook-mainline-kernel.sh`](scripts/build-googlebook-mainline-kernel.sh) with [`googlebook/android-mainline-build28.config`](googlebook/android-mainline-build28.config) and the [PS4 source patch](patches/kernel/boot28-ps4-android-mainline-7.3.0.patch) |
 | Rebuild a candidate from locked inputs | [`scripts/build-boot28-candidate.py`](scripts/build-boot28-candidate.py) with a recipe from [`docs/BOOT28/recipes/`](docs/BOOT28/recipes/) |
 | Check a binary for CPU-baseline code Jaguar cannot run | [`scripts/boot28-isa-guard-scan.py`](scripts/boot28-isa-guard-scan.py) (dispatch-aware) and [`scripts/boot28-isa-audit.py`](scripts/boot28-isa-audit.py) (every instruction) |
 | See which Ruby components assume ChromeOS or newer CPUs | [Ruby platform dependencies](docs/BOOT28/ruby-chromeos-platform-dependencies.md) |
@@ -29,7 +30,7 @@ Every claim in this repository is labelled by how it was established. *Implement
 | Operating system | Android 17, API 37, `userdebug` during development |
 | Desktop | Existing Googlebook Ruby environment |
 | Processor | AMD Jaguar x86_64, with compatible compiler output and runtime dispatch |
-| Kernel | Existing PS4 Android Common Kernel 6.18.21 hardware stack |
+| Kernel | Android common mainline 7.3.0 with rebased PS4 hardware patches |
 | Graphics | Liverpool/Gladius AMDGPU, Mesa RadeonSI and Minigbm |
 | Display composition | Android AIDL HWC3 with a legacy KMS path for the PS4 driver |
 | Performance target | Native 1920×1080 with frame pacing near 60 FPS |
