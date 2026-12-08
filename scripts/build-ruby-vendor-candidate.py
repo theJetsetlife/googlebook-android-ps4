@@ -96,6 +96,9 @@ def main():
                               help="raw EROFS physical GBVENDOR image mounted at /vendor")
     parser.add_argument("--replacement", action="append", default=[],
                         metavar="VENDOR_PATH=SOURCE", required=True)
+    parser.add_argument("--upsert", action="append", default=[],
+                        metavar="VENDOR_PATH=SOURCE",
+                        help="replace an existing file or add it when absent")
     parser.add_argument("--addition", action="append", default=[],
                         help="vendor/path=SOURCE: add a file that is not in the source image; "
                              "it gets uid/gid 0, mode 0644 and its parent directory's SELinux label")
@@ -141,7 +144,8 @@ def main():
         raise SystemExit("Source vendor image size differs from the declared Ruby partition")
     replacements = [parse_replacement(item) for item in args.replacement]
     additions = [parse_replacement(item) for item in args.addition]
-    targets = [str(path) for path, _ in replacements + additions]
+    upserts = [parse_replacement(item) for item in args.upsert]
+    targets = [str(path) for path, _ in replacements + additions + upserts]
     if len(set(targets)) != len(targets):
         raise SystemExit("Duplicate vendor replacement or addition target")
 
@@ -180,6 +184,13 @@ def main():
          "--preserve-perms", "--force", source_image], env=extraction_env)
     captured_xattrs = (_HELPERS.read_xattr_sidecar(source_sidecar, tree)
                        if not native_labels else {})
+
+    for relative, source in upserts:
+        destination = _HELPERS.safe_tree_path(tree, relative)
+        if destination.exists() or destination.is_symlink():
+            replacements.append((relative, source))
+        else:
+            additions.append((relative, source))
 
     artifact_records = []
     for relative, source in replacements:

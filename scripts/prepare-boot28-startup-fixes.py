@@ -48,8 +48,8 @@ def main():
     charge = (args.vendor_tree / charge_path).read_text()
     write(charge_path, 'charge-control.rc',
           replace_once(charge, '    class hal', '    class hal\n    disabled'))
-    write('etc/init/init.boot28-qemu.rc', 'empty.rc',
-          '# Native boot uses init.boot28-ps4.rc.\n')
+    inert_qemu = Path(__file__).resolve().parents[1] / 'device/sony/ps4/init/init.boot28-qemu-inert.rc'
+    write('etc/init/init.boot28-qemu.rc', 'empty.rc', inert_qemu.read_text())
     native_init = Path(__file__).resolve().parents[1] / 'device/sony/ps4/init/init.boot28-ps4.rc'
     additions = {'etc/init/init.boot28-ps4.rc': str(native_init),
                  'odm/etc/sensors/hals.conf': str((args.output / 'hals.conf').resolve())}

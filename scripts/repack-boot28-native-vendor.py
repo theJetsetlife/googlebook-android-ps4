@@ -17,11 +17,13 @@ def main():
           '--allow-fakeroot','--source-gbvendor-image',str(a.source_gbvendor.resolve()),
           '--avbtool','/usr/bin/avbtool','--fsck-erofs','/usr/bin/fsck.erofs',
           '--mkfs-erofs','/usr/bin/mkfs.erofs','--output',str(a.output.resolve())]
+    qemu_inert=repo/'device/sony/ps4/init/init.boot28-qemu-inert.rc'
     for f in sorted((a.graphics/'lib64').rglob('*')):
         if f.is_file():
             args+=['--replacement',str(f.relative_to(a.graphics))+'='+str(f.resolve())]
     args+=['--replacement','build.prop='+str((a.graphics/'build.prop').resolve()),
-           '--replacement','etc/init/init.boot28-qemu.rc='+str(native_init),
+           '--replacement','etc/init/init.boot28-qemu.rc='+str(qemu_inert),
+           '--upsert','etc/init/init.boot28-ps4.rc='+str(native_init),
            '--replacement','bin/init.adbd-killer.sh='+str((repo/'device/sony/ps4/vendor/init.adbd-killer.sh').resolve())]
     subprocess.run(args,check=True)
 if __name__=='__main__':
