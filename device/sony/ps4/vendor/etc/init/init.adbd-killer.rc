@@ -1,0 +1,18 @@
+on boot
+    start adbd_killer_init
+
+service adbd_killer_init /vendor/bin/init.adbd-killer.sh
+    class main
+    user root
+    group root ap_firmware system
+    disabled
+    oneshot
+
+# QEMU clears listen_addrs and gets TCP plus VSOCK from adbd's fallback.
+# PS4 has no VSOCK transport; bind the authenticated development listener to
+# TCP only so it is reachable over the native Ethernet interface.
+on property:ro.vendor.adbd.unsafe=1
+    setprop ro.vendor.adbd.killer.called 1
+    setprop service.adb.listen_addrs tcp:5555
+    stop adbd
+    start adbd

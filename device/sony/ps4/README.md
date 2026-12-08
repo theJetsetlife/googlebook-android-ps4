@@ -26,8 +26,10 @@ components. This is not a complete or boot-tested PS4 product image.
   minimal `GBLOG` mount action based on the existing staged integration.
 - Stages a local Android-format ADB public key through `PRODUCT_ADB_KEYS`; the
   `adb_keys` module compiled and its product-partition output matches the staged
-  source. The userdebug product config requests authenticated ADB TCP on 5555;
-  ADB is reachable through the PS4 Ethernet interface on the local network.
+  source. The userdebug product requests authenticated TCP ADB on port 5555.
+  Its PS4 vendor init rule explicitly requests `tcp:5555`, avoiding AOSP adbd's
+  VSOCK fallback used by QEMU. Native network reachability still needs hardware
+  boot evidence.
 - Provides an empty VINTF device manifest with the observed Ruby target level.
   It makes no HAL claims.
 - Provides a hash-checked local Ruby configuration-input manifest. Signing keys
@@ -37,11 +39,11 @@ components. This is not a complete or boot-tested PS4 product image.
 
 ## Not yet established
 
-- The targeted PS4 build compiled HWC3, the Minigbm AIDL allocator and
-  stable-C mapper, init, apexd, runtime/ADB APEX packages, device adbd, and
-  logpersist. Exact outputs and hashes are in the [build report](../../../docs/BOOT28/build-reports/ps4-targeted-components-2026-12-04.json).
-  No complete system/vendor/boot image has been assembled from these outputs,
-  and no PS4 runtime behavior is established.
+- A native ACK kernel, initramfs, userdebug Android image and PS4-specific
+  partition candidate have been assembled and installed on the designated
+  external HDD. The build-5 boot bundle and initialization partitions have
+  readback evidence. Native PS4 boot completion, Ethernet ADB connectivity and
+  desktop readiness remain unverified.
 - Kati warned that OTA VINTF kernel requirements are enabled while this product
   supplies its kernel externally. Define verified prebuilt-kernel metadata or
   resolve the OTA requirement before image/package assembly.
@@ -51,14 +53,10 @@ components. This is not a complete or boot-tested PS4 product image.
 - `GBLOG` mounting and SELinux behavior are not tested. `logpersist.start` is
   sourced from AOSP and configured here, but its operation has not been tested
   on the PS4 candidate.
-- The permissive boot-argument fragment is not wired into the existing PS4
-  boot-bundle assembler. `userdebug` product registration does not by itself
-  prove root ADB, permissive SELinux, or persistent AVC collection. The TCP
-  property was added after the `adb_keys` module build and still needs the
-  next product graph/image build.
-- Neither ADB authentication nor root access has been tested in a booted QEMU
-  or PS4 guest. The public key stays local; no private ADB key is copied or
-  committed.
+- Offline image inspection confirms `ro.debuggable=1`, `ro.secure=1`, the
+  authenticated product ADB key and the TCP/5555 property. Prior native logs
+  show the ADB guard restarted adbd onto external TCP, but do not prove current
+  HDD network reachability or a complete build-5 boot.
 - Audio, networking, USB, KeyMint, Gatekeeper, SharedSecret, SecureClock, and
   Weaver integration remains pending. HWC3 and Minigbm are selected with their
   upstream module-provided init and VINTF fragments; runtime registration and
@@ -68,8 +66,8 @@ components. This is not a complete or boot-tested PS4 product image.
   partitions are included in the private release bundle described below. The
   optional `vendor/gb01/ruby/ruby.mk` hook has no implementation until its
   inputs and ABI are reviewed.
-- `checkvintf`, `secilc`, init validation, and hardware behavior have not been
-  tested against this product.
+- The final QEMU-to-PS4 runtime mapping and evidence are recorded in the
+  [runtime crosswalk](../../../docs/BOOT28/ps4-qemu-runtime-crosswalk.md).
 
 ## Local Ruby source inputs
 

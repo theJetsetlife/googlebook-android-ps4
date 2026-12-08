@@ -18,11 +18,13 @@ def main():
           '--avbtool','/usr/bin/avbtool','--fsck-erofs','/usr/bin/fsck.erofs',
           '--mkfs-erofs','/usr/bin/mkfs.erofs','--output',str(a.output.resolve())]
     qemu_inert=repo/'device/sony/ps4/init/init.boot28-qemu-inert.rc'
+    adb_init=repo/'device/sony/ps4/vendor/etc/init/init.adbd-killer.rc'
     for f in sorted((a.graphics/'lib64').rglob('*')):
         if f.is_file():
             args+=['--replacement',str(f.relative_to(a.graphics))+'='+str(f.resolve())]
     args+=['--replacement','build.prop='+str((a.graphics/'build.prop').resolve()),
            '--replacement','etc/init/init.boot28-qemu.rc='+str(qemu_inert),
+           '--replacement','etc/init/init.adbd-killer.rc='+str(adb_init),
            '--upsert','etc/init/init.boot28-ps4.rc='+str(native_init),
            '--replacement','bin/init.adbd-killer.sh='+str((repo/'device/sony/ps4/vendor/init.adbd-killer.sh').resolve())]
     subprocess.run(args,check=True)

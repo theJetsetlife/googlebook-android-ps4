@@ -16,6 +16,7 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPT = ROOT / "device/sony/ps4/vendor/init.adbd-killer.sh"
+INIT_RC = ROOT / "device/sony/ps4/vendor/etc/init/init.adbd-killer.rc"
 # The property contract this script must keep speaking.
 TRIGGER_PROPERTY = "ro.vendor.adbd.unsafe"
 
@@ -75,6 +76,13 @@ class ADBGuardDecisionTests(unittest.TestCase):
 
 
 class ADBGuardContractTests(unittest.TestCase):
+    def test_native_trigger_binds_only_tcp_on_ps4(self):
+        rc = INIT_RC.read_text(encoding="utf-8")
+        trigger = rc.split("on property:ro.vendor.adbd.unsafe=1", 1)[1]
+        self.assertIn("setprop service.adb.listen_addrs tcp:5555", trigger)
+        self.assertNotIn('setprop service.adb.listen_addrs ""', trigger)
+        self.assertNotIn("vsock:", trigger)
+
     def test_script_does_not_depend_on_chromeos_firmware_tooling(self):
         body = SCRIPT.read_text(encoding="utf-8")
         decision = body[body.index("ADB_ENABLED=0"):]
