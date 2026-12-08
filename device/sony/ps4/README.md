@@ -49,11 +49,10 @@ components. This is not a complete or boot-tested PS4 product image.
 
 ## Not yet established
 
-- A native ACK kernel, initramfs, userdebug Android image and PS4-specific
-  partition candidate have been assembled and installed on the designated
-  external HDD. The build-5 boot bundle and initialization partitions have
-  readback evidence. Native PS4 boot completion, Ethernet ADB connectivity and
-  desktop readiness remain unverified.
+- The PS4 hardware test has reached Android Setup. Boot animation, active HDMI
+  picture and network ADB have been observed, but setup has ANR'd and display
+  stability remains under test. Stable setup completion and desktop readiness
+  are not established.
 - Kati warned that OTA VINTF kernel requirements are enabled while this product
   supplies its kernel externally. Define verified prebuilt-kernel metadata or
   resolve the OTA requirement before image/package assembly.
@@ -64,9 +63,9 @@ components. This is not a complete or boot-tested PS4 product image.
   sourced from AOSP and configured here, but its operation has not been tested
   on the PS4 candidate.
 - Offline image inspection confirms `ro.debuggable=1`, `ro.secure=1`, the
-  authenticated product ADB key and the TCP/5555 property. Prior native logs
-  show the ADB guard restarted adbd onto external TCP, but do not prove current
-  HDD network reachability or a complete build-5 boot.
+  authenticated product ADB key and the TCP/5555 property. Hardware tests have
+  observed network ADB, but its availability and complete boot stability still
+  need confirmation across startup.
 - Audio, networking, USB, KeyMint, Gatekeeper, SharedSecret, SecureClock, and
   Weaver integration remains pending. HWC3 and Minigbm are selected with their
   upstream module-provided init and VINTF fragments; runtime registration and
