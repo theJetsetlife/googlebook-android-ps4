@@ -27,7 +27,7 @@ components. This is not a complete or boot-tested PS4 product image.
 - Stages a local Android-format ADB public key through `PRODUCT_ADB_KEYS`; the
   `adb_keys` module compiled and its product-partition output matches the staged
   source. The userdebug product config requests authenticated ADB TCP on 5555;
-  the QEMU harness restricts host forwarding to loopback.
+  ADB is reachable through the PS4 Ethernet interface on the local network.
 - Provides an empty VINTF device manifest with the observed Ruby target level.
   It makes no HAL claims.
 - Provides a hash-checked local Ruby configuration-input manifest. Signing keys

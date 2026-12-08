@@ -39,8 +39,8 @@ ADB_KEY_PRODUCT_BLOCK = (
     b"PRODUCT_ADB_KEYS := device/sony/ps4/adb_keys\n\n"
 )
 ADB_TCP_PRODUCT_BLOCK = (
-    b"\n# This product is userdebug-only. ADB remains key-authenticated, while QEMU's\n"
-    b"# restricted user network forwards the service only through a host loopback port.\n"
+    b"\n# This product is userdebug-only. ADB remains key-authenticated and is exposed\n"
+    b"# through the PS4 Ethernet interface on the local network.\n"
     b"PRODUCT_PRODUCT_PROPERTIES += \\\n"
     b"    persist.adb.tcp.port=5555\n"
 )

@@ -32,7 +32,7 @@ PRODUCT_SYSTEM_PROPERTIES += \
     persist.logd.logpersistd.size=32 \
     persist.logd.logpersistd.rotate_kbytes=4096
 
-# This product is userdebug-only. ADB remains key-authenticated, while QEMU's
-# restricted user network forwards the service only through a host loopback port.
+# This product is userdebug-only. ADB remains key-authenticated and is exposed
+# through the PS4 Ethernet interface on the local network.
 PRODUCT_PRODUCT_PROPERTIES += \
     persist.adb.tcp.port=5555

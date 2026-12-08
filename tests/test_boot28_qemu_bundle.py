@@ -1,10 +1,12 @@
 import importlib.util
 from pathlib import Path
 import stat
+import sys
 import unittest
 
 
 SCRIPT = Path(__file__).resolve().parents[1] / "scripts/prepare-boot28-qemu-bundle.py"
+sys.path.insert(0, str(SCRIPT.parent))
 SPEC = importlib.util.spec_from_file_location("boot28_qemu_bundle", SCRIPT)
 MODULE = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(MODULE)

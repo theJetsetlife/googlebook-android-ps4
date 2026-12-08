@@ -3,12 +3,12 @@
 import argparse
 import gzip
 import hashlib
-import importlib.util
 import json
 from pathlib import Path
 import shutil
 import struct
 import subprocess
+from boot28_initramfs import parse_newc
 
 def sha(path):
     with path.open('rb') as stream:
@@ -40,10 +40,7 @@ def main():
     shutil.copyfile(a.config, bundle/'kernel.config')
     for name in ('initramfs.cpio.gz', 'vram.txt'):
         shutil.copyfile(a.boot_bundle/name, bundle/name)
-    spec = importlib.util.spec_from_file_location('ramdisk', Path(__file__).with_name('prepare-boot28-qemu-bundle.py'))
-    helper = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(helper)
-    entries, _ = helper.parse_newc(gzip.decompress((bundle/'initramfs.cpio.gz').read_bytes()))
+    entries, _ = parse_newc(gzip.decompress((bundle/'initramfs.cpio.gz').read_bytes()))
     fstabs = [e['payload'] for e in entries if e['name']=='first_stage_ramdisk/fstab.android-desktop']
     if not fstabs or b'/dev/block/by-name/GBVENDOR /vendor erofs' not in fstabs[-1] or b'/dev/block/by-name/GBRUNCH /oem ext4' not in fstabs[-1]:
         raise SystemExit('Native first-stage fstab mappings missing')
