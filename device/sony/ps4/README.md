@@ -16,12 +16,22 @@ components. This is not a complete or boot-tested PS4 product image.
   see the [product graph report](../../../docs/BOOT28/reports/product-graph-2026-12-04.json).
 - Uses x86_64, the Jaguar architecture variant, and generic CPU runtime
   dispatch. The existing PS4 ACK kernel and loader remain external inputs.
+- Identifies the retail product as Sony PlayStation 4 (`PS4`) while keeping
+  Android's internal `PRODUCT_DEVICE` and board-platform selectors lowercase
+  (`ps4`). Uses the generic Bionic and ART CPU variants so the image does not
+  advertise Panther Lake instructions on Jaguar. The product is configured for
+  a 64-bit-only app ABI.
 - Records the Ruby-observed Android API 37 and dynamic-partition mode.
 - Provides the two direct PS4 partition mappings supported by the local
   layout: `GBVENDOR` as EROFS at `/vendor` and `GBRUNCH` as ext4 at `/oem`.
 - Selects AOSP HWC3 with the PS4 legacy KMS backend, Minigbm's AIDL allocator
   and stable-C mapper, and `logpersist.start` with bounded rotation and all log
   buffers. HWC3 overlays are disabled and linear scanout is selected.
+- On 8 December, the targeted Android 17 HWC3 service build compiled a fallback
+  from legacy KMS page-flip `EINVAL` to synchronous `drmModeSetCrtc`. REA/Ghidra
+  inspection confirmed the recovery path is present in that executable. This
+  verifies the built artifact only; the updated service has not yet been packed
+  into GBVENDOR or retested on the PS4.
 - Provides a development-only SELinux permissive boot-argument fragment and a
   minimal `GBLOG` mount action based on the existing staged integration.
 - Stages a local Android-format ADB public key through `PRODUCT_ADB_KEYS`; the
@@ -61,6 +71,9 @@ components. This is not a complete or boot-tested PS4 product image.
   Weaver integration remains pending. HWC3 and Minigbm are selected with their
   upstream module-provided init and VINTF fragments; runtime registration and
   policy compatibility remain unverified.
+- The 8 December HWC3 service build was a targeted component build, not a full
+  product image build. The compiled service has not replaced the current
+  GBVENDOR image on the external HDD.
 - This product scaffold does not itself stage Ruby system/app/library payloads,
   firmware, or signing keys. The required Googlebook/Ruby base disk and source
   partitions are included in the private release bundle described below. The
