@@ -1,7 +1,31 @@
 diff --git a/drivers/gpu/drm/amd/amdgpu/atombios_dp.c b/drivers/gpu/drm/amd/amdgpu/atombios_dp.c
 --- a/drivers/gpu/drm/amd/amdgpu/atombios_dp.c
 +++ b/drivers/gpu/drm/amd/amdgpu/atombios_dp.c
-@@ -805,5 +805,30 @@
+@@ -630,8 +630,10 @@
+ 
+ 	udelay(400);
+ 
+-	if (dp_info->skip_status_check)
++	if (dp_info->skip_status_check) {
++		drm_dp_link_train_clock_recovery_delay(dp_info->aux, dp_info->dpcd);
+ 		return 0;
++	}
+ 
+ 	/* clock recovery loop */
+ 	clock_recovery = false;
+@@ -699,8 +701,10 @@
+ 	else
+ 		amdgpu_atombios_dp_set_tp(dp_info, DP_TRAINING_PATTERN_2);
+ 
+-	if (dp_info->skip_status_check)
++	if (dp_info->skip_status_check) {
++		drm_dp_link_train_channel_eq_delay(dp_info->aux, dp_info->dpcd);
+ 		return 0;
++	}
+ 
+ 	/* channel equalization loop */
+ 	dp_info->tries = 0;
+@@ -805,5 +809,30 @@
  	if (!ret)
  		ret = amdgpu_atombios_dp_link_train_ce(&dp_info);
  	finish_ret = amdgpu_atombios_dp_link_train_finish(&dp_info);
@@ -43,7 +67,15 @@ diff --git a/drivers/gpu/drm/amd/amdgpu/ps4_bridge.c b/drivers/gpu/drm/amd/amdgp
  
  #include <drm/drm_bridge.h>
  #include <drm/drm_encoder.h>
-@@ -456,6 +457,9 @@
+@@ -189,7 +190,6 @@
+ 	bool enabling;
+ 
+ 	bool hdmi_events;
+-	bool hdmi_event_seen;
+ 	enum drm_connector_status hdmi_status;
+ 	u8 *hdmi_edid;
+ 	size_t hdmi_edid_size;
+@@ -456,6 +456,9 @@
  	struct drm_encoder *encoder = mn_bridge->encoder;
  	struct amdgpu_connector *amdgpu_connector;
  	struct amdgpu_connector_atom_dig *dig_connector;
@@ -53,7 +85,7 @@ diff --git a/drivers/gpu/drm/amd/amdgpu/ps4_bridge.c b/drivers/gpu/drm/amd/amdgp
  	int ret;
  
  	if (!connector || !encoder)
-@@ -499,6 +503,55 @@
+@@ -499,6 +502,60 @@
  	 */
  	amdgpu_atombios_encoder_setup_dig_encoder(encoder,
  					       ATOM_ENCODER_CMD_DP_VIDEO_ON, 0);
@@ -91,8 +123,9 @@ diff --git a/drivers/gpu/drm/amd/amdgpu/ps4_bridge.c b/drivers/gpu/drm/amd/amdgp
 +			}
 +			if (ret || link_status_ret) {
 +				drm_warn(connector->dev,
-+					 "ps4_bridge: retry status read failed (train=%d status=%d); link remains enabled\n",
++					 "ps4_bridge: retry failed (train=%d status=%d)\n",
 +					 ret, link_status_ret);
++				return ret ? ret : link_status_ret;
 +			} else {
 +				clock_recovery = drm_dp_clock_recovery_ok(
 +					link_status, dig_connector->dp_lane_count);
@@ -103,9 +136,142 @@ diff --git a/drivers/gpu/drm/amd/amdgpu/ps4_bridge.c b/drivers/gpu/drm/amd/amdgp
 +					 link_status[0], link_status[1], link_status[2],
 +					 link_status[3], link_status[4], link_status[5],
 +					 clock_recovery, channel_eq);
++				if ((link_status[0] || link_status[1] ||
++				     link_status[2] || link_status[3]) &&
++				    (!clock_recovery || !channel_eq))
++					return -EIO;
 +			}
 +		}
 +	}
  	drm_info(connector->dev, "ps4_bridge: configured DP link %u lanes at %u kHz\n",
  		 dig_connector->dp_lane_count, dig_connector->dp_clock);
  	return 0;
+@@ -1203,62 +1260,54 @@
+ 				  u16 length)
+ {
+ 	struct ps4_bridge *mn_bridge = ctx;
+-	const u8 *edid = data + PS4_BRIDGE_EVENT_HEADER_SIZE;
++	enum drm_connector_status status;
++	const u8 *edid;
+ 	unsigned int blocks;
+-	u16 edid_size;
+-	u8 *copy;
+-	u8 code;
++	u16 edid_size = 0;
++	u8 *copy = NULL;
+ 
+ 	if (length < PS4_BRIDGE_EVENT_HEADER_SIZE ||
+ 	    data[0] != PS4_BRIDGE_ICC_SERVICE)
+ 		return;
+ 
+-	code = data[1];
+-	edid_size = get_unaligned_le16(data + 2);
+-	if (edid_size > length - PS4_BRIDGE_EVENT_HEADER_SIZE)
+-		return;
+-
+-	switch (code) {
++	switch (data[1]) {
+ 	case PS4_BRIDGE_EVENT_UNPLUG:
+-		mutex_lock(&mn_bridge->mutex);
+-		kfree(mn_bridge->hdmi_edid);
+-		mn_bridge->hdmi_edid = NULL;
+-		mn_bridge->hdmi_edid_size = 0;
+-		mn_bridge->hdmi_status = connector_status_disconnected;
+-		mn_bridge->hdmi_event_seen = true;
+-		mutex_unlock(&mn_bridge->mutex);
+-		DRM_DEBUG_KMS("ps4_bridge: hdmi unplug\n");
++		status = connector_status_disconnected;
+ 		break;
+ 	case PS4_BRIDGE_EVENT_PLUG:
++		status = connector_status_connected;
++		edid = data + PS4_BRIDGE_EVENT_HEADER_SIZE;
++		edid_size = get_unaligned_le16(data + 2);
+ 		blocks = edid_size / EDID_LENGTH;
+-		if (!blocks || blocks > PS4_BRIDGE_EVENT_MAX_BLOCKS ||
+-		    edid_size % EDID_LENGTH ||
+-		    !ps4_bridge_edid_blocks_valid(edid, blocks)) {
+-			DRM_ERROR("ps4_bridge: hdmi plug with a bad edid (%u bytes)\n",
+-				  edid_size);
+-			return;
+-		}
+-		copy = kmemdup(edid, edid_size, GFP_KERNEL);
+-		if (!copy)
+-			return;
+-		if (copy[0] && !memchr_inv(copy + 1, 0xff, 6) && !copy[7]) {
++		if (edid_size <= length - PS4_BRIDGE_EVENT_HEADER_SIZE &&
++		    blocks && blocks <= PS4_BRIDGE_EVENT_MAX_BLOCKS &&
++		    !(edid_size % EDID_LENGTH) &&
++		    ps4_bridge_edid_blocks_valid(edid, blocks))
++			copy = kmemdup(edid, edid_size, GFP_KERNEL);
++		if (copy && copy[0] && !memchr_inv(copy + 1, 0xff, 6) && !copy[7]) {
+ 			copy[EDID_LENGTH - 1] += copy[0];
+ 			copy[0] = 0;
+ 		}
+-		mutex_lock(&mn_bridge->mutex);
+-		kfree(mn_bridge->hdmi_edid);
+-		mn_bridge->hdmi_edid = copy;
+-		mn_bridge->hdmi_edid_size = edid_size;
+-		mn_bridge->hdmi_status = connector_status_connected;
+-		mn_bridge->hdmi_event_seen = true;
+-		mutex_unlock(&mn_bridge->mutex);
+-		DRM_DEBUG_KMS("ps4_bridge: hdmi plug, %u edid blocks\n", blocks);
++		if (!copy)
++			drm_dbg_kms(mn_bridge->connector->dev,
++				    "ps4_bridge: HDMI plug without cached EDID, probing live\n");
+ 		break;
+ 	default:
+-		DRM_DEBUG_KMS("ps4_bridge: hdmi event %u ignored\n", code);
+ 		return;
+ 	}
+ 
++	/* HPD describes cable presence independently of the optional EDID.
++	 * get_modes() can read the sink again after a plug without a cache.
++	 */
++	mutex_lock(&mn_bridge->mutex);
++	kfree(mn_bridge->hdmi_edid);
++	mn_bridge->hdmi_edid = copy;
++	mn_bridge->hdmi_edid_size = copy ? edid_size : 0;
++	mn_bridge->hdmi_status = status;
++	mutex_unlock(&mn_bridge->mutex);
++
++	drm_dbg_kms(mn_bridge->connector->dev, "ps4_bridge: HDMI %s, cached EDID %u bytes\n",
++		    drm_get_connector_status_name(status), copy ? edid_size : 0);
+ 	drm_kms_helper_connector_hotplug_event(mn_bridge->connector);
+ }
+ 
+@@ -1287,7 +1336,6 @@
+ 					     ps4_bridge_hdmi_event, mn_bridge))
+ 		return;
+ 	mn_bridge->hdmi_events = true;
+-	mn_bridge->hdmi_status = connector_status_unknown;
+ 	if (devm_add_action_or_reset(dev, ps4_bridge_events_stop, mn_bridge))
+ 		return;
+ 	if (ps4_bridge_set_event_control(mn_bridge, 1))
+@@ -1452,13 +1500,17 @@
+ 	struct ps4_bridge *mn_bridge = g_bridge;
+ 	struct amdgpu_connector *amdgpu_connector = to_amdgpu_connector(connector);
+ 	struct amdgpu_connector_atom_dig *dig_connector = amdgpu_connector->con_priv;
++	enum drm_connector_status status;
+ 	int dpcd_ret = -ENODEV;
+ 
+ 	if (!mn_bridge)
+ 		return connector_status_disconnected;
+ 
+-	if (READ_ONCE(mn_bridge->hdmi_event_seen))
+-		return READ_ONCE(mn_bridge->hdmi_status);
++	mutex_lock(&mn_bridge->mutex);
++	status = mn_bridge->hdmi_status;
++	mutex_unlock(&mn_bridge->mutex);
++	if (status != connector_status_unknown)
++		return status;
+ 
+ 	if (!force)
+ 		return connector->status;
+@@ -1583,6 +1635,7 @@
+ 		return ret;
+ 
+ 	mutex_init(&mn_bridge->mutex);
++	mn_bridge->hdmi_status = connector_status_unknown;
+ 
+ 	mn_bridge->encoder = encoder;
+ 	mn_bridge->connector = connector;

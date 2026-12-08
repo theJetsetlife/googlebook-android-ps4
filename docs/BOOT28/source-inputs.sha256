@@ -60,4 +60,4 @@ f6584c6009bed0ad632f3f6678ff3ca95d681680eb3fba9065577ee21ad7c73d  scripts/test-q
 1bc1b79f24ca228e23839fe02c29a363efa6aed74e6b3ea43a50fca3fd92e6b3  tests/fixtures/vaes-cpuid-boot.S
 133e94a4646077713376e98129793a58189ec54420d0b96fcf12ebe6ff4791d5  tests/test_ps4_adbd_killer.py
 ef1152559b6b00252627cc388195d721abd285cea8e0b395fe9f23311389725c  device/sony/ps4/init/init.boot28-ps4.rc
-79cc9e71cdb2124df00f0305083f5770cb6157198c569a0033f9a8c00a27e28c  patches/kernel/boot28-ps4-display-setup-recovery.patch
+3e8e2b7c6743e1474b1a4b466092278e8f337793b4ef7b809bddd61d63d3d23c  patches/kernel/boot28-ps4-display-setup-recovery.patch
