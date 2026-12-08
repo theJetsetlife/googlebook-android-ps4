@@ -259,10 +259,10 @@ index 1c5b7e1..e85caeb 100644
      if (plane->IsCrtcSupported(*crtc->Get())) {
 diff --git a/drm/DrmLegacyCommitSink.cpp b/drm/DrmLegacyCommitSink.cpp
 new file mode 100644
-index 0000000..a8f34d9
+index 0000000..803bea3
 --- /dev/null
 +++ b/drm/DrmLegacyCommitSink.cpp
-@@ -0,0 +1,220 @@
+@@ -0,0 +1,240 @@
 +// SPDX-License-Identifier: Apache-2.0
 +#include "drm/DrmLegacyCommitSink.h"
 +
@@ -406,28 +406,27 @@ index 0000000..a8f34d9
 +    auto target_mode = args.display_mode ? args.display_mode : mode_;
 +    if (!active_ || (args.display_mode &&
 +        (!mode_ || !(*mode_ == args.display_mode->GetRawMode())))) {
-+      auto raw = target_mode->GetRawMode();
-+      uint32_t connector = pipe_->connector->Get()->GetId();
-+      if (drmModeSetCrtc(Fd(), Crtc(), layer.fb->GetFbId(), 0, 0,
-+                         &connector, 1, &raw) != 0) {
-+        ALOGE("GB01: legacy modeset failed: %d", errno);
-+        return std::nullopt;
-+      }
-+      mode_ = target_mode;
-+      current_ = layer.fb;
-+      active_ = true;
-+      ALOGI("GB01: legacy modeset accepted %ux%u; HDMI signal unverified",
-+            unsigned(raw.hdisplay), unsigned(raw.vdisplay));
-+      // Blocking legacy modeset has completed, no outstanding present fence.
-+      return AtomicCommitResult{};
++      return PresentWithSetCrtc(layer, *target_mode);
 +    }
++    if (use_set_crtc_) return PresentWithSetCrtc(layer, *target_mode);
 +
 +    uintptr_t token = next_token.fetch_add(1);
 +    if (drmModePageFlip(Fd(), Crtc(), layer.fb->GetFbId(),
 +                        DRM_MODE_PAGE_FLIP_EVENT,
 +                        reinterpret_cast<void *>(token)) != 0) {
-+      ALOGE("GB01: legacy page flip rejected: %d", errno);
-+      return std::nullopt;
++      const int error = errno;
++      if (error != EINVAL || args.seamless) {
++        ALOGE("GB01: legacy page flip rejected: %d", error);
++        return std::nullopt;
++      }
++      // EINVAL rejects the flip before an event is queued. A synchronous
++      // setcrtc also handles changes to the framebuffer format or layout.
++      auto result = PresentWithSetCrtc(layer, *target_mode);
++      if (result) {
++        use_set_crtc_ = true;
++        ALOGI("GB01: page flip EINVAL recovered with legacy setcrtc");
++      }
++      return result;
 +    }
 +    pending_ = layer.fb;
 +    if (!WaitForFlip(Fd(), token)) {
@@ -453,6 +452,26 @@ index 0000000..a8f34d9
 +  }
 +
 + private:
++  std::optional<AtomicCommitResult> PresentWithSetCrtc(
++      const LayerData &layer, const DrmMode &mode) {
++    auto raw = mode.GetRawMode();
++    uint32_t connector = pipe_->connector->Get()->GetId();
++    if (drmModeSetCrtc(Fd(), Crtc(), layer.fb->GetFbId(), 0, 0,
++                       &connector, 1, &raw) != 0) {
++      ALOGE("GB01: legacy modeset failed: %d", errno);
++      return std::nullopt;
++    }
++    if (!active_ || !mode_ || !(*mode_ == raw)) {
++      ALOGI("GB01: legacy modeset accepted %ux%u; HDMI signal unverified",
++            unsigned(raw.hdisplay), unsigned(raw.vdisplay));
++      use_set_crtc_ = false;
++    }
++    mode_ = mode;
++    current_ = layer.fb;
++    active_ = true;
++    return AtomicCommitResult{};
++  }
++
 +  int Fd() const { return *pipe_->device->GetFd(); }
 +  uint32_t Crtc() const { return pipe_->crtc->Get()->GetId(); }
 +  bool Disable() {
@@ -471,6 +490,7 @@ index 0000000..a8f34d9
 +  DrmDisplayPipeline *const pipe_;
 +  bool active_ = false;
 +  bool poisoned_ = false;
++  bool use_set_crtc_ = false;
 +  bool first_flip_ = false;
 +  std::optional<DrmMode> mode_;
 +  std::shared_ptr<IDrmFbIdHandle> current_;
