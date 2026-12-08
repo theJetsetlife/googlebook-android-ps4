@@ -8,7 +8,7 @@ do not establish PS4 hardware boot completion.
 | --- | --- | --- | --- |
 | Jaguar userspace | Candidate 010 replaces Ruby `libcrypto`, `libssl`, `libz`, and `libhwui` with Jaguar-compatible builds. The `libhwui` binary preserves Ruby's JNI/frame-info contract. | The native candidate uses candidate 010 as its system-image baseline, retaining those shared runtime fixes. The native GPU stack is supplied separately in GBVENDOR. | Carried forward; no second Android rebuild needed. |
 | Graphics | VirGL GBM, Gallium, Minigbm, EGL/GLES and Vulkan artifacts; `--virtio-gpu-gl`. | Native Mesa 26.3.1 for AMDGPU/Liverpool, legacy-KMS HWC3, Minigbm AIDL/stable-C mapper, overlays disabled and linear scanout. These libraries are in the physical GBVENDOR image. | Native libraries assembled; GBVENDOR readback verified. |
-| Init and suspend | QEMU init sets `ro.hw_timeout_multiplier`; QEMU awake variant holds a session wake lock to avoid a QEMU virtio queue stall after emulated suspend. | `init.boot28-qemu.rc` is inert. `init.boot28-ps4.rc` imports `/oem/init.gbrunch.rc` and clears the unsupported Perfetto VSOCK relay. No emulator-wide wake lock or timeout multiplier is installed. | Correctly excluded as emulator-only. |
+| Init, suspend and HDMI | QEMU init sets `ro.hw_timeout_multiplier`; its awake variant holds a session wake lock for QEMU virtio. | PS4 init now sets `ro.hw_timeout_multiplier=4` before service startup and keeps the display awake after boot completion. ACK records post-training DPCD lane status and retries once only when a readable nonzero status reports failed CR/EQ; unavailable fixed-link status remains nonfatal. | Rebuilt in the native display/setup candidate; physical TV output awaits deployment. |
 | ADB transport | Probe uses `--adb-vsock-cid 3`. QEMU's empty ADB address property falls back to TCP plus VSOCK. | Userdebug sets `ro.debuggable=1`, keeps `ro.secure=1`, stages the operator key and requests TCP/5555. The PS4 vendor init rule now explicitly sets `service.adb.listen_addrs=tcp:5555`, avoiding the VSOCK fallback. | Source and vendor image updated; hardware reachability awaits one full native boot. |
 | Camera startup | The two Ruby camera provider services are prevented from restart-looping on Jaguar-incompatible OpenCV binaries. | The same vendor init overlays remain in the PS4 GBVENDOR image; camera providers do not auto-start into the known crash path. | Shared Jaguar runtime safeguard carried forward. |
 | Kernel and handoff | QEMU boots its own kernel/initramfs directly and includes emulated virtio devices. | PS4 uses the ACK 6.18.21 build-5 kernel, the native initramfs/fstab, and the GoldHEN recovery-v2 loader reading four files from FAT32 EFI-SYSTEM. Config enables AMDGPU, USB storage/UAS, USB HID and native HCI/network drivers; VSOCKETS and Virtio GPU are disabled. Generic virtio block/net/input drivers remain compiled but have no PS4 devices to bind. | Kernel, boot files and native layout staged; no full native boot after build 5 yet. |
@@ -18,12 +18,15 @@ do not establish PS4 hardware boot completion.
 
 ## Current native candidate
 
-Candidate `BOOT28-PS4-ANDROID-RUNTIME-BUILD5-NATIVE-INIT-FIX1` uses kernel
-SHA-256 `2d0945b124dd32b740f92b8df6b6bca5c3afe6897bf9bffd2f33578ccd5e9aaf`.
-The previous candidate GBVENDOR payload was
-`73a17e6a265504e0af37d228677666997e7a394efbfbb734e85bc543e9a01ee5`; this
-crosswalk change replaces its ADB init rule and regenerates GBVENDOR plus the
-assembled raw candidate. EFI-SYSTEM and GBRUNCH are unchanged by that ADB rule. The regenerated PS4 raw candidate SHA-256 is `2e358b90bd2c25b3155003ae7bef864d08ad87b4e2ca95fc962f114c804d379f`, and HDD GBVENDOR readback SHA-256 is `a076218215d55e71322b566540f7cd53af8489094c5960c92e6f2ea1c3545772`.
+The display/setup recovery candidate is in `outputs/boot28-display-fix/final`. Its
+ACK 6.18.21 kernel SHA-256 is
+`270d4eabfa85f2ef7aa2979453e69eb3af07815fec5086adbb077bc8cfaadc99`, its
+GBVENDOR EROFS SHA-256 is
+`84ddbff8d3d09b38ab7eee16402c5e394a81f8f9fb74e0d88b797cc7c32d772e`, and its
+assembled raw candidate SHA-256 is
+`14ae743fd4b59224cca85021a71cb50f4bc36ad7f42518b1201b70563089266a`.
+The refreshed FAT32 image carries the same bzImage hash. It is staged locally;
+no HDD readback has been made for this candidate.
 
 Native boot acceptance remains a single integrated milestone: reach
 `sys.boot_completed=1`, keep `system_server` alive, confirm SurfaceFlinger/HWC3

@@ -1,5 +1,14 @@
 import /oem/init.gbrunch.rc
 
+# Native Jaguar startup is slower than the stock Chromebook hardware profile.
+# Scale process-start and bind timeouts so Android Setup / GMS can finish loading.
+on early-init
+    setprop ro.hw_timeout_multiplier 4
+
+# Keep the HDMI/GPU path awake during first-boot setup; PS4 remains AC powered.
+on property:sys.boot_completed=1
+    exec_background -- /system/bin/svc power stayon true
+
 # Native tracing uses Android's local producer/consumer sockets.
 on early-init
     setprop traced.relay_producer_port ""

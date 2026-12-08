@@ -34,6 +34,7 @@ git clone --branch android17-6.18-2026-06_r52 \
     https://android.googlesource.com/kernel/common $KERNEL_SOURCE
 git -C $KERNEL_SOURCE rev-parse HEAD
 git -C $KERNEL_SOURCE apply $PROJECT_ROOT/patches/kernel/boot28-ps4-ack-6.18.21.patch
+git -C $KERNEL_SOURCE apply $PROJECT_ROOT/patches/kernel/boot28-ps4-display-setup-recovery.patch
 cp $PROJECT_ROOT/googlebook/ack-build28.config $KERNEL_SOURCE/.config
 ```
 
@@ -46,6 +47,7 @@ git clone --branch android17-6.18-2026-06_r52 \
     https://android.googlesource.com/kernel/common "$KERNEL_SOURCE"
 git -C "$KERNEL_SOURCE" rev-parse HEAD
 git -C "$KERNEL_SOURCE" apply "$PROJECT_ROOT/patches/kernel/boot28-ps4-ack-6.18.21.patch"
+git -C "$KERNEL_SOURCE" apply "$PROJECT_ROOT/patches/kernel/boot28-ps4-display-setup-recovery.patch"
 cp "$PROJECT_ROOT/googlebook/ack-build28.config" "$KERNEL_SOURCE/.config"
 ```
 
