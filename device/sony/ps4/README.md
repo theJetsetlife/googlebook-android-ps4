@@ -29,9 +29,10 @@ components. This is not a complete or boot-tested PS4 product image.
   buffers. HWC3 overlays are disabled and linear scanout is selected.
 - On 8 December, the targeted Android 17 HWC3 service build compiled a fallback
   from legacy KMS page-flip `EINVAL` to synchronous `drmModeSetCrtc`. REA/Ghidra
-  inspection confirmed the recovery path is present in that executable. This
-  verifies the built artifact only; the updated service has not yet been packed
-  into GBVENDOR or retested on the PS4.
+  inspection confirmed the recovery path is present in that executable. The
+  updated service and PS4/Jaguar vendor properties are now packed into a
+  GBVENDOR EROFS candidate; its uid/gid, mode, timestamp and SELinux metadata
+  roundtrip passed. The image is not yet written to the HDD or retested on PS4.
 - Provides a development-only SELinux permissive boot-argument fragment and a
   minimal `GBLOG` mount action based on the existing staged integration.
 - Stages a local Android-format ADB public key through `PRODUCT_ADB_KEYS`; the
@@ -71,8 +72,8 @@ components. This is not a complete or boot-tested PS4 product image.
   upstream module-provided init and VINTF fragments; runtime registration and
   policy compatibility remain unverified.
 - The 8 December HWC3 service build was a targeted component build, not a full
-  product image build. The compiled service has not replaced the current
-  GBVENDOR image on the external HDD.
+  product image build. Its verified GBVENDOR candidate has not yet replaced the
+  current partition on the external HDD.
 - This product scaffold does not itself stage Ruby system/app/library payloads,
   firmware, or signing keys. The required Googlebook/Ruby base disk and source
   partitions are included in the private release bundle described below. The
