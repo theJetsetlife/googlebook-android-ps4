@@ -1,0 +1,67 @@
+Tombstone 31 — selected verbatim diagnostic lines from physical PS4
+Source SHA256: bc13561ef87e57c0ce1e744a60337af542aed8c11beaed813b1a0b9de7a8fb04
+Original size: 1956602 bytes. Unrelated threads, raw heap/stack memory,
+full mapping table and file descriptors omitted for public repository hygiene.
+
+Build fingerprint: 'Lenovo/ruby/ruby:17/CL3B.260622.271.R1/16452207:user/release-keys'
+Kernel Release: '6.18.21-ps4-boot-test+'
+Revision: '0'
+ABI: 'x86_64'
+Timestamp: 2026-12-08 04:48:10.906146816-0800
+Process uptime: 813s
+Executable: /system/bin/app_process64
+Cmdline: system_server
+pid: 31541, ppid: 31250, tid: 32268, name: binder:31541_8  >>> system_server <<<
+uid: 1000
+signal 11 (SIGSEGV), code 1 (SEGV_MAPERR), fault addr 0x0000000002601ff8 (read)
+    rax 0000000002601fd8  rbx 0000000000000064  rcx 0000000000000064  rdx 0000000000000000
+    r8  00007769714647b8  r9  0000000002602018  r10 0000000000000000  r11 0000000000000065
+    r12 0000000000000000  r13 00000000000000c8  r14 0000000000000000  r15 00007769115ef760
+    rdi 0000000000000040  rsi 0000000002601fe8
+    rbp 0000776721164e90  rsp 0000776721164e00  rip 000077688e313597  err 0000000000000004
+
+34 total frames
+backtrace:
+      #00 pc 000000000085a597  /apex/com.android.art/lib64/libart.so (art::JNI<false>::GetStringRegion(_JNIEnv*, _jstring*, int, int, unsigned short*)+1815) (BuildId: 4dd1ae6197dfd9d28cea09ca6a6f417a)
+      #01 pc 000000000021f8e8  /system/lib64/libandroid_runtime.so (android::android_os_Parcel_writeString16(_JNIEnv*, _jclass*, long, _jstring*) (.__uniq.221181338079473306541892829970433332613)+168) (BuildId: 3c7c55b0b80bbb56f4a8ac7dea89604a)
+      #02 pc 000000000082666a  /system/framework/x86_64/boot-framework.oat (art_jni_trampoline+106) (BuildId: 1f92160542f0b861af3ffb947d02be96187f42cb)
+      #03 pc 00000000005308ae  /system/framework/x86_64/boot-framework.oat (android.os.Parcel$ReadWriteHelper.writeString16+62) (BuildId: 1f92160542f0b861af3ffb947d02be96187f42cb)
+      #04 pc 000000000053bcd6  /system/framework/x86_64/boot-framework.oat (android.os.Parcel.writeArrayMapInternal+294) (BuildId: 1f92160542f0b861af3ffb947d02be96187f42cb)
+      #05 pc 00000000004f921d  /system/framework/x86_64/boot-framework.oat (android.os.BaseBundle.writeToParcelInner+749) (BuildId: 1f92160542f0b861af3ffb947d02be96187f42cb)
+      #06 pc 000000000036fd83  /system/framework/x86_64/boot-framework.oat (android.content.pm.PackageItemInfo.writeToParcel+387) (BuildId: 1f92160542f0b861af3ffb947d02be96187f42cb)
+      #07 pc 000000000037498c  /system/framework/x86_64/boot-framework.oat (android.content.pm.ApplicationInfo.writeToParcel+156) (BuildId: 1f92160542f0b861af3ffb947d02be96187f42cb)
+      #08 pc 0000000000370e53  /system/framework/x86_64/boot-framework.oat (android.content.pm.ComponentInfo.writeToParcel+1427) (BuildId: 1f92160542f0b861af3ffb947d02be96187f42cb)
+      #09 pc 0000000000394517  /system/framework/x86_64/boot-framework.oat (android.content.pm.ServiceInfo.writeToParcel+87) (BuildId: 1f92160542f0b861af3ffb947d02be96187f42cb)
+      #10 pc 0000000000393f3c  /system/framework/x86_64/boot-framework.oat (android.content.pm.ResolveInfo.writeToParcel+236) (BuildId: 1f92160542f0b861af3ffb947d02be96187f42cb)
+[frames 11–15 omitted]
+      #16 pc 0000000000382fbd  /system/framework/x86_64/boot-framework.oat (android.content.pm.IPackageManager$Stub.onTransact+17725) (BuildId: 1f92160542f0b861af3ffb947d02be96187f42cb)
+      #17 pc 00000000002edffe  /system/framework/oat/x86_64/services.odex (com.android.server.pm.PackageManagerService$IPackageManagerImpl.onTransact+78) (BuildId: 39863a7f26e2ae0abe2ff88ae159d8991d1f6f22)
+[remaining frames omitted]
+
+memory near rip (/apex/com.android.art/lib64/libart.so):
+    000077688e313590 c4d01144307d82c4 82c4e0114c307d82  ..}0D....}0L....
+    000077688e3135a0 7d82c4f01154307d 047f7e81c4111c30  }0T....}0....~..
+
+memory map (6255 entries): (fault address prefixed with --->)
+--->00000000'02000000-00000000'21ffffff rw-         0  20000000  [anon:dalvik-main space]
+
+Executable: /system/bin/app_process64
+Cmdline: system_server
+pid: 31541, ppid: 31250, tid: 31555, name: HeapTaskDaemon  >>> system_server <<<
+uid: 1000
+[registers omitted]
+
+18 total frames
+backtrace:
+      #00 pc 000000000005c6ab  /apex/com.android.runtime/lib64/bionic/libc.so (ioctl+187) (BuildId: 1a259690b99f264ec93e868a834113bb)
+      #01 pc 00000000006a7558  /apex/com.android.art/lib64/libart.so (art::gc::collector::MarkCompact::CopyIoctl(void*, void*, unsigned long, bool, bool)+104) (BuildId: 4dd1ae6197dfd9d28cea09ca6a6f417a)
+      #02 pc 00000000006b5a5d  /apex/com.android.art/lib64/libart.so (art::gc::collector::MarkCompact::MapUpdatedLinearAllocPages(unsigned char*, unsigned char*, art::Atomic<art::gc::collector::MarkCompact::PageState>*, unsigned long, bool, bool)+173) (BuildId: 4dd1ae6197dfd9d28cea09ca6a6f417a)
+      #03 pc 000000000069de75  /apex/com.android.art/lib64/libart.so (art::gc::collector::MarkCompact::RunPhases()+14309) (BuildId: 4dd1ae6197dfd9d28cea09ca6a6f417a)
+      #04 pc 00000000006950ff  /apex/com.android.art/lib64/libart.so (art::gc::collector::GarbageCollector::Run(art::gc::GcCause, bool)+335) (BuildId: 4dd1ae6197dfd9d28cea09ca6a6f417a)
+      #05 pc 00000000006eabf3  /apex/com.android.art/lib64/libart.so (art::gc::Heap::CollectGarbageInternal(art::gc::GcType, art::gc::GcCause, bool, unsigned int)+2627) (BuildId: 4dd1ae6197dfd9d28cea09ca6a6f417a)
+      #06 pc 0000000000705f38  /apex/com.android.art/lib64/libart.so (art::gc::Heap::ConcurrentGCTask::Run(art::Thread*)+168) (BuildId: 4dd1ae6197dfd9d28cea09ca6a6f417a)
+[remaining frames omitted]
+
+    fd 84: anon_inode:[userfaultfd] (unowned)
+
+Interpretation: see ../ART-JAGUAR-UFFD-INVESTIGATION.md.
