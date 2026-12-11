@@ -52,6 +52,7 @@ PATCH_SETS = {
         ("0019-soong-aconfig-sdk-validation.patch", "build/soong"),
         ("0020-minigbm-mesa-gbm-backend.patch", "external/minigbm"),
         ("0021-vold-ps4-storage-guard.patch", "system/vold"),
+        ("0022-dex2oat-board-instruction-set-features.patch", "build/make"),
     ],
     "mesa-gbm": [
         ("0001-ps4-legacy-kms-hwc3.patch", "external/drm_hwcomposer"),
@@ -74,6 +75,7 @@ PATCH_SETS = {
         ("0019-soong-aconfig-sdk-validation.patch", "build/soong"),
         ("0020-minigbm-mesa-gbm-backend.patch", "external/minigbm"),
         ("0021-vold-ps4-storage-guard.patch", "system/vold"),
+        ("0022-dex2oat-board-instruction-set-features.patch", "build/make"),
     ],
     "all": [
         ("0001-ps4-legacy-kms-hwc3.patch", "external/drm_hwcomposer"),
@@ -97,6 +99,7 @@ PATCH_SETS = {
         ("0019-soong-aconfig-sdk-validation.patch", "build/soong"),
         ("0020-minigbm-mesa-gbm-backend.patch", "external/minigbm"),
         ("0021-vold-ps4-storage-guard.patch", "system/vold"),
+        ("0022-dex2oat-board-instruction-set-features.patch", "build/make"),
     ],
 }
 

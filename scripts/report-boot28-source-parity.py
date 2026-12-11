@@ -48,6 +48,7 @@ CORE_PATCHES = {
     "0019-soong-aconfig-sdk-validation.patch": "build/soong",
     "0020-minigbm-mesa-gbm-backend.patch": "external/minigbm",
     "0021-vold-ps4-storage-guard.patch": "system/vold",
+    "0022-dex2oat-board-instruction-set-features.patch": "build/make",
 }
 
 

@@ -10,6 +10,10 @@ TARGET_CPU_VARIANT := generic
 TARGET_CPU_VARIANT_RUNTIME := generic
 TARGET_CPU_ABI := x86_64
 
+# Ahead-of-time compilation and the generated dalvik.vm.isa.x86_64.features
+# property use the Jaguar feature set; AVX2 and BMI2 are absent on this CPU.
+DEX2OAT_TARGET_INSTRUCTION_SET_FEATURES := ssse3,sse4.1,sse4.2,avx,popcnt
+
 # The PS4 Linux loader supplies the ACK kernel and starts the Android
 # initramfs. Do not select a PC bootloader or Cuttlefish kernel here.
 TARGET_NO_BOOTLOADER := true
