@@ -2,7 +2,7 @@
 
 This repository develops an Android 17 port for the PlayStation 4 while preserving the Googlebook Ruby desktop environment. Work combines Android platform integration with the existing PS4 kernel, graphics, input, audio, and boot support.
 
-**Development status — 8 December 2026 (PS4 hardware testing):** BOOT28 has reached Android Setup with boot animation, active HDMI picture, and network ADB. Setup and display stability remain under hardware test. The PS4 patch stack has been rebased onto Android common mainline 7.3.0 and its native `bzImage` compiled successfully; this new kernel has not yet booted on the console. A userdebug product image, matching development vbmeta, and 3 GB VRAM/5 GB RAM boot files are staged for the authorized external HDD. See the [handoff](docs/BOOT28/HANDOFF.md).
+**Development status — 11 December 2026 (PS4 hardware testing):** the ENG image boots on the console from the internal SSD through the Linux loader into Android userspace on the Android common kernel 6.18.21 (the 7.3.0 rebase is not adopted). Netconsole and the on-device log partition captured the first boot, which showed three classes of defect: native services built from the pinned source that do not match the donor libraries they link against, a BoringSSL symbol the donor's Rust code needs, and kernel options Android userspace expects. The rebuild addresses them: binder-facing services stay donor, patch 0023 adds the symbol, and a whole-image link check now fails the build on any unresolved dynamic symbol. Unsupported-instruction handling is a build stage: the static recompiler rewrites BMI2 and AVX2 sites in every donor binary ahead of time, and the kernel emulator stays a diagnostic fallback. The rebuilt image has not yet been booted. See the [stability plan](docs/BOOT28/PLAN-platform-stability.md) and the [handoff](docs/BOOT28/HANDOFF.md).
 
 ### Evidence levels
 
@@ -14,6 +14,9 @@ Every claim in this repository is labelled by how it was established. *Implement
 |---|---|
 | Download the Ruby disk and partition images | [Candidate 016 release](https://github.com/theJetsetlife/googlebook-android-ps4/releases/tag/boot28-ruby-base-candidate016-2026-12-05) → **Assets** |
 | Understand current progress and blockers | [BOOT28 engineering handoff](docs/BOOT28/HANDOFF.md) |
+| See the open work, defect register and gates | [Platform stability plan](docs/BOOT28/PLAN-platform-stability.md) |
+| Check an assembled image for unresolved symbols | [`scripts/boot28_image_link_check.py`](scripts/boot28_image_link_check.py) with [`image-link-baseline.json`](docs/BOOT28/image-link-baseline.json) |
+| Adapt prebuilt x86-64 binaries to Jaguar ahead of time | [`scripts/boot28_static_recompile.py`](scripts/boot28_static_recompile.py), driven by the rewriter [`scripts/boot28_ndk_isa_rewrite.py`](scripts/boot28_ndk_isa_rewrite.py) |
 | Set up a reproducible source and build environment | [Clean-room build guide](docs/BOOT28/CLEANROOM-BUILD.md) |
 | Check pinned source revisions and local-only inputs | [Source lock](docs/BOOT28/SOURCE-LOCK.md) |
 | Find project documentation by topic | [Documentation index](docs/README.md) |
