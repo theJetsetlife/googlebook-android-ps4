@@ -1,5 +1,6 @@
 
 import copy
+import os
 import subprocess
 import tempfile
 import zipfile
@@ -127,16 +128,27 @@ def verify_signed_inputs(evidence, inputs):
     return verified
 
 
+def readback_directory(image):
+    # The system stage can leave its output directory root-owned while the
+    # signing stage runs unprivileged, so use the nearest writable parent.
+    for candidate in Path(image).parents:
+        if os.access(candidate, os.W_OK | os.X_OK):
+            return candidate
+
+    return Path(tempfile.gettempdir())
+
+
 def verify_system_readback(image, verified):
     with tempfile.TemporaryDirectory(
         prefix="boot28-apex-readback-",
-        dir=Path(image).parent,
+        dir=readback_directory(image),
     ) as directory:
 
         result = subprocess.run(
             [
                 "/usr/bin/fsck.erofs",
                 "--extract=" + directory,
+                "--no-preserve",
                 str(image),
             ],
             stdout=subprocess.PIPE,
