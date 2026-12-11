@@ -68,14 +68,55 @@ def is_x86_64_elf(path):
     return struct.unpack_from("<H", head, 18)[0] == EM_X86_64
 
 
+def is_freestanding_image(path):
+    """True for an executable with no interpreter, no dynamic section, no note and no TLS: firmware or a guest kernel.
+
+    A static Android executable (snapuserd, for example) has no interpreter either, but bionic's startup objects
+    always give it the Android ident note (PT_NOTE); a freestanding image has neither that nor TLS.
+
+    Linux never runs such a file as a process (the Trusty VM images, for example, boot inside a protected
+    VM and are signed), so it is not a recompile target: rewriting it would only break its signature."""
+    try:
+        with open(path, "rb") as stream:
+            head = stream.read(64)
+            if len(head) < 64 or struct.unpack_from("<H", head, 16)[0] != 2:  # ET_EXEC
+                return False
+            phoff, = struct.unpack_from("<Q", head, 0x20)
+            phentsize, phnum = struct.unpack_from("<HH", head, 0x36)
+            if not phnum or phentsize < 4:
+                return False
+            stream.seek(phoff)
+            table = stream.read(phentsize * phnum)
+    except OSError:
+        return False
+    if len(table) < phentsize * phnum:
+        return False
+    kinds = {struct.unpack_from("<I", table, k * phentsize)[0] for k in range(phnum)}
+    return not kinds & {2, 3, 4, 7}  # PT_DYNAMIC, PT_INTERP, PT_NOTE, PT_TLS
+
+
+def freestanding_images(tree):
+    """Relative paths of the x86-64 images elf_files() leaves out, for the ledger and reports."""
+    found = []
+    for directory, names, files in os.walk(tree):
+        names.sort()
+        for name in sorted(files):
+            path = os.path.join(directory, name)
+            if is_x86_64_elf(path) and is_freestanding_image(path):
+                found.append(os.path.relpath(path, tree).replace(os.sep, "/"))
+    return found
+
+
 def elf_files(tree):
-    """Relative POSIX paths of every x86-64 ELF under `tree`, sorted; hard links are listed once."""
+    """Relative POSIX paths of every x86-64 ELF under `tree` that Linux loads as a process or library, sorted.
+
+    Hard links are listed once; freestanding images (see is_freestanding_image) are left out."""
     seen, found = set(), []
     for directory, names, files in os.walk(tree):
         names.sort()
         for name in sorted(files):
             path = os.path.join(directory, name)
-            if not is_x86_64_elf(path):
+            if not is_x86_64_elf(path) or is_freestanding_image(path):
                 continue
             status = os.stat(path)
             if status.st_nlink > 1:

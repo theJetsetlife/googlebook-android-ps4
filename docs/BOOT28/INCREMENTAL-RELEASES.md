@@ -51,3 +51,41 @@ python3 scripts/boot28_ruby_incremental.py run --old OLD --new NEW \
 ```
 
 The candidate builders take `--cas-root` (or `$BOOT28_CAS`) and then reuse recompile results across builds and releases.
+
+## Measured: Ruby 16452207 to 17068098
+
+Both official recovery images were extracted (system, vendor, product and system_ext, nested APEX payloads
+included in the manifests) and run through `scripts/boot28_ruby_incremental.py` with six jobs.
+
+| | 16452207 | 17068098 |
+|---|---|---|
+| Files in the manifest | 6,563 | 6,573 |
+| Distinct contents | 5,986 | 5,996 |
+| x86-64 ELF entries (nested APEX included) | 2,521 | 2,523 |
+| Manifest SHA-256 | `8a39f7ff…` | `afe12f4c…` |
+
+File classification, new release against old: 5,771 unchanged, 713 modified, 24 relocated, 65 added,
+55 removed, 0 metadata-only.
+
+| Run | Binaries | With sites | Scan hits / misses | Rewrite hits / misses | Scan s | Rewrite s |
+|---|---|---|---|---|---|---|
+| 16452207, empty cache | 1,850 | 1,015 | 25 / 1,825 | 5 / 1,010 | 103.1 | 224.7 |
+| 17068098, incremental | 1,851 | 1,014 | 1,666 / 185 | 931 / 83 | 25.2 | 68.2 |
+| 16452207 again, identical input | 1,850 | 1,015 | 1,850 / 0 | 1,015 / 0 | 0.4 | 4.1 |
+
+- Identical input needs zero recompilation; the repeat run spends its time only materialising cached outputs.
+- The new release recompiles 83 binaries instead of 1,014: the static recompile step drops from about
+  5.5 minutes to about 1.5 minutes.
+- A recompiler change invalidates every result: the empty-cache row above was produced right after the
+  rewriter changed, although the cache held results from the previous rewriter.
+- Cached outputs were checked against a fresh rewrite of a sample of binaries with no store: 0 mismatches.
+- Sites: 853,128 in the old release, 855,761 in the new; after rewriting 23,900 and 23,895 are left for the
+  kernel emulator (97.2%), and no BMI2 instruction remains.
+- Store: 8,230 objects, 13.0 GB physical for 14.1 GB of logical content across both releases (1.02 GB saved);
+  a dry-run garbage collection finds 0.66 GB reclaimable (results of the earlier rewriter).
+
+Two files are not recompile targets: `system_ext/etc/vm/trusty_vm/desktop_trusty_signed.elf` and
+`desktop_trusty_ext_boot_signed.elf`. They are signed freestanding images for a protected VM (no interpreter,
+no dynamic section, no note, no TLS); Linux never runs them as processes, and rewriting them would only break
+their signatures. `boot28_static_recompile.is_freestanding_image` identifies them and the reports list them.
+A static Android executable such as `snapuserd` keeps its Android ident note and is recompiled.

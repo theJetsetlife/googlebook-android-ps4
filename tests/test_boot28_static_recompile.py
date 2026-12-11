@@ -58,6 +58,23 @@ class DiscoveryTests(unittest.TestCase):
         os.symlink("a.so", self.root / "lib64" / "link.so")
         self.assertEqual(recompile.elf_files(self.root), ["bin/tool", "lib64/a.so"])
 
+    def test_freestanding_images_are_left_out(self):
+        def image(e_type, segments):
+            head = bytearray(elf_header())
+            head += b"\x00" * (64 - len(head))
+            struct.pack_into("<H", head, 16, e_type)
+            struct.pack_into("<Q", head, 0x20, 64)
+            struct.pack_into("<HH", head, 0x36, 56, len(segments))
+            for kind in segments:
+                head += struct.pack("<II", kind, 5) + b"\x00" * 48
+            return bytes(head)
+        self.write("etc/vm/guest.elf", image(2, [1, 0x6474E551]))  # static EXEC, LOAD + GNU_STACK: firmware
+        self.write("bin/static_tool", image(2, [1, 3, 2]))     # EXEC with an interpreter: a process
+        self.write("lib64/b.so", image(3, [1, 2]))             # shared object
+        self.write("bin/snapuserd", image(2, [6, 1, 4, 7, 0x6474E551]))  # static bionic executable: a process
+        self.assertEqual(recompile.elf_files(self.root), ["bin/snapuserd", "bin/static_tool", "lib64/b.so"])
+        self.assertEqual(recompile.freestanding_images(self.root), ["etc/vm/guest.elf"])
+
     def test_hard_links_are_listed_once(self):
         first = self.write("lib64/a.so", elf_header())
         os.link(first, self.root / "lib64" / "b.so")
