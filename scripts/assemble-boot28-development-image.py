@@ -104,7 +104,13 @@ def clone_super_range(source, destination):
                 block = os.pread(source_fd, min(CHUNK, hole_start - read_at), read_at)
                 if not block:
                     raise RuntimeError("Short read while extracting sparse super range")
-                os.pwrite(destination_fd, block, write_at)
+                written = os.pwrite(
+                    destination_fd, block, write_at
+                )
+                if written != len(block):
+                    raise RuntimeError(
+                        "Short write during super extraction"
+                    )
                 read_at += len(block)
                 write_at += len(block)
             cursor = hole_start
@@ -116,7 +122,19 @@ def clone_super_range(source, destination):
 
 def compare_outside_allowed(source, candidate, allowed):
     """Compare all bytes except the explicitly replaced partition ranges."""
-    ordered = sorted(allowed)
+    from boot28_eng_assembly_safety import (
+        validate_mutation_ranges,
+    )
+
+    if (
+        source.stat().st_size != RAW_SIZE
+        or candidate.stat().st_size != RAW_SIZE
+    ):
+        raise ValueError("Raw image length changed")
+
+    ordered = validate_mutation_ranges(
+        allowed, RAW_SIZE
+    )
     digest_source = hashlib.sha256()
     digest_candidate = hashlib.sha256()
     with source.open("rb") as left, candidate.open("rb") as right:
@@ -170,12 +188,12 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--source-image", type=Path, required=True)
     parser.add_argument("--system-image", type=Path, required=True)
-    parser.add_argument("--product-image", type=Path,
-                        help="optional AVB-footed product_a logical partition image")
+    parser.add_argument("--product-image", type=Path, required=True,
+                        help="Verified ENG product_a candidate")
     parser.add_argument("--vendor-image", type=Path, required=True)
     parser.add_argument("--gbvendor-erofs-image", type=Path, required=True,
                         help="Raw EROFS payload for the physical GBVENDOR partition")
-    parser.add_argument("--init-boot-image", type=Path,
+    parser.add_argument("--init-boot-image", type=Path, required=True,
                         help="Rebuilt init_boot_a image including its AVB footer")
     parser.add_argument("--vbmeta-image", type=Path, required=True)
     parser.add_argument("--avb-key", type=Path, required=True)
@@ -185,9 +203,34 @@ def main():
     parser.add_argument("--unchanged-image", action="append", default=[],
                         metavar="PARTITION=PATH")
     parser.add_argument("--output", type=Path, required=True)
+    for option in (
+        "--system-ext-image",
+        "--system-report",
+        "--product-report",
+        "--vendor-report",
+        "--system-ext-report",
+        "--gbvendor-report",
+        "--aosp-out",
+        "--build-evidence",
+    ):
+        parser.add_argument(option, type=Path, required=True)
+
+    parser.add_argument("--init-boot-report", type=Path, required=True)
+    parser.add_argument("--vbmeta-report", type=Path, required=True)
+    parser.add_argument("--original-vbmeta", type=Path, required=True)
+
     args = parser.parse_args()
 
-    for name in ("source_image", "system_image", "vendor_image", "gbvendor_erofs_image", "vbmeta_image",
+    from boot28_eng_final_assembly import verify_complete_assembly_inputs
+    from boot28_eng_provenance import EvidenceError
+
+    try:
+        eng_acceptance = verify_complete_assembly_inputs(args)
+    except (EvidenceError, OSError, ValueError, KeyError, TypeError) as error:
+        raise SystemExit(f"ENG assembly rejected: {error}")
+
+    for name in ("source_image", "system_image", "vendor_image", "system_ext_image",
+                 "gbvendor_erofs_image", "vbmeta_image",
                  "avb_key", "avbtool", "lpdump", "lpunpack"):
         path = getattr(args, name).resolve(strict=True)
         if not path.is_file():
@@ -211,8 +254,8 @@ def main():
         raise SystemExit("product_a image does not fill its declared LP partition capacity")
     if args.gbvendor_erofs_image.stat().st_size > GBVENDOR_SIZE:
         raise SystemExit("GBVENDOR EROFS image exceeds its declared GPT partition capacity")
-    if args.init_boot_image is not None and args.init_boot_image.stat().st_size > INIT_BOOT_A_SIZE:
-        raise SystemExit("init_boot image exceeds its declared GPT partition capacity")
+    if args.init_boot_image is not None and args.init_boot_image.stat().st_size != INIT_BOOT_A_SIZE:
+        raise SystemExit("init_boot image must exactly fill its GPT partition capacity")
     run(["fsck.erofs", "-p", args.gbvendor_erofs_image])
     if args.vbmeta_image.stat().st_size > VBMETA_A_SIZE:
         raise SystemExit("vbmeta_a image exceeds its GPT partition capacity")
@@ -228,20 +271,53 @@ def main():
         if not name or not path.is_file() or name in unchanged:
             raise SystemExit(f"Invalid or duplicate partition image: {item}")
         unchanged[name] = path
-    required = {"boot", "init_boot", "pvmfw", "vendor_boot", "product",
-                "system_dlkm", "system_ext", "vendor_dlkm"}
+    required = {"boot", "init_boot", "pvmfw", "vendor_boot",
+                "system_dlkm", "vendor_dlkm"}
     if args.init_boot_image is not None:
         required.remove("init_boot")
-    if args.product_image is not None:
-        required.remove("product")
     if set(unchanged) != required:
         raise SystemExit(f"Unchanged AVB image set mismatch: {sorted(set(unchanged) ^ required)}")
+
+    from boot28_eng_gpt_readback import (
+        readback_physical,
+    )
+
+    from boot28_eng_lp_geometry import (
+        verify_full_source_bindings,
+        read_lp_layout,
+    )
+
+    source_binding = verify_full_source_bindings(
+        args, unchanged
+    )
 
     output = args.output.resolve()
     if output.exists():
         raise SystemExit(f"Refusing to overwrite existing deployment candidate: {output}")
-    if shutil.disk_usage(output.parent).free < 12 * 1024**3:
-        raise SystemExit("At least 12 GiB free space is required for the candidate and verification outputs")
+    from boot28_eng_assembly_safety import (
+        storage_budget,
+        check_storage,
+        validate_mutation_ranges,
+    )
+
+    storage_acceptance = check_storage(
+        output,
+        storage_budget(
+            RAW_SIZE,
+            SUPER_SIZE,
+            GBVENDOR_SIZE,
+            source_binding,
+        ),
+    )
+
+    print(
+        "PASS: Assembly storage preflight:",
+        round(storage_acceptance["required_bytes"] / 1024**3, 2),
+        "GiB required;",
+        round(storage_acceptance["available_bytes_at_preflight"] / 1024**3, 2),
+        "GiB available",
+        flush=True,
+    )
     output.mkdir(parents=True)
     raw_candidate = output / "BOOT28-development.raw"
     run(["cp", "--reflink=auto", "--sparse=auto", args.source_image, raw_candidate])
@@ -254,13 +330,72 @@ def main():
     if (product_start_sector, source_product_size) != (PRODUCT_A_START_SECTOR, PRODUCT_A_SIZE):
         raise SystemExit("Source product_a extent differs from the supported BOOT28 LP layout")
 
+    system_ext_start_sector, system_ext_size = logical_partition_range(
+        args.lpdump, source_super, "system_ext_a"
+    )
+
+    if args.system_ext_image.stat().st_size != system_ext_size:
+        raise SystemExit("system_ext_a candidate size differs from LP metadata")
+
+    if (
+        system_ext_start_sector < 0
+        or system_ext_size <= 0
+        or system_ext_start_sector * SECTOR + system_ext_size > SUPER_SIZE
+    ):
+        raise SystemExit("Invalid system_ext_a LP extent")
+
+    for partition_name, expected_start, expected_size in (
+        ("system_a", SYSTEM_A_START_SECTOR, SYSTEM_A_SIZE),
+        ("vendor_a", VENDOR_A_START_SECTOR, VENDOR_A_SIZE),
+    ):
+        actual = logical_partition_range(
+            args.lpdump, source_super, partition_name
+        )
+
+        if actual != (expected_start, expected_size):
+            raise SystemExit(
+                f"Unsupported LP extent for {partition_name}"
+            )
+
+    if [system_ext_start_sector, system_ext_size] != (
+        source_binding["logical"]["layout"]["partitions"]["system_ext_a"]
+    ):
+        raise SystemExit("Native LP extent differs from verified raw metadata")
+
     super_start = SUPER_START_SECTOR * SECTOR
+    system_ext_offset = super_start + system_ext_start_sector * SECTOR
     system_offset = super_start + SYSTEM_A_START_SECTOR * SECTOR
     vendor_offset = super_start + VENDOR_A_START_SECTOR * SECTOR
     product_offset = super_start + product_start_sector * SECTOR
     gbvendor_offset = GBVENDOR_START_SECTOR * SECTOR
     init_boot_offset = INIT_BOOT_A_START_SECTOR * SECTOR
     vbmeta_offset = VBMETA_A_START_SECTOR * SECTOR
+    ext_end = system_ext_offset + system_ext_size
+
+    for start, size in (
+        (system_offset, SYSTEM_A_SIZE),
+        (vendor_offset, VENDOR_A_SIZE),
+        (product_offset, PRODUCT_A_SIZE),
+    ):
+        if system_ext_offset < start + size and start < ext_end:
+            raise SystemExit("system_ext_a overlaps another LP extent")
+
+    allowed = [
+        (system_offset, system_offset + SYSTEM_A_SIZE),
+        (system_ext_offset, system_ext_offset + system_ext_size),
+        (vendor_offset, vendor_offset + VENDOR_A_SIZE),
+        (gbvendor_offset, gbvendor_offset + GBVENDOR_SIZE),
+        (vbmeta_offset, vbmeta_offset + VBMETA_A_SIZE),
+    ]
+    if args.init_boot_image is not None:
+        allowed.append((init_boot_offset, init_boot_offset + INIT_BOOT_A_SIZE))
+    if args.product_image is not None:
+        allowed.append((product_offset, product_offset + PRODUCT_A_SIZE))
+    allowed = validate_mutation_ranges(allowed, RAW_SIZE)
+
+    copy_range(args.system_ext_image, raw_candidate, 0,
+               system_ext_offset, system_ext_size)
+
     copy_range(args.system_image, raw_candidate, 0, system_offset, SYSTEM_A_SIZE)
     copy_range(args.vendor_image, raw_candidate, 0, vendor_offset, VENDOR_A_SIZE)
     if args.product_image is not None:
@@ -288,17 +423,10 @@ def main():
         destination.flush()
         os.fsync(destination.fileno())
 
-    allowed = [
-        (system_offset, system_offset + SYSTEM_A_SIZE),
-        (vendor_offset, vendor_offset + VENDOR_A_SIZE),
-        (gbvendor_offset, gbvendor_offset + GBVENDOR_SIZE),
-        (vbmeta_offset, vbmeta_offset + VBMETA_A_SIZE),
-    ]
-    if args.init_boot_image is not None:
-        allowed.append((init_boot_offset, init_boot_offset + INIT_BOOT_A_SIZE))
-    if args.product_image is not None:
-        allowed.append((product_offset, product_offset + PRODUCT_A_SIZE))
     _, candidate_outside_sha = compare_outside_allowed(args.source_image, raw_candidate, allowed)
+    if digest_range(raw_candidate, system_ext_offset, system_ext_size) != sha256(args.system_ext_image):
+        raise SystemExit("system_ext_a readback differs from verified ENG image")
+
     if digest_range(raw_candidate, system_offset, SYSTEM_A_SIZE) != sha256(args.system_image):
         raise SystemExit("system_a readback differs from signed system image")
     if digest_range(raw_candidate, vendor_offset, VENDOR_A_SIZE) != sha256(args.vendor_image):
@@ -320,6 +448,9 @@ def main():
             raise SystemExit("init_boot_a trailing partition padding is not zeroed")
     if digest_range(raw_candidate, vbmeta_offset, args.vbmeta_image.stat().st_size) != sha256(args.vbmeta_image):
         raise SystemExit("vbmeta_a readback differs from signed vbmeta image")
+
+    if read_lp_layout(raw_candidate) != source_binding["logical"]["layout"]:
+        raise SystemExit("Assembled LP metadata differs from source")
 
     super_candidate = output / "super.img"
     clone_super_range(raw_candidate, super_candidate)
@@ -343,8 +474,8 @@ def main():
     expected = {
         "system_a": args.system_image,
         "vendor_a": args.vendor_image,
-        "product_a": args.product_image if args.product_image is not None else unchanged["product"],
-        "system_ext_a": unchanged["system_ext"],
+        "product_a": args.product_image,
+        "system_ext_a": args.system_ext_image,
         "system_dlkm_a": unchanged["system_dlkm"],
         "vendor_dlkm_a": unchanged["vendor_dlkm"],
     }
@@ -357,23 +488,64 @@ def main():
             raise SystemExit(f"LP extraction content mismatch: {name}")
         extracted_hashes[name] = actual_hash
 
-    vbmeta_partition = output / "partitions/vbmeta_a.img"
-    with raw_candidate.open("rb") as source, vbmeta_partition.open("xb") as target:
-        source.seek(vbmeta_offset)
-        target.write(source.read(VBMETA_A_SIZE))
-    for name, path in unchanged.items():
-        (output / "partitions" / f"{name}.img").symlink_to(path)
-    if args.product_image is not None:
-        (output / "partitions" / "product.img").symlink_to(unpacked / "product_a.img")
-    if args.init_boot_image is not None:
-        (output / "partitions" / "init_boot.img").symlink_to(args.init_boot_image)
-    (output / "partitions" / "system.img").symlink_to(unpacked / "system_a.img")
-    (output / "partitions" / "vendor.img").symlink_to(unpacked / "vendor_a.img")
+
+    vbmeta_partition, physical_readback = readback_physical(
+        args,
+        raw_candidate,
+        unpacked,
+        source_binding,
+        eng_acceptance,
+    )
+
+    # All AVB aliases refer exclusively to extracted logical images.
+
+    for name in (
+        "system",
+        "vendor",
+        "product",
+        "system_ext",
+        "system_dlkm",
+        "vendor_dlkm",
+    ):
+        (unpacked / f"{name}.img").symlink_to(
+            unpacked / f"{name}_a.img"
+        )
+
     verify = run(["python3", args.avbtool, "verify_image", "--image", vbmeta_partition,
                   "--key", args.avb_key], cwd=output, capture=True)
 
+    try:
+        final_acceptance = verify_complete_assembly_inputs(args)
+    except (EvidenceError, OSError, ValueError, KeyError, TypeError) as error:
+        raise SystemExit(f"Final ENG assembly rejected: {error}")
+
+    if final_acceptance != eng_acceptance:
+        raise SystemExit("ENG candidate inputs changed during assembly")
+
+    if verify_full_source_bindings(args, unchanged) != source_binding:
+        raise SystemExit(
+            "Original GPT or retained source bytes changed"
+        )
+
     report = {
         "format": "BOOT28-Ruby-Android17-HWC3-Minigbm-development-image",
+        "build_variant": "eng",
+        "eng_partition_acceptance": eng_acceptance,
+        "source_gpt_binding": source_binding,
+        "storage_preflight": storage_acceptance,
+        "mutation_ranges_validated_before_write": True,
+        "validated_mutation_ranges": allowed,
+        "assembled_partition_signature_verification": "passed",
+        "all_lp_metadata_records_verified": True,
+        "raw_lp_metadata_preserved": True,
+        "retained_logical_source_binding_verified": True,
+        "physical_partition_readback": physical_readback,
+        "candidate_gpt_matches_source": True,
+        "avb_verification_uses_extracted_partitions": True,
+        "vbmeta_trailing_padding_verified": True,
+        "compiled_artifact_fallback_allowed": False,
+        "runtime_verified": False,
+        "physical_ps4_verified": False,
         "source_image": str(args.source_image),
         "source_image_sha256": digest_range(args.source_image, 0, RAW_SIZE),
         "candidate_image": str(raw_candidate),
@@ -387,6 +559,10 @@ def main():
         "candidate_outside_ranges_sha256": candidate_outside_sha,
         "updated_partition_images": {
             "system_a": {"sha256": sha256(args.system_image), "bytes": SYSTEM_A_SIZE},
+            "system_ext_a": {
+                "sha256": sha256(args.system_ext_image),
+                "bytes": system_ext_size,
+            },
             "vendor_a": {"sha256": sha256(args.vendor_image), "bytes": VENDOR_A_SIZE},
             **({"product_a": {"sha256": sha256(args.product_image), "bytes": PRODUCT_A_SIZE}}
                if args.product_image is not None else {}),

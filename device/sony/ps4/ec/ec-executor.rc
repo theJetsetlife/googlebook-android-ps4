@@ -1,0 +1,11 @@
+service vendor.google.desktop.ec-executor /vendor/bin/hw/vendor.google.desktop.ec-executor
+    class hal
+    user system
+    group system
+    interface aidl vendor.google.desktop.IEcExecutor/default
+
+# The status light is a root-owned sysfs node; hand the pattern nodes the service drives to it.
+on boot
+    chown system system /sys/class/leds/ps4:blue:status/brightness
+    chown system system /sys/class/leds/ps4:white:status/brightness
+    chown system system /sys/class/leds/ps4:orange:status/brightness

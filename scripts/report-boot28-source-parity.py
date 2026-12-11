@@ -44,6 +44,10 @@ CORE_PATCHES = {
     "0015-abseil-use-aesni-with-legacy-opcodes.patch": "external/abseil-cpp",
     "0016-angle-abseil-legacy-aesni.patch": "external/angle",
     "0017-hwui-ruby-system-abi.patch": ".",
+    "0018-ps4-eng-first-stage-debug-resources.patch": "system/core",
+    "0019-soong-aconfig-sdk-validation.patch": "build/soong",
+    "0020-minigbm-mesa-gbm-backend.patch": "external/minigbm",
+    "0021-vold-ps4-storage-guard.patch": "system/vold",
 }
 
 
@@ -348,13 +352,47 @@ def main() -> int:
     unexplained = []
     if len(locked) != expected_count:
         unexplained.append("pinned_project_count_changed")
-    if counts["added_in_active"] or counts["missing_from_active"] or counts["project_mismatches"]:
+    approved_host_exclusions = {
+        "prebuilts/clang/host/darwin-x86",
+        "prebuilts/go/darwin-x86",
+        "prebuilts/rust-toolchain/darwin",
+    }
+
+    pinned_groups = {
+        node.get("path", node.get("name")):
+            set(node.get("groups", "").split(","))
+        for node in ET.parse(pinned).getroot().findall("project")
+    }
+
+    approved_missing = {
+        name for name in locked_paths - active_paths
+        if sys.platform.startswith("linux")
+        and name in approved_host_exclusions
+        and {"notdefault", "platform-darwin"} <= pinned_groups.get(name, set())
+    }
+
+    unexpected_missing = (locked_paths - active_paths) - approved_missing
+
+    counts["approved_host_exclusions"] = len(approved_missing)
+    counts["unexpected_missing_projects"] = len(unexpected_missing)
+
+    if counts["added_in_active"] or unexpected_missing or counts["project_mismatches"]:
         unexplained.append("source_revision_or_project_parity_mismatch")
     if counts["core_patches_verified"] != len(CORE_PATCHES):
         unexplained.append("one_or_more_core_patches_not_verified")
     for change in changes:
         if not change["covered_by_core_patch"] and change.get("assessment") != "verified_intermediate_patch_backup":
             unexplained.append(f"unaccounted_local_change:{change['project']}/{change['path']}")
+
+    from boot28_eng_source_replay import verify_live_stack
+
+    replay = verify_live_stack(
+        root, active, patch_dir, CORE_PATCHES,
+        covered_files, protobuf_backup,
+    )
+
+    counts["verified_live_projects"] = replay["projects"]
+    counts["verified_replayed_files"] = replay["files"]
 
     report = {
         "schema_version": 1,

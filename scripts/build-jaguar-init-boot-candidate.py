@@ -9,6 +9,17 @@ import shlex
 import stat
 import subprocess
 
+from boot28_eng_init_boot import (
+    verify_inputs,
+    select_native_ramdisk,
+)
+
+from boot28_eng_ramdisk_archive import (
+    decode_image,
+    parse_cpio,
+)
+
+
 
 def sha256(data):
     return hashlib.sha256(data).hexdigest()
@@ -107,7 +118,25 @@ def main():
     parser.add_argument("--probe-initramfs", type=Path,
                         help="optional QEMU probe ramdisk to receive the Jaguar init entry")
     parser.add_argument("--output-dir", type=Path, required=True)
+    parser.add_argument(
+        "--aosp-out", type=Path, required=True
+    )
+    parser.add_argument(
+        "--build-evidence", type=Path, required=True
+    )
+    parser.add_argument(
+        "--ruby-retention-policy", type=Path, required=True
+    )
+
     args = parser.parse_args()
+
+    if args.probe_initramfs is not None:
+        raise SystemExit(
+            "Legacy probe ramdisk replacement is not accepted "
+            "by the strict ENG packaging pipeline"
+        )
+
+    eng_provenance = verify_inputs(args)
 
     for name in ("source_init_boot", "init_binary", "unpack_bootimg", "mkbootimg", "avbtool"):
         value = getattr(args, name).resolve(strict=True)
@@ -174,7 +203,18 @@ def main():
         raise SystemExit("Root init not found in init_boot ramdisk")
 
     new_init = args.init_binary.read_bytes()
-    rewritten_cpio = replace_newc_init(cpio_data, new_init)
+    compiled_cpio, compiled_compression = decode_image(
+        Path(eng_provenance["compiled_ramdisk"])
+    )
+
+    rewritten_cpio, merge_report = select_native_ramdisk(
+        cpio_data,
+        compiled_cpio,
+        eng_provenance["retained_entries"],
+    )
+
+    if parse_cpio(rewritten_cpio)["init"]["sha256"] != sha256(new_init):
+        raise SystemExit("Merged first-stage init differs from ENG binary")
     compressed = subprocess.run(["lz4", "-l", "-12", "-c"], input=rewritten_cpio,
                                 check=True, capture_output=True).stdout if is_legacy_lz4 else \
         subprocess.run(["lz4", "-12", "-c"], input=rewritten_cpio,
@@ -183,12 +223,51 @@ def main():
     ramdisk.write_bytes(compressed)
     mkboot_args[mkboot_args.index("--ramdisk") + 1] = str(ramdisk)
     raw_boot = output / "init_boot.raw"
-    run(["python3", args.mkbootimg, *mkboot_args, "--output", raw_boot])
 
     salt_match = re.search(r"Salt:\s+([0-9a-f]+)", original_info)
     if not salt_match:
         raise SystemExit("Could not read original init_boot AVB salt")
-    properties = re.findall(r"Prop: ([^ ]+) -> '([^']*)'", original_info)
+    from boot28_eng_provenance import EngEvidence
+
+    from boot28_eng_avb_properties import (
+        native_boot_snapshot,
+        boot_patch_month,
+        read_init_boot_properties,
+        reconcile_init_boot_properties,
+    )
+
+    property_evidence = EngEvidence(
+        args.aosp_out,
+        args.build_evidence,
+    )
+
+    native_snapshot = native_boot_snapshot(
+        property_evidence
+    )
+
+    # Original header reconstruction above remains byte-exact; only the
+    # new native derivative declares the native platform SPL month.
+    mkboot_args[mkboot_args.index("--os_patch_level") + 1] = boot_patch_month(native_snapshot)
+    run(["python3", args.mkbootimg, *mkboot_args, "--output", raw_boot])
+
+    original_footer_properties = read_init_boot_properties(
+        args.avbtool,
+        args.source_init_boot,
+    )
+
+    expected_footer_properties, footer_property_origins = (
+        reconcile_init_boot_properties(
+            original_footer_properties,
+            native_snapshot,
+        )
+    )
+
+    properties = [
+        (key, value.decode("utf-8"))
+        for key, value in sorted(
+            expected_footer_properties.items()
+        )
+    ]
     image = output / "init_boot.img"
     image.write_bytes(raw_boot.read_bytes())
     command = ["python3", args.avbtool, "add_hash_footer", "--image", image,
@@ -202,11 +281,60 @@ def main():
         raise SystemExit("Rebuilt init_boot does not match the original partition size")
     run(["python3", args.avbtool, "verify_image", "--image", image])
     final_info = run(["python3", args.avbtool, "info_image", "--image", image], capture=True).stdout
+
+    actual_footer_properties = read_init_boot_properties(
+        args.avbtool,
+        image,
+    )
+
+    if actual_footer_properties != expected_footer_properties:
+        raise SystemExit(
+            "Internal init_boot AVB properties differ "
+            "from native ENG properties"
+        )
+
+    if native_boot_snapshot(property_evidence) != native_snapshot:
+        raise SystemExit(
+            "Native boot properties changed during packaging"
+        )
     if "Partition Name:        init_boot" not in final_info:
         raise SystemExit("Rebuilt init_boot footer lacks the init_boot descriptor")
 
+    verification_dir = output / "verified-init-boot"
+    verification_dir.mkdir()
+
+    run([
+        "python3", args.unpack_bootimg,
+        "--boot_img", image,
+        "--out", verification_dir,
+    ])
+
+    verified_cpio, verified_compression = decode_image(
+        verification_dir / "ramdisk"
+    )
+
+    if verified_cpio != rewritten_cpio:
+        raise SystemExit(
+            "Final init_boot ramdisk differs from verified merged archive"
+        )
+
+    if parse_cpio(verified_cpio) != merge_report["final_archive_entries"]:
+        raise SystemExit("Final init_boot archive inventory mismatch")
+
+    if verify_inputs(args) != eng_provenance:
+        raise SystemExit("ENG ramdisk inputs changed during packaging")
+
     report = {
-        "format": "BOOT28-Jaguar-init_boot-candidate",
+        "format": "BOOT28-ENG-init_boot-candidate-v1",
+        "build_variant": "eng",
+        "eng_provenance": eng_provenance,
+        "ramdisk_merge": merge_report,
+        "init_boot_image": str(image),
+        "compiled_ramdisk_compression": compiled_compression,
+        "deployed_ramdisk_compression": verified_compression,
+        "deployed_ramdisk_sha256": sha256(verified_cpio),
+        "ramdisk_readback_verification": "passed",
+        "runtime_verified": False,
         "source_init_boot": str(args.source_init_boot),
         "source_init_boot_sha256": sha256(args.source_init_boot.read_bytes()),
         "init_binary": str(args.init_binary),
@@ -217,6 +345,15 @@ def main():
         "partition_size": image.stat().st_size,
         "avb_salt": salt_match.group(1),
         "properties": dict(properties),
+        "avb_property_inputs": native_snapshot,
+        "avb_property_origins": footer_property_origins,
+        "internal_avb_property_verification": "passed",
+        "original_footer_properties": {
+            key: value.decode("utf-8")
+            for key, value in sorted(
+                original_footer_properties.items()
+            )
+        },
         "ramdisk_lz4_legacy": is_legacy_lz4,
         "repacked_init_boot_sha256": sha256(image.read_bytes()),
         "internal_avb_verify": "passed",

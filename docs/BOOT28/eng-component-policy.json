@@ -1,0 +1,141 @@
+{
+  "format": "BOOT28-ENG-component-policy-v2",
+  "system_files": {
+    "system/apex/com.google.android.adbd.apex": {
+      "operation": "replace"
+    },
+    "system/bin/apexd": {
+      "operation": "replace"
+    },
+    "system/bin/fsck.exfat": {
+      "operation": "replace"
+    },
+    "system/bin/logcatd": {
+      "gid": 2000,
+      "label": "u:object_r:logcat_exec:s0",
+      "mode": "0755",
+      "operation": "add",
+      "uid": 0
+    },
+    "system/bin/logpersist.start": {
+      "gid": 2000,
+      "label": "u:object_r:system_file:s0",
+      "mode": "0755",
+      "operation": "add",
+      "uid": 0
+    },
+    "system/bin/mkfs.exfat": {
+      "operation": "replace"
+    },
+    "system/bin/vold": {
+      "operation": "replace"
+    },
+    "system/etc/bpf/bpfRingbufProg.bpf": {
+      "gid": 0,
+      "label": "u:object_r:system_file:s0",
+      "mode": "0644",
+      "operation": "add",
+      "uid": 0
+    },
+    "system/etc/bpf/memevents/bpfMemEventsTest.bpf": {
+      "gid": 0,
+      "label": "u:object_r:system_file:s0",
+      "mode": "0644",
+      "operation": "add",
+      "uid": 0
+    },
+    "system/etc/init/hw/init.boot28-ps4.rc": {
+      "gid": 0,
+      "label": "u:object_r:system_file:s0",
+      "mode": "0644",
+      "operation": "add",
+      "uid": 0
+    },
+    "system/etc/init/logcatd.rc": {
+      "gid": 0,
+      "label": "u:object_r:system_file:s0",
+      "mode": "0644",
+      "operation": "add",
+      "uid": 0
+    },
+    "system/etc/init/timberslide.rc": {
+      "operation": "replace"
+    },
+    "system/lib64/libcrypto.so": {
+      "operation": "replace"
+    },
+    "system/lib64/libhwui.so": {
+      "operation": "replace"
+    },
+    "system/lib64/libssl.so": {
+      "operation": "replace"
+    },
+    "system/lib64/libz.so": {
+      "operation": "replace"
+    }
+  },
+  "system_symlinks": {
+    "system/bin/logpersist.cat": {
+      "gid": 0,
+      "label": "u:object_r:system_file:s0",
+      "target": "logpersist.start",
+      "uid": 0
+    },
+    "system/bin/logpersist.stop": {
+      "gid": 0,
+      "label": "u:object_r:system_file:s0",
+      "target": "logpersist.start",
+      "uid": 0
+    }
+  },
+  "vendor_files": {
+    "GBVENDOR": {
+      "bin/crossystem": "replace",
+      "bin/hw/android.hardware.camera.provider-V1-external-service": "add",
+      "bin/hw/android.hardware.composer.hwc3-service.drm": "replace",
+      "bin/hw/android.hardware.graphics.allocator-service.minigbm": "replace",
+      "bin/hw/vendor.google.desktop.ec-executor": "replace",
+      "etc/init/android.hardware.camera.provider-V1-external-service.rc": "add",
+      "etc/init/android.hardware.camera.provider-usb-service.android-desktop.rc": "replace",
+      "etc/init/android.hardware.camera.provider@2.7-service-legacy-wrapper.rc": "replace",
+      "etc/init/ec-executor.rc": "replace",
+      "etc/permissions/android.hardware.camera.external.xml": "add",
+      "etc/vintf/manifest/android.hardware.camera.provider.external.xml": "add",
+      "etc/vintf/manifest/vendor.google.desktop.ec-executor.xml": "replace",
+      "lib64/android.hardware.camera.device-V1-ndk.so": "add",
+      "lib64/android.hardware.camera.metadata-V1-ndk.so": "add",
+      "lib64/android.hardware.camera.provider-V1-external-impl.so": "add",
+      "lib64/android.hardware.camera.provider-V1-ndk.so": "add",
+      "lib64/camera.device-external-impl.so": "add",
+      "lib64/drm_hwcomposer_atom_reporter.so": "replace",
+      "lib64/hw/gralloc.minigbm.so": "replace",
+      "lib64/hw/mapper.minigbm.so": "replace",
+      "lib64/libminigbm_gralloc.so": "replace",
+      "lib64/libminigbm_gralloc4_utils.so": "replace"
+    },
+    "vendor": {
+      "bin/crossystem": "replace",
+      "bin/hw/android.hardware.camera.provider-V1-external-service": "add",
+      "bin/hw/android.hardware.composer.hwc3-service.drm": "replace",
+      "bin/hw/android.hardware.graphics.allocator-service.minigbm": "replace",
+      "bin/hw/vendor.google.desktop.ec-executor": "replace",
+      "etc/init/android.hardware.camera.provider-V1-external-service.rc": "add",
+      "etc/init/android.hardware.camera.provider-usb-service.android-desktop.rc": "replace",
+      "etc/init/android.hardware.camera.provider@2.7-service-legacy-wrapper.rc": "replace",
+      "etc/init/ec-executor.rc": "replace",
+      "etc/permissions/android.hardware.camera.external.xml": "add",
+      "etc/vintf/manifest/android.hardware.camera.provider.external.xml": "add",
+      "etc/vintf/manifest/vendor.google.desktop.ec-executor.xml": "replace",
+      "lib64/android.hardware.camera.device-V1-ndk.so": "add",
+      "lib64/android.hardware.camera.metadata-V1-ndk.so": "add",
+      "lib64/android.hardware.camera.provider-V1-external-impl.so": "add",
+      "lib64/android.hardware.camera.provider-V1-ndk.so": "add",
+      "lib64/camera.device-external-impl.so": "add",
+      "lib64/drm_hwcomposer_atom_reporter.so": "replace",
+      "lib64/hw/gralloc.minigbm.so": "replace",
+      "lib64/hw/mapper.minigbm.so": "replace",
+      "lib64/libminigbm_gralloc.so": "replace",
+      "lib64/libminigbm_gralloc4_utils.so": "replace"
+    }
+  }
+}

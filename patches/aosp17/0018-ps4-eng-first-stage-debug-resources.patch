@@ -1,0 +1,67 @@
+diff --git a/init/first_stage_init.cpp b/init/first_stage_init.cpp
+--- a/init/first_stage_init.cpp
++++ b/init/first_stage_init.cpp
+@@ -15,6 +15,7 @@
+  */
+ 
+ #include "first_stage_init.h"
++#include <cerrno>
+ 
+ #include <dirent.h>
+ #include <fcntl.h>
+@@ -423,6 +424,55 @@
+     }
+ 
+     LOG(INFO) << "init first stage started!";
++    // BOOT28: opt-in early boot diagnostics.
++    // These files do not alter Android properties or SELinux policy.
++    if (access("/boot28-debug-enable", F_OK) == 0) {
++        if (mkdir("/debug_ramdisk/boot28", 0700) == 0 ||
++            errno == EEXIST) {
++            struct utsname boot28_uname {};
++            bool boot28_ok = true;
++
++            if (uname(&boot28_uname) == 0) {
++                boot28_ok &= android::base::WriteStringToFile(
++                    boot28_uname.release,
++                    "/debug_ramdisk/boot28/kernel-release");
++            } else {
++                boot28_ok = false;
++            }
++
++            std::string boot28_data;
++
++            if (android::base::ReadFileToString(
++                    "/proc/filesystems", &boot28_data)) {
++                boot28_ok &= android::base::WriteStringToFile(
++                    boot28_data,
++                    "/debug_ramdisk/boot28/filesystems");
++            } else {
++                boot28_ok = false;
++            }
++
++            boot28_data.clear();
++
++            if (android::base::ReadFileToString(
++                    "/proc/mounts", &boot28_data)) {
++                boot28_ok &= android::base::WriteStringToFile(
++                    boot28_data,
++                    "/debug_ramdisk/boot28/mounts");
++            } else {
++                boot28_ok = false;
++            }
++
++            boot28_ok &= android::base::WriteStringToFile(
++                boot28_ok ? "initialized\n" : "partial\n",
++                "/debug_ramdisk/boot28/first-stage.status");
++
++            LOG(INFO) << "BOOT28 early debug resources: "
++                      << (boot28_ok ? "initialized" : "partial");
++        } else {
++            PLOG(ERROR) << "BOOT28 debug resource directory failed";
++        }
++    }
++
+ 
+     auto old_root_dir = std::unique_ptr<DIR, decltype(&closedir)>{opendir("/"), closedir};
+     if (!old_root_dir) {

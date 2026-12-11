@@ -424,7 +424,6 @@ index 3fbd95b1d74e..f124400eab6d 100644
           "(J[CIIIIZI[FILandroid/graphics/RectF;Landroid/graphics/Paint$RunInfo;)F",
           (void*)PaintGlue::getRunCharacterAdvance___CIIIIZI_FI_F},
 diff --git a/frameworks/base/libs/hwui/jni/android_graphics_HardwareRenderer.cpp b/frameworks/base/libs/hwui/jni/android_graphics_HardwareRenderer.cpp
-index 35161f70eaca..f74a8b336da3 100644
 --- a/frameworks/base/libs/hwui/jni/android_graphics_HardwareRenderer.cpp
 +++ b/frameworks/base/libs/hwui/jni/android_graphics_HardwareRenderer.cpp
 @@ -67,6 +67,7 @@
@@ -434,17 +433,23 @@ index 35161f70eaca..f74a8b336da3 100644
 +#include "hwui/OutOfProcessRendering.h"
  #include "utils/SharedLib.h"
  namespace hwui_flags = com::android::graphics::hwui::flags;
- 
-@@ -1166,7 +1167,17 @@ static jboolean android_view_ThreadedRenderer_isWebViewOverlaysEnabled(JNIEnv* e
- 
+
+@@ -1166,7 +1167,23 @@
+
  const char* const kClassPathName = "android/graphics/HardwareRenderer";
- 
+
 +static void android_view_ThreadedRenderer_enableOopr(JNIEnv*, jclass) {
++#if defined(__ANDROID__)
 +    uirenderer::OoprClient::getInstance()->enableOutOfProcessRendering();
++#endif
 +}
 +
 +static jboolean android_view_ThreadedRenderer_isOoprEnabled(JNIEnv*, jclass) {
++#if defined(__ANDROID__)
 +    return uirenderer::OoprClient::getInstance()->isEnabled();
++#else
++    return JNI_FALSE;
++#endif
 +}
 +
  static const JNINativeMethod gMethods[] = {

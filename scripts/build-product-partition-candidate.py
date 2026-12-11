@@ -4,8 +4,9 @@
 The source partition is read-only. The script extracts its EROFS tree with
 ownership and xattrs, adds the Android ADB authorization key, merges the
 compiled TCP property into the existing Ruby build.prop, then regenerates the
-product AVB hashtree footer. Run as root so SELinux labels and file ownership
-survive extraction and repacking. Only a new output directory is written.
+product AVB hashtree footer. Run as root or under fakeroot so SELinux labels
+and file ownership survive extraction and repacking. Only a new output
+directory is written.
 """
 import argparse
 import base64
@@ -360,12 +361,24 @@ def main():
     parser.add_argument("--adb-keys", type=Path, required=True,
                         help="compiled AOSP system/product/etc/security/adb_keys")
     parser.add_argument("--product-build-prop", type=Path, required=True,
-                        help="compiled AOSP product-build.prop for the PS4 userdebug product")
+                        help="compiled AOSP product-build.prop for the PS4 eng product")
     parser.add_argument("--avbtool", type=Path, default=Path("avbtool"))
+    parser.add_argument("--fec", type=Path, required=True,
+                        help="fec host tool used by avbtool")
     parser.add_argument("--fsck-erofs", type=Path, default=Path("fsck.erofs"))
     parser.add_argument("--mkfs-erofs", type=Path, default=Path("mkfs.erofs"))
     parser.add_argument("--output-dir", type=Path, required=True)
+    parser.add_argument("--aosp-out", type=Path, required=True)
+    parser.add_argument("--build-evidence", type=Path, required=True)
     args = parser.parse_args()
+
+    from boot28_eng_partition_inputs import verify_partition_inputs
+    from boot28_eng_provenance import EvidenceError
+
+    try:
+        eng_provenance = verify_partition_inputs(args, "product")
+    except (EvidenceError, OSError, ValueError) as error:
+        raise SystemExit(f"ENG partition input rejected: {error}")
 
     if os.geteuid() != 0:
         raise SystemExit("Run as root to preserve Android ownership and SELinux xattrs")
@@ -374,7 +387,7 @@ def main():
         if not path.is_file():
             raise SystemExit(f"Expected a regular file: {path}")
         setattr(args, name, path)
-    for name in ("avbtool", "fsck_erofs", "mkfs_erofs"):
+    for name in ("avbtool", "fec", "fsck_erofs", "mkfs_erofs"):
         value = getattr(args, name)
         if value.parent == Path("."):
             resolved = shutil.which(str(value))
@@ -390,8 +403,8 @@ def main():
     if not tcp_port.isdigit() or not 1 <= int(tcp_port) <= 65535:
         raise SystemExit(f"Invalid compiled {ADB_PROPERTY} value: {tcp_port!r}")
     build_type = parse_build_property(compiled_prop, "ro.build.type")
-    if build_type != "userdebug":
-        raise SystemExit(f"Expected compiled PS4 product to be userdebug, got {build_type!r}")
+    if build_type != "eng":
+        raise SystemExit(f"Expected compiled PS4 product to be eng, got {build_type!r}")
 
     output = args.output_dir.expanduser().resolve()
     if output.exists():
@@ -432,7 +445,25 @@ def main():
     build_prop_stat = build_prop_path.stat()
     merged_prop = merge_property(build_prop_path.read_bytes(), ADB_PROPERTY, tcp_port)
     merged_prop = merge_property(merged_prop, "ro.build.type", build_type)
+    scoped_type = parse_build_property(compiled_prop, "ro.product.build.type")
+    if scoped_type != "eng":
+        raise SystemExit("Compiled product partition is not ENG")
+    merged_prop = merge_property(
+        merged_prop, "ro.product.build.type", scoped_type
+    )
+    from boot28_eng_native_authority import authoritative
+    merged_prop = authoritative(
+        build_prop_path.read_bytes(),
+        args.product_build_prop.read_bytes(),
+        'product',
+    )
     replace_file(build_prop_path, merged_prop)
+    from boot28_eng_properties import snapshot_properties
+    product_property_snapshot = snapshot_properties(
+        build_prop_path.read_bytes(),
+        "product",
+        extra=(ADB_PROPERTY,),
+    )
     os.utime(build_prop_path, ns=(build_prop_stat.st_atime_ns, build_prop_stat.st_mtime_ns))
 
     keys_path = safe_tree_path(tree, Path("etc/security/adb_keys"))
@@ -473,7 +504,13 @@ def main():
                "--algorithm", "NONE", "--fec_num_roots", str(avb["fec_num_roots"])]
     for key, value in avb["properties"]:
         command += ["--prop", f"{key}:{value}"]
-    run(command)
+    avb_environment = os.environ.copy()
+    avb_environment["PATH"] = (
+        str(args.fec.parent)
+        + os.pathsep
+        + avb_environment.get("PATH", "")
+    )
+    run(command, env=avb_environment)
     if product_image.stat().st_size != avb["partition_size"]:
         raise SystemExit("Rebuilt product image does not fill its original LP partition")
     run([args.avbtool, "verify_image", "--image", product_image])
@@ -493,8 +530,17 @@ def main():
             "security.selinux") != ADB_KEYS_SELINUX:
         raise SystemExit("Staged product adb_keys has an unexpected SELinux label")
 
+    try:
+        final_provenance = verify_partition_inputs(args, "product")
+    except (EvidenceError, OSError, ValueError) as error:
+        raise SystemExit(f"Final ENG provenance rejected: {error}")
+
+    if final_provenance != eng_provenance:
+        raise SystemExit("ENG inputs changed during partition construction")
+
     report = {
         "format": "BOOT28-Ruby-product-partition-candidate",
+        "eng_provenance": eng_provenance,
         "source_product_image": str(args.source_product_image),
         "source_product_image_sha256": sha256(args.source_product_image),
         "compiled_adb_keys": str(args.adb_keys),
@@ -502,14 +548,22 @@ def main():
         "compiled_product_build_prop": str(args.product_build_prop),
         "compiled_product_build_prop_sha256": sha256(args.product_build_prop),
         "merged_properties": {
-            ADB_PROPERTY: tcp_port,
-            "ro.build.type": build_type,
+            name: product_property_snapshot["properties"][name]
+            for name in (
+                ADB_PROPERTY,
+                "ro.build.type",
+                "ro.product.build.type",
+            )
         },
+        "avb_property_inputs": product_property_snapshot,
         "product_image": str(product_image),
         "product_image_sha256": sha256(product_image),
         "product_image_size_bytes": product_image.stat().st_size,
         "partition_size_bytes": avb["partition_size"],
         "filesystem_uuid": filesystem_uuid,
+        "metadata_execution_mode": (
+            "fakeroot" if os.environ.get("FAKEROOTKEY") else "root"
+        ),
         "mount_point": "/product",
         "erofs_compression": "lz4hc level 12, 64 KiB clusters; LZ4-compatible payloads",
         "source_tree_tar": str(tar_path),

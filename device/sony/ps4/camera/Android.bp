@@ -1,0 +1,13 @@
+vintf_fragment {
+    name: "android.hardware.camera.provider.external.ps4.xml",
+    src: "android.hardware.camera.provider.external.xml",
+    vendor: true,
+}
+
+prebuilt_etc {
+    name: "android.hardware.camera.external.ps4.xml",
+    src: "android.hardware.camera.external.xml",
+    filename: "android.hardware.camera.external.xml",
+    sub_dir: "permissions",
+    vendor: true,
+}

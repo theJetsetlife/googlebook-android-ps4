@@ -1,0 +1,64 @@
+--- a/arch/x86/kernel/fpu/isa_emu.c
++++ b/arch/x86/kernel/fpu/isa_emu.c
+@@ -66,6 +66,23 @@
+ 	u8 imm;
+ };
+ 
++/*
++ * Segment-override prefixes may precede a VEX instruction. They do not change a register form,
++ * and for a memory form insn_get_addr_ref() applies the FS/GS base. Any other legacy prefix
++ * (66, F2, F3, REX, LOCK, 67) before VEX is #UD on hardware, so it is still refused here.
++ */
++static bool jaguar_only_seg_prefixes(struct insn *insn)
++{
++	int i;
++	insn_byte_t p;
++
++	for_each_insn_prefix(insn, i, p) {
++		if (p != 0x26 && p != 0x2e && p != 0x36 && p != 0x3e && p != 0x64 && p != 0x65)
++			return false;
++	}
++	return true;
++}
++
+ /* Classify a decoded instruction; returns false if not one we emulate. */
+ static bool classify(struct insn *insn, struct op *o)
+ {
+@@ -80,7 +97,7 @@
+ 	if (insn->vex_prefix.nbytes) {
+ 		u8 *vp = insn->vex_prefix.bytes;
+ 
+-		if (insn->prefixes.nbytes || (vp[0] != 0xc4 && vp[0] != 0xc5))
++		if (!jaguar_only_seg_prefixes(insn) || (vp[0] != 0xc4 && vp[0] != 0xc5))
+ 			return false;		/* EVEX/XOP */
+ 		o->vex = true;
+ 		m = insn_vex_m_bits(insn);
+--- a/arch/x86/kernel/fpu/jaguar_ext.h
++++ b/arch/x86/kernel/fpu/jaguar_ext.h
+@@ -4,7 +4,7 @@
+ static bool jaguar_vex(struct insn *in, int *map,int *pp,int *w,int *l,int *v,int *r,int *m)
+ {
+  u8 *p=in->vex_prefix.bytes, mr=in->modrm.value, q;
+- if(in->prefixes.nbytes || in->opcode.nbytes!=1 || in->modrm.nbytes!=1) return false;
++ if(!jaguar_only_seg_prefixes(in) || in->opcode.nbytes!=1 || in->modrm.nbytes!=1) return false;
+  if(p[0]==0xc4 && in->vex_prefix.nbytes==3) { *map=p[1]&31; q=p[2]; *w=q>>7; *m=(mr&7)+((p[1]&0x20)?0:8); }
+  else if(p[0]==0xc5 && in->vex_prefix.nbytes==2) { *map=1; q=p[1]; *w=0; *m=mr&7; }
+  else return false;
+--- a/arch/x86/kernel/fpu/jaguar_more.h
++++ b/arch/x86/kernel/fpu/jaguar_more.h
+@@ -53,6 +53,15 @@
+  op=in->opcode.bytes[0];len=l?32:16;mem=X86_MODRM_MOD(in->modrm.value)!=3;dst=r;imm=in->immediate.value;group=(in->modrm.value>>3)&7;
+  if(map==2&&pp==1&&op>=0x90&&op<=0x93&&mem)return jaguar_gather(in,regs,w,l,v,r,op);
+  if(map==2&&pp==1&&op==0x8e&&mem)return jaguar_memwrite(in,regs,v,r,len,w?8:4,false);
++ /* VMOVNTDQA ymm, m256 (AVX2). The non-temporal hint has no architectural effect. Hardware
++  * raises #GP for an address that is not 32-byte aligned. */
++ if(map==2&&pp==1&&l&&!w&&op==0x2a&&mem&&v==0){
++  u8 t[32];
++  addr=jaguar_addr(in,regs);if(addr==(void __user *)-1L)return false;
++  if((unsigned long)addr&31){force_sig_fault(SIGSEGV,SI_KERNEL,NULL);return true;}
++  if(copy_from_user(t,addr,32)){force_sig_fault(SIGSEGV,SEGV_MAPERR,addr);return true;}
++  xs=fpu_emu_begin();vreg_store(xs,r,32,t,true);fpu_emu_end();regs->ip+=in->length;return true;
++ }
+  if(map==3&&pp==1&&l&&!w&&op==0x39&&v==0&&mem&&in->immediate.nbytes==1)return jaguar_memwrite(in,regs,v,r,len,16,true);
+  if(map==3&&pp==1&&w&&l&&v==0&&(op==0x00||op==0x01)&&in->immediate.nbytes==1){kind=10;bytes=32;}
+  else if(map==3&&pp==1&&!w&&in->immediate.nbytes==1&&(op==0x02||op==0x0e||op==0x0f)){kind=op==2?11:op==0x0e?12:13;bytes=len;}

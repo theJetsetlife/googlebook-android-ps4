@@ -1,0 +1,78 @@
+{
+  "format": "BOOT28-ENG-component-policy-v1",
+  "system_files": {
+    "system/bin/apexd": {
+      "operation": null
+    },
+    "system/apex/com.android.adbd.capex": {
+      "operation": null
+    },
+    "system/bin/logpersist.start": {
+      "operation": null
+    },
+    "system/bin/logcatd": {
+      "operation": null
+    },
+    "system/etc/init/logcatd.rc": {
+      "operation": null
+    },
+    "system/lib64/libcrypto.so": {
+      "operation": null
+    },
+    "system/lib64/libssl.so": {
+      "operation": null
+    },
+    "system/lib64/libz.so": {
+      "operation": null
+    },
+    "system/lib64/libhwui.so": {
+      "operation": null
+    },
+    "system/bin/vold": {
+      "operation": null
+    },
+    "system/bin/fsck.exfat": {
+      "operation": null
+    },
+    "system/bin/mkfs.exfat": {
+      "operation": null
+    },
+    "system/etc/init/hw/init.boot28-ps4.rc": {
+      "operation": null
+    }
+  },
+  "system_symlinks": {
+    "system/bin/logpersist.cat": {
+      "target": "logpersist.start",
+      "uid": null,
+      "gid": null,
+      "label": null
+    },
+    "system/bin/logpersist.stop": {
+      "target": "logpersist.start",
+      "uid": null,
+      "gid": null,
+      "label": null
+    }
+  },
+  "vendor_files": {
+    "vendor": {
+      "bin/hw/android.hardware.composer.hwc3-service.drm": null,
+      "bin/hw/android.hardware.graphics.allocator-service.minigbm": null,
+      "lib64/drm_hwcomposer_atom_reporter.so": null,
+      "lib64/hw/gralloc.minigbm.so": null,
+      "lib64/hw/mapper.minigbm.so": null,
+      "lib64/libminigbm_gralloc.so": null,
+      "lib64/libminigbm_gralloc4_utils.so": null
+    },
+    "GBVENDOR": {
+      "bin/hw/android.hardware.composer.hwc3-service.drm": null,
+      "bin/hw/android.hardware.graphics.allocator-service.minigbm": null,
+      "lib64/drm_hwcomposer_atom_reporter.so": null,
+      "lib64/hw/gralloc.minigbm.so": null,
+      "lib64/hw/mapper.minigbm.so": null,
+      "lib64/libminigbm_gralloc.so": null,
+      "lib64/libminigbm_gralloc4_utils.so": null
+    }
+  }
+}

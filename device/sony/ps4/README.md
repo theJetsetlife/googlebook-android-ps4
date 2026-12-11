@@ -21,6 +21,13 @@ components. This is not a complete or boot-tested PS4 product image.
   (`ps4`). Uses the generic Bionic and ART CPU variants so the image does not
   advertise Panther Lake instructions on Jaguar. The product is configured for
   a 64-bit-only app ABI.
+- Enables Android's ARM64 native bridge for `arm64-v8a` applications using the
+  donor's Berberis `libndk_translation.so`, ARM64 binfmt handlers, and guest
+  runtime. Candidate assembly now checks the selected properties, ELF machine
+  types, exported `NativeBridgeItf`, and handler paths. A small operator-run
+  smoke test was reported on a physical PS4; Android app/JNI compatibility,
+  Houdini behavior, game compatibility, and sustained stability have not been
+  established and remain G03/G04 acceptance items.
 - Records the Ruby-observed Android API 37 and dynamic-partition mode.
 - Provides the two direct PS4 partition mappings supported by the local
   layout: `GBVENDOR` as EROFS at `/vendor` and `GBRUNCH` as ext4 at `/oem`.

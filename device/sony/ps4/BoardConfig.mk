@@ -15,5 +15,10 @@ TARGET_CPU_ABI := x86_64
 TARGET_NO_BOOTLOADER := true
 TARGET_NO_KERNEL := true
 
-# Do not add TARGET_NATIVE_BRIDGE_ARCH until the Ruby bridge binary and its
-# Jaguar compatibility have been validated as local inputs.
+# Android's ARM64 native bridge runs ARM64 app code on the x86_64 Jaguar
+# platform. The final system candidate verifies the donor bridge ELF, exported
+# NativeBridgeItf, binfmt handlers, and guest runtime files. Physical app/JNI
+# compatibility remains a G03/G04 acceptance gate.
+TARGET_NATIVE_BRIDGE_ARCH := arm64
+TARGET_NATIVE_BRIDGE_ARCH_VARIANT := armv8-a
+TARGET_NATIVE_BRIDGE_ABI := arm64-v8a

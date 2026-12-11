@@ -22,6 +22,9 @@ TARGET_SUPPORTS_64_BIT_APPS := true
 PRODUCT_SHIPPING_API_LEVEL := 37
 PRODUCT_USE_DYNAMIC_PARTITIONS := true
 
-# Do not set PRODUCT_MODEL, app-facing fingerprints, ARM native-bridge
-# properties, or security claims here. Those values must follow validated
-# Ruby compatibility evidence and locally supplied inputs.
+# ARM64 native-bridge build configuration lives in BoardConfig.mk and its
+# runtime properties live in device.mk. App/JNI compatibility and physical
+# stability still require G03/G04 acceptance on the final candidate image.
+
+# BOOT28 K04 removable storage
+PRODUCT_PACKAGES += vold fsck.exfat mkfs.exfat

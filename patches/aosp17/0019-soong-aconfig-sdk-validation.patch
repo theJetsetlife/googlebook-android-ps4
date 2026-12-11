@@ -1,0 +1,18 @@
+diff --git a/java/base.go b/java/base.go
+index d043762e1b..964ee1da21 100644
+--- a/java/base.go
++++ b/java/base.go
+@@ -711,8 +711,11 @@ func (j *Module) checkSdkVersions(ctx android.ModuleContext) {
+ 		tag := ctx.OtherModuleDependencyTag(module)
+ 		libInfo, isJavaLibrary := android.OtherModuleProvider(ctx, module, JavaLibraryInfoProvider)
+ 		_, isAndroidLibrary := android.OtherModuleProvider(ctx, module, AndroidLibraryInfoProvider)
+-		_, isJavaAconfigLibrary := android.OtherModuleProvider(ctx, module, android.CodegenInfoProvider)
+-		// Exclude java_aconfig_library modules to maintain consistency with existing behavior.
++		// A java_aconfig_library's CodegenInfoProvider is set during build action
++		// generation, which is later than this SDK check. Identify the module by
++		// type here so its intentional core_platform SDK does not look like an
++		// API-surface violation for consumers of exported Aconfig libraries.
++		isJavaAconfigLibrary := ctx.OtherModuleType(module) == "java_aconfig_library"
+ 		if (isJavaLibrary && !libInfo.Prebuilt && !isJavaAconfigLibrary) || isAndroidLibrary {
+ 			// TODO(satayev): cover other types as well, e.g. imports
+ 			switch tag {

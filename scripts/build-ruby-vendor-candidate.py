@@ -110,7 +110,22 @@ def main():
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--allow-fakeroot", action="store_true",
                         help="allow fakeroot metadata emulation when FAKEROOTKEY is set")
+    parser.add_argument("--aosp-out", type=Path, required=True)
+    parser.add_argument("--build-evidence", type=Path, required=True)
+    parser.add_argument("--vendor-build-prop", type=Path, required=True)
     args = parser.parse_args()
+
+    from boot28_eng_vendor_inputs import (
+        verify_vendor_inputs,
+        verify_vendor_properties,
+        PROPERTY_PATHS,
+    )
+    from boot28_eng_provenance import EvidenceError
+
+    try:
+        eng_provenance = verify_vendor_inputs(args)
+    except (EvidenceError, OSError, ValueError) as error:
+        raise SystemExit(f"ENG vendor input rejected: {error}")
 
     fakeroot_active = bool(os.environ.get("FAKEROOTKEY"))
     if os.geteuid() != 0 and not (args.allow_fakeroot and fakeroot_active):
@@ -192,6 +207,67 @@ def main():
         else:
             additions.append((relative, source))
 
+    property_candidates = []
+
+    for relative in sorted(PROPERTY_PATHS):
+        path = tree / relative
+
+        if path.exists() or path.is_symlink():
+            property_candidates.append(relative)
+
+    if len(property_candidates) != 1:
+        raise SystemExit(
+            "Expected exactly one vendor build.prop; "
+            f"found {property_candidates}"
+        )
+
+    property_relative = property_candidates[0]
+
+    property_path = _HELPERS.safe_tree_path(
+        tree, Path(property_relative)
+    )
+
+    if not property_path.is_file() or property_path.is_symlink():
+        raise SystemExit("Vendor build.prop must be a regular file")
+
+    original_properties = property_path.read_bytes()
+
+    merged_properties = _HELPERS.merge_property(
+        original_properties,
+        "ro.vendor.build.type",
+        "eng",
+    )
+
+    if any(
+        line.strip().startswith(b"ro.build.type=")
+        for line in original_properties.splitlines()
+    ):
+        merged_properties = _HELPERS.merge_property(
+            merged_properties,
+            "ro.build.type",
+            "eng",
+        )
+
+    from boot28_eng_native_authority import authoritative
+    merged_properties = authoritative(
+        property_path.read_bytes(),
+        args.vendor_build_prop.read_bytes(),
+        'vendor',
+    )
+    _HELPERS.replace_file(property_path, merged_properties)
+
+    from boot28_eng_properties import snapshot_properties
+    vendor_property_record = {
+        "avb_property_inputs": snapshot_properties(
+            property_path.read_bytes(), "vendor"
+        ),
+        "path": property_relative,
+        "properties": verify_vendor_properties(
+            property_path.read_bytes()
+        ),
+        "sha256": sha256(property_path),
+    }
+
     artifact_records = []
     for relative, source in replacements:
         destination = _HELPERS.safe_tree_path(tree, relative)
@@ -259,8 +335,10 @@ def main():
                 raise SystemExit(f"Missing SELinux label for {parent_key}: {error}") from error
         parent_times = parent.lstat()
         shutil.copyfile(source, destination, follow_symlinks=False)
+        # An added executable keeps its executable bit; every other addition is a plain file.
+        added_mode = 0o755 if stat.S_IMODE(source.stat().st_mode) & 0o111 else 0o644
         os.chown(destination, 0, 0, follow_symlinks=False)
-        os.chmod(destination, 0o644, follow_symlinks=False)
+        os.chmod(destination, added_mode, follow_symlinks=False)
         os.utime(destination, ns=(EPOCH * 10**9, EPOCH * 10**9), follow_symlinks=False)
         os.utime(parent, ns=(parent_times.st_atime_ns, parent_times.st_mtime_ns),
                  follow_symlinks=False)
@@ -276,9 +354,31 @@ def main():
             "sha256": sha256(source),
             "uid": 0,
             "gid": 0,
-            "mode": "0o644",
+            "mode": oct(added_mode),
             "selinux_label": label.decode("ascii"),
         })
+
+    for relative, record in eng_provenance["verified_inputs"].items():
+        if relative == "vendor_build_prop":
+            continue
+
+        destination = _HELPERS.safe_tree_path(
+            tree, Path(relative)
+        )
+
+        if (
+            not destination.is_file()
+            or destination.is_symlink()
+            or sha256(destination) != record["sha256"]
+        ):
+            raise SystemExit(
+                f"Staged vendor artifact lacks ENG provenance: {relative}"
+            )
+
+    if sha256(property_path) != vendor_property_record["sha256"]:
+        raise SystemExit("Vendor properties changed before packaging")
+
+    verify_vendor_properties(property_path.read_bytes())
 
     before = _HELPERS.tree_inventory(tree, captured_xattrs)
     tar_path = output / "vendor-root.pax.tar"
@@ -307,11 +407,21 @@ def main():
                                      "changed": changed[:20]}, indent=2))
     shutil.rmtree(verify_tree)
 
+    try:
+        final_provenance = verify_vendor_inputs(args)
+    except (EvidenceError, OSError, ValueError) as error:
+        raise SystemExit(f"Final ENG vendor provenance rejected: {error}")
+
+    if final_provenance != eng_provenance:
+        raise SystemExit("ENG vendor inputs changed during construction")
+
     if is_gbvendor:
         if raw_image.stat().st_size > GBVENDOR_PARTITION_SIZE:
             raise SystemExit("Rebuilt GBVENDOR EROFS image exceeds its GPT partition")
         report = {
             "format": "BOOT28-Ruby-GBVENDOR-development-candidate",
+            "eng_provenance": eng_provenance,
+            "merged_vendor_properties": vendor_property_record,
             "partition": "GBVENDOR",
             "mount_point": "/vendor",
             "source_gbvendor_image": str(source_image),
@@ -369,6 +479,8 @@ def main():
 
     report = {
         "format": "BOOT28-Ruby-vendor-a-development-candidate",
+        "eng_provenance": eng_provenance,
+        "merged_vendor_properties": vendor_property_record,
         "source_vendor_image": str(source_image),
         "source_vendor_image_sha256": sha256(source_image),
         "vendor_image": str(image),

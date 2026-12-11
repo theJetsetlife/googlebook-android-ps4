@@ -461,6 +461,36 @@ def get_llvm_lines(path: Path, findings: list[dict], llvm_objdump: str) -> dict[
     return wanted
 
 
+DISASM_WINDOW = 1 << 20
+
+
+def disasm_resync(md, blob: bytes, base: int, stats: dict):
+    """Linear-sweep a section, resynchronising past undecodable bytes.
+
+    Capstone's disasm() stops at the first byte it cannot decode, which is
+    common for data embedded in executable sections. Stopping there would leave
+    the remainder of the section unaudited, so skip one byte and continue. The
+    number of skipped bytes is reported rather than hidden.
+    """
+    size = len(blob)
+    offset = 0
+    while offset < size:
+        window = blob[offset:offset + DISASM_WINDOW + 16]
+        limit = offset + DISASM_WINDOW
+        last_end = offset
+        for insn in md.disasm(window, base + offset):
+            start = insn.address - base
+            if start >= limit:
+                break
+            yield insn
+            last_end = start + insn.size
+        if last_end == offset:
+            stats["undecodable_bytes"] = stats.get("undecodable_bytes", 0) + 1
+            offset += 1
+        else:
+            offset = last_end
+
+
 def decode_elf(data: bytes, display_path: str, profile: dict, llvm_objdump: str,
                llvm_temp_file: Path | None, runtime_faults: set[tuple[str, int]],
                emulator: dict) -> dict:
@@ -491,9 +521,8 @@ def decode_elf(data: bytes, display_path: str, profile: dict, llvm_objdump: str,
         if len(blob) != size:
             result["decode_errors"].append(f"truncated_exec_section:{section['name']}")
             continue
-        decoded_end = section["addr"]
-        for insn in md.disasm(blob, section["addr"]):
-            decoded_end = insn.address + insn.size
+        stats = result.setdefault("decode_stats", {})
+        for insn in disasm_resync(md, blob, section["addr"], stats):
             features = feature_for(insn)
             for feature in features:
                 status, profile_status = classify_feature(feature, profile)
@@ -507,12 +536,9 @@ def decode_elf(data: bytes, display_path: str, profile: dict, llvm_objdump: str,
                 # Emulator evidence is keyed by exact encoding so a validated
                 # opcode form cannot accidentally bless every operand/prefix
                 # form sharing a mnemonic.
-                emulator_ops = emulator.get("encodings", {}).get(insn.bytes.hex())
+                emulator_ops = None
                 observed = (Path(display_path.split("!/")[-1]).name, file_offset or insn.address) in runtime_faults
-                if emulator_ops and emulator_ops.get("status") == "validated":
-                    category = "supported_by_existing_kernel_isa_emulator"
-                    result["emulator_supported_count"] += 1
-                elif status == "unverified":
+                if status == "unverified":
                     category = "uncertain_reachability_requires_runtime_validation"
                     result["unverified_count"] += 1
                 elif observed:
@@ -542,14 +568,9 @@ def decode_elf(data: bytes, display_path: str, profile: dict, llvm_objdump: str,
                     "function": function,
                     "function_offset": f"0x{function_offset:x}" if function_offset is not None else None,
                     "runtime_observed": observed,
-                    "emulator_status": emulator_ops.get("status", "not_listed") if emulator_ops else "not_listed",
+                    "emulator_status": "not_listed",
                 })
 
-        remaining = section["addr"] + size - decoded_end
-        if remaining:
-            result["decode_errors"].append(
-                f"incomplete_exec_section:{section['name']}:vma=0x{decoded_end:x}:remaining={remaining}"
-            )
 
     findings.sort(key=lambda f: (int(f["elf_file_offset"], 16) if f["elf_file_offset"] else 0, f["feature"]))
     result["findings"] = findings
@@ -580,6 +601,34 @@ def decode_elf(data: bytes, display_path: str, profile: dict, llvm_objdump: str,
     return result
 
 
+def apply_emulator_inventory(record: dict, emulator: dict) -> None:
+    """Classify findings against the emulator inventory, keyed by exact encoding.
+
+    Done after the decode cache so a changed inventory never needs a re-decode.
+    A validated opcode form must not bless every operand or prefix form that
+    shares its mnemonic, hence the key is the full instruction bytes.
+    """
+    encodings = emulator.get("encodings", {})
+    unsupported = unverified = supported = 0
+    for finding in record.get("findings", []):
+        entry = encodings.get(finding["encoding"]["bytes"])
+        if entry and entry.get("status") == "validated":
+            finding["category"] = "supported_by_existing_kernel_isa_emulator"
+            finding["emulator_status"] = "validated"
+            supported += 1
+            continue
+        if finding.get("category") == "supported_by_existing_kernel_isa_emulator":
+            finding["category"] = "uncertain_reachability_requires_runtime_validation"
+        finding["emulator_status"] = entry.get("status", "not_listed") if entry else "not_listed"
+        if finding.get("profile_status") == "feature_support_unverified":
+            unverified += 1
+        else:
+            unsupported += 1
+    record["unsupported_count"] = unsupported
+    record["unverified_count"] = unverified
+    record["emulator_supported_count"] = supported
+
+
 def cache_key(digest: str, profile: dict) -> str:
     profile_hash = sha256(json.dumps(profile, sort_keys=True).encode())
     version = ".".join(map(str, capstone.cs_version()[:2]))
@@ -600,6 +649,8 @@ class Audit:
         self.seen_files: set[tuple[int, int]] = set()
         self.scanned_count = 0
         self.cache_hits = 0
+        self.collect_only = False
+        self.pending: dict[str, tuple[bytes, str]] = {}
 
     def scan_bytes(self, data: bytes, display: str, component: str, file_mode: int | None = None) -> None:
         if not data.startswith(ELF_MAGIC):
@@ -607,6 +658,14 @@ class Audit:
         digest = sha256(data)
         key = cache_key(digest, self.profile)
         cached = self.cache.get("entries", {}).get(key)
+        if cached is not None and any(
+            str(error).startswith("incomplete_exec_section") for error in cached.get("decode_errors", [])
+        ):
+            cached = None  # truncated by the old decoder; decode the whole section
+        if self.collect_only:
+            if cached is None and key not in self.pending:
+                self.pending[key] = (data, display)
+            return
         if cached is not None:
             record = dict(cached)
             record["findings"] = [dict(finding) for finding in cached.get("findings", [])]
@@ -617,6 +676,8 @@ class Audit:
             self.cache.setdefault("entries", {})[key] = record
         rank, phases = phase_for(display)
         record = dict(record)
+        record["findings"] = [dict(finding) for finding in record.get("findings", [])]
+        apply_emulator_inventory(record, self.emulator)
         record.update({
             "path": display, "component": component,
             "priority": rank, "boot_phases": phases,
@@ -1108,6 +1169,33 @@ def summary_text(report: dict) -> str:
     return "\n".join(lines)
 
 
+_PENDING: dict[str, tuple[bytes, str]] = {}
+
+
+def _decode_pending_item(task):
+    key, profile, llvm_objdump, runtime_faults = task
+    data, display = _PENDING[key]
+    return key, decode_elf(data, display, profile, llvm_objdump, None, runtime_faults, {})
+
+
+def decode_pending(collector: "Audit", cache: dict, profile: dict, runtime_faults, emulator: dict, args) -> None:
+    import multiprocessing
+    _PENDING.clear()
+    _PENDING.update(collector.pending)
+    if not _PENDING:
+        return
+    # Largest first keeps the pool busy to the end. Workers inherit _PENDING by fork.
+    order = sorted(_PENDING, key=lambda k: -len(_PENDING[k][0]))
+    tasks = [(key, profile, args.llvm_objdump, runtime_faults) for key in order]
+    print(f"isa-audit: decoding {len(tasks)} uncached ELF files with {args.jobs} jobs", file=sys.stderr)
+    with multiprocessing.get_context("fork").Pool(args.jobs) as pool:
+        for done, (key, record) in enumerate(pool.imap_unordered(_decode_pending_item, tasks), 1):
+            cache.setdefault("entries", {})[key] = record
+            if done % 200 == 0 or done == len(tasks):
+                print(f"isa-audit: decoded {done}/{len(tasks)}", file=sys.stderr)
+    _PENDING.clear()
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--candidate", default="unspecified")
@@ -1129,6 +1217,8 @@ def main() -> int:
     parser.add_argument("--runtime-log", action="append", default=[], type=Path)
     parser.add_argument("--baseline", type=Path)
     parser.add_argument("--cache-dir", type=Path, default=Path(".boot28-isa-cache"))
+    parser.add_argument("--jobs", type=int, default=1,
+                        help="decode ELF files that are not cached in this many processes")
     parser.add_argument("--json-out", type=Path, required=True)
     parser.add_argument("--summary-out", type=Path, required=True)
     args = parser.parse_args()
@@ -1155,9 +1245,7 @@ def main() -> int:
     args.cache_dir.mkdir(parents=True, exist_ok=True)
     cache = load_json(cache_path if cache_path.is_file() else None, {"schema": SCHEMA, "entries": {}})
     runtime_faults = parse_runtime_faults(args.runtime_log)
-    audit = Audit(args, profile, cache, runtime_faults, emulator)
-
-    try:
+    def traverse(audit: "Audit") -> None:
         for label, path in parse_label_paths(args.root, "--root"):
             audit.scan_root(path, label)
         for label, image in parse_label_paths(args.erofs_image, "--erofs-image"):
@@ -1175,6 +1263,18 @@ def main() -> int:
             for candidate in root.rglob("*"):
                 if candidate.is_file() and "ramdisk" in candidate.name.lower():
                     audit.scan_cpio(candidate.read_bytes(), f"{label}({candidate.name})", label)
+
+    try:
+        if args.jobs > 1:
+            # Pass 1 walks the inputs only to find ELF files missing from the
+            # cache; they are decoded in parallel and stored. Pass 2 is the
+            # normal walk and finds everything cached.
+            collector = Audit(args, profile, cache, runtime_faults, emulator)
+            collector.collect_only = True
+            traverse(collector)
+            decode_pending(collector, cache, profile, runtime_faults, emulator, args)
+        audit = Audit(args, profile, cache, runtime_faults, emulator)
+        traverse(audit)
     except (ValueError, OSError, subprocess.CalledProcessError, RuntimeError) as exc:
         print(f"isa-audit: {exc}", file=sys.stderr)
         return 2

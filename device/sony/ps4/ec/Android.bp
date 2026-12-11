@@ -1,0 +1,37 @@
+cc_library_static {
+    name: "libps4_ec_core",
+    vendor: true,
+    host_supported: true,
+    srcs: ["ec_core.cpp"],
+    export_include_dirs: ["."],
+    cflags: ["-Wall", "-Werror"],
+}
+
+cc_binary {
+    name: "vendor.google.desktop.ec-executor.ps4",
+    stem: "vendor.google.desktop.ec-executor",
+    vendor: true,
+    relative_install_path: "hw",
+    srcs: ["ec_service.cpp"],
+    static_libs: ["libps4_ec_core"],
+    shared_libs: [
+        "libbinder_ndk",
+        "liblog",
+    ],
+    cflags: ["-Wall", "-Werror"],
+    init_rc: ["ec-executor.rc"],
+    vintf_fragments: ["vendor.google.desktop.ec-executor.xml"],
+}
+
+cc_binary {
+    // Installed as crossystem.ps4: the upstream ChromeOS crossystem module also installs
+    // vendor/bin/crossystem and Soong rejects two modules on one install path. The image
+    // assembly places this binary at vendor/bin/crossystem.
+    name: "crossystem.ps4",
+    vendor: true,
+    srcs: [
+        "crossystem_main.cpp",
+        "crossystem_core.cpp",
+    ],
+    cflags: ["-Wall", "-Werror"],
+}

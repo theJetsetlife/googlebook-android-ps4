@@ -15,3 +15,10 @@ on early-init
 
 on property:traced.relay_producer_port=vsock://-1:2010
     setprop traced.relay_producer_port ""
+
+# Status light while Android runs. The ps4-led driver programs purple at probe and defines
+# blue, white and orange emitter patterns plus mixes of them; it has no red pattern.
+# Orange is the closest defined emitter to red, so it is selected here. Replace this node
+# once a red pattern has been measured on hardware.
+on init
+    write /sys/class/leds/ps4:orange:status/brightness 255

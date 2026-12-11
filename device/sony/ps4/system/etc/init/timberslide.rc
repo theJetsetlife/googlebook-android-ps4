@@ -1,0 +1,26 @@
+# BOOT28 PS4 override of Ruby's timberslide init declaration.
+#
+# Only the "disabled" keyword is added. The service, its arguments, user, groups and class are
+# unchanged, so the daemon stays declared and can still be started by name:
+#
+#     setprop ctl.start timberslide
+#
+# timberslide drains the ChromeOS embedded controller's console ring (--name cros_ec) into logcat
+# and a file. PlayStation 4 has no ChromeOS EC and therefore no EC console: the daemon exits with
+# status 1 immediately, and because it is a non-oneshot "core" service init restarts it forever
+# (51 restarts observed in one run). That is a permanent restart loop on a core service for a
+# device that does not exist on this platform. Power, thermal and fan management live in the
+# southbridge ICC controller and are exposed through the kernel drivers instead.
+#
+# Tracked in docs/BOOT28/ruby-chromeos-platform-dependencies.md and PLAN-platform-stability.md.
+
+# Ensure /data/misc/timberslide/ folder exists
+on post-fs-data
+    mkdir /data/misc/timberslide/ 0750 system system
+
+service timberslide /system/bin/timberslide --name cros_ec --log-to-logcat --log-to-file /data/misc/timberslide/cros_ec.log --period-ms 4000
+   user system
+   group system cros_ec
+
+   class core
+   disabled

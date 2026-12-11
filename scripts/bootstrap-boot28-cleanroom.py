@@ -48,6 +48,10 @@ PATCH_SETS = {
         ("0015-abseil-use-aesni-with-legacy-opcodes.patch", "external/abseil-cpp"),
         ("0016-angle-abseil-legacy-aesni.patch", "external/angle"),
         ("0017-hwui-ruby-system-abi.patch", "."),
+        ("0018-ps4-eng-first-stage-debug-resources.patch", "system/core"),
+        ("0019-soong-aconfig-sdk-validation.patch", "build/soong"),
+        ("0020-minigbm-mesa-gbm-backend.patch", "external/minigbm"),
+        ("0021-vold-ps4-storage-guard.patch", "system/vold"),
     ],
     "mesa-gbm": [
         ("0001-ps4-legacy-kms-hwc3.patch", "external/drm_hwcomposer"),
@@ -66,6 +70,10 @@ PATCH_SETS = {
         ("0015-abseil-use-aesni-with-legacy-opcodes.patch", "external/abseil-cpp"),
         ("0016-angle-abseil-legacy-aesni.patch", "external/angle"),
         ("0017-hwui-ruby-system-abi.patch", "."),
+        ("0018-ps4-eng-first-stage-debug-resources.patch", "system/core"),
+        ("0019-soong-aconfig-sdk-validation.patch", "build/soong"),
+        ("0020-minigbm-mesa-gbm-backend.patch", "external/minigbm"),
+        ("0021-vold-ps4-storage-guard.patch", "system/vold"),
     ],
     "all": [
         ("0001-ps4-legacy-kms-hwc3.patch", "external/drm_hwcomposer"),
@@ -85,6 +93,10 @@ PATCH_SETS = {
         ("0015-abseil-use-aesni-with-legacy-opcodes.patch", "external/abseil-cpp"),
         ("0016-angle-abseil-legacy-aesni.patch", "external/angle"),
         ("0017-hwui-ruby-system-abi.patch", "."),
+        ("0018-ps4-eng-first-stage-debug-resources.patch", "system/core"),
+        ("0019-soong-aconfig-sdk-validation.patch", "build/soong"),
+        ("0020-minigbm-mesa-gbm-backend.patch", "external/minigbm"),
+        ("0021-vold-ps4-storage-guard.patch", "system/vold"),
     ],
 }
 
@@ -224,6 +236,22 @@ def verify_resolved_manifest(pinned_data: str | bytes,
                              resolved_data: str | bytes,
                              manifest_origin: str | None = None) -> dict[str, object]:
     comparison = compare_manifests(pinned_data, resolved_data, manifest_origin)
+    linux_host_exclusions = {
+        "prebuilts/clang/host/darwin-x86",
+        "prebuilts/go/darwin-x86",
+        "prebuilts/rust-toolchain/darwin",
+    }
+    if (
+        sys.platform.startswith("linux")
+        and set(comparison["missing_paths"]) == linux_host_exclusions
+        and not any(comparison[key] for key in (
+            "extra_paths", "repository_mismatches",
+            "name_mismatches", "revision_mismatches",
+        ))
+    ):
+        comparison["host_excluded_paths"] = sorted(linux_host_exclusions)
+        comparison["full_manifest_matches"] = False
+        comparison["matches"] = True
     if not comparison["matches"]:
         summary = ", ".join(
             f"{key}={len(comparison[key])}"

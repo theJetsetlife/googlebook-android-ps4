@@ -27,8 +27,7 @@ PRODUCT_ROOT = REPO_ROOT / "device/sony/ps4"
 TEMPLATE_PATH = PRODUCT_ROOT / "local-imports.example.json"
 LOCAL_MANIFEST_PATH = PRODUCT_ROOT / "local-imports.json"
 PRODUCT_AOSP_RELATIVE = Path("device/sony/ps4")
-PRODUCT_LUNCH_CHOICE = "gb01_ps4-cp2a-userdebug"
-PREVIOUS_PRODUCT_LUNCH_CHOICE = "gb01_ps4-userdebug"
+PRODUCT_LUNCH_CHOICE = "gb01_ps4-cp2a-eng"
 MANAGED_BACKUP_RELATIVE = Path(".boot28-local-backups/sony-ps4-pre-qemu-adb")
 LEGACY_BACKUP_RELATIVE = Path("device/sony/ps4.boot28-pre-adbkeys")
 LEGACY_BACKUP_DEST_RELATIVE = Path(".boot28-local-backups/sony-ps4-original-scaffold")
@@ -39,7 +38,7 @@ ADB_KEY_PRODUCT_BLOCK = (
     b"PRODUCT_ADB_KEYS := device/sony/ps4/adb_keys\n\n"
 )
 ADB_TCP_PRODUCT_BLOCK = (
-    b"\n# This product is userdebug-only. ADB remains key-authenticated and is exposed\n"
+    b"\n# This product is ENG-only. ADB remains key-authenticated and is exposed\n"
     b"# through the PS4 Ethernet interface on the local network.\n"
     b"PRODUCT_PRODUCT_PROPERTIES += \\\n"
     b"    persist.adb.tcp.port=5555\n"
@@ -296,12 +295,18 @@ def collect_product_files() -> list[tuple[Path, Path]]:
         if not source.is_file() or source.is_symlink():
             continue
         relative = source.relative_to(PRODUCT_ROOT)
-        if source.suffix in suffixes or source.name == "fstab.ps4":
+        if (source.suffix in suffixes
+                or source.name == "fstab.ps4"
+                or relative.as_posix() == "vendor/init.adbd-killer.sh"
+                or relative.as_posix() == "fstab/fstab.android-desktop"
+                or relative.as_posix() == "ramdisk/boot28-debug-enable"):
             files.append((source, relative))
     if not files:
         raise ProductStageError(f"No stageable PS4 product files found under {PRODUCT_ROOT}")
     registration = (PRODUCT_ROOT / "AndroidProducts.mk").read_text(encoding="utf-8")
-    if PRODUCT_LUNCH_CHOICE not in registration or PREVIOUS_PRODUCT_LUNCH_CHOICE in registration:
+    choices = registration.split("COMMON_LUNCH_CHOICES :=", 1)[-1]
+    choices = choices.replace(chr(92), " ").split()
+    if choices != [PRODUCT_LUNCH_CHOICE]:
         raise ProductStageError(
             f"AndroidProducts.mk must register exactly the Android 17 choice {PRODUCT_LUNCH_CHOICE}"
         )
@@ -374,18 +379,6 @@ def _destination_matches_previous_scaffold(
                 old_with_staged_key = dict(old_with_key_line)
                 old_with_staged_key["adb_keys"] = adb_keys
                 variants.append(old_with_staged_key)
-
-    # Also recognize the older lunch-name spelling for the exact same files.
-    for variant in tuple(variants):
-        registration_path = Path("AndroidProducts.mk").as_posix()
-        old_registration = variant.get(registration_path)
-        current = PRODUCT_LUNCH_CHOICE.encode("ascii")
-        previous = PREVIOUS_PRODUCT_LUNCH_CHOICE.encode("ascii")
-        if (old_registration is not None and old_registration.count(current) == 1
-                and previous not in old_registration):
-            old_lunch = dict(variant)
-            old_lunch[registration_path] = old_registration.replace(current, previous, 1)
-            variants.append(old_lunch)
 
     return any(_directory_matches(destination, variant) for variant in variants)
 
@@ -545,7 +538,7 @@ def main(argv: list[str] | None = None) -> int:
             raise ProductStageError("--aosp-root is required unless --write-local-manifest is used")
         if args.adb_public_key is None:
             raise ProductStageError(
-                "--adb-public-key is required to stage the userdebug product's authenticated ADB key"
+                "--adb-public-key is required to stage the ENG product's authenticated ADB key"
             )
         report = validate_local_manifest(args.manifest, ruby_root)
         stage = stage_product(

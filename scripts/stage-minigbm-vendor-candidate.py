@@ -7,6 +7,13 @@ import json
 import shutil
 from pathlib import Path
 
+from boot28_eng_provenance import (
+    EngEvidence,
+    EvidenceError,
+    LUNCH_TARGET,
+    REQUIRED_CONFIGURATION,
+)
+
 
 def sha256(path: Path) -> str:
     digest = hashlib.sha256()
@@ -26,15 +33,16 @@ def main() -> None:
     parser.add_argument("--build-vendor", type=Path, required=True)
     parser.add_argument("--base-vendor-data", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--aosp-out", type=Path, required=True)
+    parser.add_argument("--build-evidence", type=Path, required=True)
     args = parser.parse_args()
 
-    if args.output.exists():
+    if args.output.exists() or args.output.is_symlink():
         raise SystemExit(f"Refusing to replace existing candidate: {args.output}")
 
     source_manifest = args.source_overlay / "BOOT28-HWC3-overlay.json"
     manifest = json.loads(source_manifest.read_text())
     old_overlay = args.source_overlay / "vendor"
-    shutil.copytree(args.source_overlay, args.output, copy_function=shutil.copy2)
 
     artifacts = {
         "vendor/bin/hw/android.hardware.composer.hwc3-service.drm":
@@ -49,22 +57,59 @@ def main() -> None:
             "bin/hw/android.hardware.graphics.allocator-service.minigbm",
     }
 
+    try:
+        evidence = EngEvidence(
+            args.aosp_out,
+            args.build_evidence,
+        )
+
+        build_vendor = args.build_vendor.expanduser().absolute()
+
+        allowed_vendor_roots = {
+            evidence.out_dir / "target/product/ps4/system/vendor",
+            evidence.out_dir / "target/product/ps4/vendor",
+        }
+
+        if build_vendor not in allowed_vendor_roots:
+            raise EvidenceError(
+                "Vendor build tree must belong to the verified ENG OUT_DIR"
+            )
+
+        verified_sources = {}
+
+        for overlay_path, build_path in artifacts.items():
+            verified_sources[overlay_path] = evidence.require_source(
+                build_vendor / build_path
+            )
+
+    except (EvidenceError, OSError, ValueError) as error:
+        raise SystemExit(f"ENG graphics staging rejected: {error}")
+
+    shutil.copytree(
+        args.source_overlay,
+        args.output,
+        copy_function=shutil.copy2,
+    )
+
     entries = manifest.setdefault("overlay", {})
     built_artifacts = {}
-    retained_artifacts = {}
     for overlay_path, build_path in artifacts.items():
-        source = args.build_vendor / build_path
+        source = verified_sources[overlay_path]
         destination = args.output / overlay_path
-        if not source.is_file():
-            if overlay_path.endswith("/gralloc.minigbm.so") and destination.is_file():
-                retained_artifacts[overlay_path] = {
-                    "sha256": sha256(destination),
-                    "status": "retained from the validated prior overlay; the PS4 product graph does not emit this legacy HIDL module",
-                }
-                continue
-            raise SystemExit(f"Missing built target artifact: {source}")
+
         destination.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(source, destination)
+
+        source_relative = source.relative_to(
+            evidence.out_dir
+        ).as_posix()
+
+        expected_hash = evidence.artifacts[source_relative]
+
+        if sha256(destination) != expected_hash:
+            raise SystemExit(
+                f"ENG graphics artifact changed during staging: {overlay_path}"
+            )
 
         executable = overlay_path.endswith((
             "android.hardware.composer.hwc3-service.drm",
@@ -80,7 +125,10 @@ def main() -> None:
             "staged_sha256": sha256(destination),
             "mode": oct(mode),
             "replaces_base_sha256": sha256(base) if base.is_file() else None,
-            "source_build": "Android 17 CP2A.260605.016 gb01_ps4 userdebug target; Jaguar architecture variant",
+            "source_build": LUNCH_TARGET,
+            "build_variant": "eng",
+            "source_out_path": source_relative,
+            "build_evidence": str(evidence.evidence_dir),
             "runtime_verified": False,
         }
         if old.is_file():
@@ -91,6 +139,13 @@ def main() -> None:
     manifest["minigbm_rebuilt_stack"] = {
         "build_vendor_tree": str(args.build_vendor.resolve()),
         "build_product": "gb01_ps4",
+        "build_variant": "eng",
+        "lunch_target": LUNCH_TARGET,
+        "build_configuration": {
+            key: evidence.configuration[key]
+            for key in REQUIRED_CONFIGURATION
+        },
+        "build_evidence": str(evidence.evidence_dir),
         "android_release": "17",
         "build_id": "CP2A.260605.016",
         "target_arch_variant": "jaguar",
@@ -103,7 +158,7 @@ def main() -> None:
             "gralloc.minigbm",
             "android.hardware.graphics.allocator-service.minigbm",
         ],
-        "compile_flags": ["-DDRV_AMDGPU", "-march=btver2", "-target x86_64-linux-android37"],
+        "expected_compile_flags": ["-DDRV_AMDGPU", "-march=btver2", "-target x86_64-linux-android37"],
         "default_allocator_property": "debug.minigbm.amdgpu.linear_only=true",
         "mesa_gbm_candidate": "vendor/lib64/libgbm_mesa.so",
         "vintf_and_init_retained_from_base": [
@@ -112,7 +167,7 @@ def main() -> None:
             "vendor/etc/vintf/manifest/mapper.minigbm.xml",
         ],
         "artifact_sha256": built_artifacts,
-        "retained_unbuilt_legacy_artifacts": retained_artifacts,
+        "compiled_artifact_fallback_allowed": False,
         "runtime_verified": False,
         "ps4_tiled_allocation_verified": False,
     }

@@ -1,0 +1,104 @@
+--- a/drivers/usb/host/xhci-aeolia.c
++++ b/drivers/usb/host/xhci-aeolia.c
+@@ -52,12 +52,43 @@
+ 	}
+ }
+ 
++/* Read-only snapshots, before and after generic xHCI setup/reset. */
++static void baikal_log_ports(struct usb_hcd *hcd, const char *stage)
++{
++	struct pci_dev *pdev = to_pci_dev(hcd->self.controller);
++	u32 cap, params, offset, ports, i;
++
++	if (pdev->device != PCI_DEVICE_ID_SONY_BAIKAL_XHCI ||
++	    !usb_hcd_is_primary_hcd(hcd) || !hcd->regs || hcd->rsrc_len < 8)
++		return;
++
++	cap = readl(hcd->regs);
++	params = readl(hcd->regs + 4);
++	if (cap == U32_MAX || params == U32_MAX || HC_LENGTH(cap) < 0x20)
++		return;
++	ports = HCS_MAX_PORTS(params);
++	offset = HC_LENGTH(cap) + offsetof(struct xhci_op_regs, port_status_base);
++	if (!ports || offset + (ports - 1) * 16 + 4 > hcd->rsrc_len)
++		return;
++
++	for (i = 0; i < ports; i++)
++		dev_info(&pdev->dev,
++			 "BOOT28-OC %s mmio=%#llx hwport=%u PORTSC=%08x\n",
++			 stage, (unsigned long long)hcd->rsrc_start, i + 1,
++			 readl(hcd->regs + offset + i * 16));
++}
++
+ /* called during probe() after chip reset completes */
+ static int xhci_aeolia_setup(struct usb_hcd *hcd)
+ {
++	int ret;
++
+ 	hcd_to_xhci(hcd)->imod_interval = 40000;
+-
+-	return xhci_gen_setup(hcd, xhci_aeolia_quirks);
++	baikal_log_ports(hcd, "pre-setup");
++	ret = xhci_gen_setup(hcd, xhci_aeolia_quirks);
++	if (!ret)
++		baikal_log_ports(hcd, "post-setup");
++	return ret;
+ }
+ 
+ static bool xhci_aeolia_is_baikal(struct pci_dev *dev)
+--- a/drivers/usb/host/xhci-debugfs.c
++++ b/drivers/usb/host/xhci-debugfs.c
+@@ -8,6 +8,7 @@
+  */
+ 
+ #include <linux/slab.h>
++#include <linux/pci.h>
+ #include <linux/uaccess.h>
+ 
+ #include "xhci.h"
+@@ -739,10 +740,24 @@
+ 
+ void xhci_debugfs_init(struct xhci_hcd *xhci)
+ {
+-	struct device		*dev = xhci_to_hcd(xhci)->self.controller;
+-
+-	xhci->debugfs_root = debugfs_create_dir(dev_name(dev),
+-						xhci_debugfs_root);
++	struct usb_hcd *hcd = xhci_to_hcd(xhci);
++	struct device *dev = hcd->self.controller;
++	const char *name = dev_name(dev);
++	char secondary_name[80];
++
++	if (dev_is_pci(dev)) {
++		struct pci_dev *pdev = to_pci_dev(dev);
++
++		if (pdev->vendor == PCI_VENDOR_ID_SONY &&
++		    pdev->device == PCI_DEVICE_ID_SONY_BAIKAL_XHCI &&
++		    pci_resource_len(pdev, 4) &&
++		    hcd->rsrc_start == pci_resource_start(pdev, 4)) {
++			snprintf(secondary_name, sizeof(secondary_name),
++				 "%s-bar4", name);
++			name = secondary_name;
++		}
++	}
++	xhci->debugfs_root = debugfs_create_dir(name, xhci_debugfs_root);
+ 
+ 	INIT_LIST_HEAD(&xhci->regset_list);
+ 
+--- a/drivers/ps4/sb-icc.c
++++ b/drivers/ps4/sb-icc.c
+@@ -426,8 +426,13 @@
+ 	ret = ps4sb_icc_cmd(5, 0x11, NULL, 0, resp, 20);
+ 	if (ret < 0) {
+ 		pr_err("icc: USB status failed: %d\n", ret);
+-	} else if (resp[2]) {
++	} else if (ret < 3) {
++		pr_warn("BOOT28-OC ICC USB status short reply: %d bytes\n", ret);
+ 		return;
++	} else {
++		pr_info("BOOT28-OC ICC USB status: len=%d byte2=%02x\n", ret, resp[2]);
++		if (resp[2])
++			return;
+ 	}
+ 
+ 	ret = ps4sb_icc_cmd(5, 0x10, &on, sizeof(on), resp, 20);

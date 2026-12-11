@@ -1,0 +1,48 @@
+{
+  "format": "BOOT28-ENG-APEX-signing-policy-v1",
+  "identities": {
+    "vbmeta": {
+      "public_key_sha256": "5d27124fa6315eb2e8ac086d1eb49f7c08572dab15332ad0c145b46abccd80b9",
+      "algorithm": "RSA4096"
+    },
+    "com.android.runtime": {
+      "public_key_sha256": "37a246e4955ef2c30171285829d55eef19e15b063563a33deb795d864203085f",
+      "algorithm": "RSA4096",
+      "container_certificate_sha256": "50cfc1965587ae71f443d3c13dd603e71075b2e314a47f88f35b18f09f790c80"
+    },
+    "com.android.adbd": {
+      "public_key_sha256": "16d1964e8d5820720591b82d701570f654d419791d2649ccc5c2400f3c38619d",
+      "algorithm": "RSA4096",
+      "container_certificate_sha256": "068a83cfe808ed4c2d08e76a4c53fdf897c20d40324545a5b6a0dcdd76eb461f"
+    }
+  },
+  "packages": {
+    "com.android.runtime": {
+      "native_source": "system/apex/com.android.runtime.apex",
+      "destination": "system/apex/com.android.runtime.apex",
+      "operation": "replace",
+      "original_identity": {
+        "manifest_name": "com.android.runtime",
+        "manifest_version": 1,
+        "public_key_sha256": "ddf929c0dd17387fa515df34eab23208c91135b8a8456db572ac6f5ce6afa1ea"
+      }
+    },
+    "com.android.adbd": {
+      "native_source": "system/apex/com.android.adbd.capex",
+      "destination": "system/apex/com.google.android.adbd.apex",
+      "operation": "replace",
+      "decompress_before_signing": true,
+      "original_identity": {
+        "manifest_name": "com.android.adbd",
+        "manifest_version": 371899999,
+        "public_key_sha256": "e38c26f133fa88a72dbfc8e5cd73cecdb5d82131140b1d067bafbb4886a9aade"
+      }
+    }
+  },
+  "preserve_unmodified_ruby_signatures": true,
+  "allow_duplicate_apex_identities": false,
+  "allow_historical_binary_fallback": false,
+  "allow_userdata_migration": false,
+  "compiled_artifacts_verified": false,
+  "runtime_verified": false
+}

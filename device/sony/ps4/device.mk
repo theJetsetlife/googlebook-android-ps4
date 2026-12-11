@@ -15,6 +15,8 @@ PRODUCT_PACKAGES += \
     android.hardware.composer.hwc3-service.drm \
     android.hardware.graphics.allocator-service.minigbm \
     mapper.minigbm \
+    vendor.google.desktop.ec-executor.ps4 \
+    crossystem.ps4 \
     logpersist.start
 
 # PS4 AMDGPU currently exposes legacy KMS. HWC3's patched legacy backend is
@@ -37,7 +39,53 @@ PRODUCT_SYSTEM_PROPERTIES += \
     persist.logd.logpersistd.size=32 \
     persist.logd.logpersistd.rotate_kbytes=4096
 
-# This product is userdebug-only. ADB remains key-authenticated and is exposed
+# Select Berberis for 64-bit ARM apps on this x86_64-only PS4 product.
+# The native bridge and matching ARM64 runtime are carried from the Ruby system
+# donor and are checked again when the final system candidate is assembled.
+PRODUCT_SYSTEM_PROPERTIES += \
+    ro.dalvik.vm.native.bridge=libndk_translation.so \
+    ro.dalvik.vm.isa.arm64=x86_64 \
+    ro.berberis.is_2nd_native_bridge=true \
+    ro.berberis.version=16.0.0
+
+# This product is ENG-only. ADB remains key-authenticated and is exposed
 # through the PS4 Ethernet interface on the local network.
 PRODUCT_PRODUCT_PROPERTIES += \
     persist.adb.tcp.port=5555
+
+# BOOT28 native ENG early-boot diagnostic activation.
+ifeq ($(TARGET_BUILD_VARIANT),eng)
+PRODUCT_COPY_FILES += device/sony/ps4/ramdisk/boot28-debug-enable:ramdisk/boot28-debug-enable
+endif
+
+# Second-stage init selects this file through androidboot.init_rc.
+PRODUCT_COPY_FILES += device/sony/ps4/init/init.boot28-ps4.rc:system/etc/init/hw/init.boot28-ps4.rc
+
+# Service integration: Ruby services whose hardware does not exist on the PlayStation 4 stay
+# declared and startable by name, but must not start automatically. Each file documents its evidence.
+PRODUCT_COPY_FILES += \
+    device/sony/ps4/system/etc/init/timberslide.rc:system/etc/init/timberslide.rc \
+    device/sony/ps4/vendor/etc/init/android.hardware.camera.provider@2.7-service-legacy-wrapper.rc:$(TARGET_COPY_OUT_VENDOR)/etc/init/android.hardware.camera.provider@2.7-service-legacy-wrapper.rc \
+    device/sony/ps4/vendor/etc/init/android.hardware.camera.provider-usb-service.android-desktop.rc:$(TARGET_COPY_OUT_VENDOR)/etc/init/android.hardware.camera.provider-usb-service.android-desktop.rc
+
+# USB (UVC) camera: the AOSP external camera provider reads /dev/video* and watches /dev with
+# inotify for hotplug. The donor USB and legacy providers above stay disabled.
+PRODUCT_PACKAGES += \
+    android.hardware.camera.provider-V1-external-service \
+    android.hardware.camera.provider.external.ps4.xml \
+    android.hardware.camera.external.ps4.xml
+
+# Complete native ENG generic ramdisk components.
+PRODUCT_PACKAGES += init_first_stage snapuserd_ramdisk toolbox_ramdisk ramdisk-build.prop
+
+# Native PS4 first-stage filesystem utilities.
+# Build vendor ramdisk variants independently of vendor_boot packaging.
+ifeq ($(TARGET_BUILD_VARIANT),eng)
+PRODUCT_PACKAGES += linker.vendor_ramdisk
+PRODUCT_PACKAGES += resize2fs.vendor_ramdisk
+PRODUCT_PACKAGES += tune2fs.vendor_ramdisk
+PRODUCT_COPY_FILES += device/sony/ps4/fstab/fstab.android-desktop:vendor_ramdisk/fstab.android-desktop
+endif
+
+# Require authenticated ADB on the native ENG platform.
+PRODUCT_SYSTEM_PROPERTIES += ro.adb.secure=1

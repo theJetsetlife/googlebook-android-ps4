@@ -1,0 +1,173 @@
+diff --git a/VolumeManager.cpp b/VolumeManager.cpp
+index 9846e12a..c4d648a2 100644
+--- a/VolumeManager.cpp
++++ b/VolumeManager.cpp
+@@ -60,6 +60,7 @@
+ #include "Loop.h"
+ #include "NetlinkManager.h"
+ #include "Process.h"
++#include "Ps4StorageGuard.h"
+ #include "Utils.h"
+ #include "VoldNativeService.h"
+ #include "VoldUtil.h"
+@@ -219,6 +220,15 @@ void VolumeManager::handleBlockEvent(NetlinkEvent* evt) {
+         case NetlinkEvent::Action::kAdd: {
+             for (const auto& source : mDiskSources) {
+                 if (source->matches(eventPath)) {
++                    // PS4-native build: never construct a Disk for the boot HDD.
++                    // Disk's constructor already creates a block device node.
++                    std::string reason;
++                    if (!ps4_storage::AllowDisk(device, eventPath, &reason)) {
++                        LOG(WARNING) << "PS4 storage guard: rejected " << eventPath << ": "
++                                     << reason;
++                        break;
++                    }
++                    LOG(INFO) << "PS4 storage guard: admitted " << eventPath;
+                     // For now, assume that MMC and virtio-blk (the latter is
+                     // specific to virtual platforms; see Utils.cpp for details)
+                     // devices are SD, and that everything else is USB
+@@ -544,6 +554,16 @@ void VolumeManager::createPendingDisksIfNeeded() {
+         // Now that secure keyguard has been dismissed and user 0 has
+         // started, process any pending disks
+         for (const auto& disk : mPendingDisks) {
++            // Recheck physical disks after waiting for user unlock. Leave the
++            // existing virtual and stub-volume paths alone.
++            const auto& path = disk->getEventPath();
++            std::string reason;
++            if (path != "virtual" && path != "stub" &&
++                !ps4_storage::AllowDisk(disk->getDevice(), path, &reason)) {
++                LOG(WARNING) << "PS4 storage guard: deferred disk rejected " << path
++                             << ": " << reason;
++                continue;
++            }
+             disk->create();
+             mDisks.push_back(disk);
+         }
+diff --git a/Ps4StorageGuard.h b/Ps4StorageGuard.h
+new file mode 100644
+index 00000000..8eef6b2e
+--- /dev/null
++++ b/Ps4StorageGuard.h
+@@ -0,0 +1,105 @@
++/* PS4 native removable-storage admission. No writes or device probing. */
++#pragma once
++
++#include <errno.h>
++#include <limits.h>
++#include <stdlib.h>
++#include <sys/stat.h>
++#include <sys/sysmacros.h>
++#include <string>
++
++namespace ps4_storage {
++
++// Require a complete usbN path component, not a substring such as usb_storage.
++inline bool IsUsbPath(const std::string& path) {
++    size_t start = 0;
++    while (start < path.size()) {
++        size_t end = path.find('/', start);
++        if (end == std::string::npos) end = path.size();
++        if (end > start + 3 && path.compare(start, 3, "usb") == 0 &&
++            path.find_first_not_of("0123456789", start + 3) >= end) {
++            return true;
++        }
++        start = end + 1;
++    }
++    return false;
++}
++
++inline bool Canonical(const std::string& path, std::string* result) {
++    char resolved[PATH_MAX];
++    if (!realpath(path.c_str(), resolved)) return false;
++    *result = resolved;
++    return result->compare(0, 13, "/sys/devices/") == 0;
++}
++
++inline bool IsPartition(const std::string& path) {
++    struct stat st = {};
++    return stat((path + "/partition").c_str(), &st) == 0 && S_ISREG(st.st_mode);
++}
++
++inline bool IsWholeDisk(const std::string& path) {
++    struct stat st = {};
++    if (stat((path + "/dev").c_str(), &st) != 0 || !S_ISREG(st.st_mode)) return false;
++    // Do not mistake an inaccessible partition attribute for a whole disk.
++    return stat((path + "/partition").c_str(), &st) != 0 && errno == ENOENT;
++}
++
++inline bool DevicePath(dev_t device, std::string* path) {
++    return Canonical("/sys/dev/block/" + std::to_string(major(device)) + ":" +
++                     std::to_string(minor(device)), path);
++}
++
++inline bool PartitionParent(dev_t device, std::string* parent) {
++    std::string path;
++    if (!DevicePath(device, &path) || !IsPartition(path)) return false;
++    *parent = path.substr(0, path.rfind('/'));
++    return IsWholeDisk(*parent);
++}
++
++inline bool NamedPartition(const char* name, dev_t* device, std::string* parent) {
++    struct stat st = {};
++    if (stat((std::string("/dev/block/by-name/") + name).c_str(), &st) != 0 ||
++        !S_ISBLK(st.st_mode)) return false;
++    *device = st.st_rdev;
++    return PartitionParent(*device, parent);
++}
++
++// Only admit a USB whole disk distinct from the corroborated BOOT28 disk.
++inline bool Decide(const std::string& candidate, const std::string& event,
++                   const std::string& boot, bool whole, bool verified) {
++    return verified && whole && !boot.empty() && !candidate.empty() &&
++           candidate == "/sys" + event && IsUsbPath(candidate) && candidate != boot;
++}
++
++inline bool AllowDisk(dev_t device, const std::string& event, std::string* reason) {
++    struct stat oem = {}, vendor = {};
++    dev_t oemDev = 0, vendorDev = 0, superDev = 0, dataDev = 0;
++    std::string boot, vendorParent, superParent, dataParent, candidate;
++    if (stat("/oem", &oem) != 0 || stat("/vendor", &vendor) != 0 ||
++        !NamedPartition("GBRUNCH", &oemDev, &boot) ||
++        !NamedPartition("GBVENDOR", &vendorDev, &vendorParent) ||
++        !NamedPartition("super", &superDev, &superParent) ||
++        !NamedPartition("userdata", &dataDev, &dataParent) ||
++        oem.st_dev != oemDev || vendor.st_dev != vendorDev ||
++        oemDev == vendorDev || superDev == dataDev ||
++        oemDev == superDev || oemDev == dataDev ||
++        vendorDev == superDev || vendorDev == dataDev ||
++        boot != vendorParent || boot != superParent || boot != dataParent) {
++        *reason = "BOOT28 disk identity unavailable or inconsistent";
++        return false;
++    }
++    if (!DevicePath(device, &candidate)) {
++        *reason = "candidate sysfs identity unavailable";
++        return false;
++    }
++    if (candidate == boot) {
++        *reason = "protected BOOT28 disk";
++        return false;
++    }
++    if (!Decide(candidate, event, boot, IsWholeDisk(candidate), true)) {
++        *reason = "not a verified independent USB whole disk";
++        return false;
++    }
++    return true;
++}
++}  // namespace ps4_storage
+diff --git a/main.cpp b/main.cpp
+index bdce76ed..cbb68dfa 100644
+--- a/main.cpp
++++ b/main.cpp
+@@ -240,6 +240,12 @@ static int process_config(VolumeManager* vm, VoldConfigs* configs) {
+         return -1;
+     }
+ 
++    // BOOT28 K04: discover independent USB mass-storage disks.
++    // VolumeManager must validate each disk through Ps4StorageGuard.
++    vm->addDiskSource(std::make_shared<VolumeManager::DiskSource>(
++            "/devices/*/usb[0-9]*", "usb", 0));
++    LOG(INFO) << "BOOT28 K04: guarded USB disk discovery enabled";
++
+     /* Loop through entries looking for ones that vold manages */
+     configs->has_adoptable = false;
+     configs->has_quota = false;

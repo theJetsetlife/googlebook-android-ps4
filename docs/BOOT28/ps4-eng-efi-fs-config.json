@@ -1,0 +1,22 @@
+{
+  "allow_empty_configuration_files": true,
+  "allow_host_configuration_fallback": false,
+  "format": "BOOT28-ENG-EFI-fs-config-v1",
+  "host_tool": "host/linux-x86/bin/mkbootfs",
+  "lunch_target": "gb01_ps4-cp2a-eng",
+  "metadata_inputs": {
+    "odm/etc/fs_config_dirs": "target/product/ps4/system/vendor/odm/etc/fs_config_dirs",
+    "odm/etc/fs_config_files": "target/product/ps4/system/vendor/odm/etc/fs_config_files",
+    "oem/etc/fs_config_dirs": "target/product/ps4/oem/etc/fs_config_dirs",
+    "oem/etc/fs_config_files": "target/product/ps4/oem/etc/fs_config_files",
+    "product/etc/fs_config_dirs": "target/product/ps4/system/product/etc/fs_config_dirs",
+    "product/etc/fs_config_files": "target/product/ps4/system/product/etc/fs_config_files",
+    "system/etc/fs_config_dirs": "target/product/ps4/system/etc/fs_config_dirs",
+    "system/etc/fs_config_files": "target/product/ps4/system/etc/fs_config_files",
+    "system_ext/etc/fs_config_dirs": "target/product/ps4/system/system_ext/etc/fs_config_dirs",
+    "system_ext/etc/fs_config_files": "target/product/ps4/system/system_ext/etc/fs_config_files",
+    "vendor/etc/fs_config_dirs": "target/product/ps4/system/vendor/etc/fs_config_dirs",
+    "vendor/etc/fs_config_files": "target/product/ps4/system/vendor/etc/fs_config_files"
+  },
+  "required_configurations": 12
+}

@@ -1,0 +1,84 @@
+diff --git a/arch/x86/kernel/fpu/isa_emu.c b/arch/x86/kernel/fpu/isa_emu.c
+--- a/arch/x86/kernel/fpu/isa_emu.c
++++ b/arch/x86/kernel/fpu/isa_emu.c
+@@ -354,21 +354,15 @@
+   pr_info("jaguar_isa: total=%ld kind=%d comm=%s pid=%d tgid=%d ip=%#lx\n",n,kind,current->comm,task_pid_nr(current),task_tgid_nr(current),ip);
+ }
+ 
+-static bool jaguar_handle_ud_inner(struct pt_regs *regs)
++static bool jaguar_handle_ud_body(struct pt_regs *regs, unsigned char *buf, int nbuf)
+ {
+-	unsigned char buf[MAX_INSN_SIZE];
+ 	struct insn insn;
+ 	struct op o;
+ 	u8 mem[32];
+ 	struct xregs_state *xs;
+ 	unsigned long ip = regs->ip;
+-	int nbuf, kind;
++	int kind;
+ 
+-	if (!isa_emu_enabled || !user_64bit_mode(regs) ||
+-	    boot_cpu_data.x86_vendor != X86_VENDOR_AMD || boot_cpu_data.x86 != 0x16 ||
+-	    !boot_cpu_has(X86_FEATURE_AVX) || !boot_cpu_has(X86_FEATURE_XSAVE))
+-		return false;
+-	nbuf = insn_fetch_from_user(regs, buf);
+ 	kind = jaguar_fast_integer(buf, nbuf, regs);
+ 	if (kind) { count_hit(ip, kind); return true; }
+ 	if (nbuf > 0 && nbuf <= MAX_INSN_SIZE && jaguar_prefixed_mulx(buf, nbuf, regs)) { count_hit(ip, 103); return true; }
+@@ -423,6 +417,56 @@
+ 	return true;
+ }
+ 
++/*
++ * Address-size prefixes (0x67) cannot change a register-only VEX instruction,
++ * and compilers emit them as padding. Strip them, run the normal handlers on
++ * the remaining bytes, and account for the stripped bytes in the saved ip.
++ * Memory forms keep their prefixes: the address size changes their meaning.
++ */
++static int jaguar_strip_addr_prefix(unsigned char *buf, int *nbuf)
++{
++	int p = 0, modrm;
++
++	while (p < *nbuf && p < 4 && buf[p] == 0x67)
++		p++;
++	if (!p || p >= *nbuf)
++		return 0;
++	if (buf[p] == 0xc4)
++		modrm = p + 4;
++	else if (buf[p] == 0xc5)
++		modrm = p + 3;
++	else
++		return 0;
++	if (modrm >= *nbuf || (buf[modrm] & 0xc0) != 0xc0)
++		return 0;
++	memmove(buf, buf + p, *nbuf - p);
++	*nbuf -= p;
++	return p;
++}
++
++static bool jaguar_handle_ud_inner(struct pt_regs *regs)
++{
++	unsigned char buf[MAX_INSN_SIZE];
++	int nbuf, pfx;
++	bool done;
++
++	if (!isa_emu_enabled || !user_64bit_mode(regs) ||
++	    boot_cpu_data.x86_vendor != X86_VENDOR_AMD || boot_cpu_data.x86 != 0x16 ||
++	    !boot_cpu_has(X86_FEATURE_AVX) || !boot_cpu_has(X86_FEATURE_XSAVE))
++		return false;
++	nbuf = insn_fetch_from_user(regs, buf);
++	if (nbuf <= 0 || nbuf > MAX_INSN_SIZE)
++		return jaguar_handle_ud_body(regs, buf, nbuf);
++	pfx = jaguar_strip_addr_prefix(buf, &nbuf);
++	if (!pfx)
++		return jaguar_handle_ud_body(regs, buf, nbuf);
++	regs->ip += pfx;
++	done = jaguar_handle_ud_body(regs, buf, nbuf);
++	if (!done)
++		regs->ip -= pfx;
++	return done;
++}
++
+ /* Report only declined user-mode instructions; retain normal SIGILL handling. */
+ bool isa_emu_handle_ud(struct pt_regs *regs)
+ {

@@ -123,12 +123,13 @@ class LocalManifestTests(unittest.TestCase):
 
 
 class ProductScaffoldTests(unittest.TestCase):
-    def test_product_is_jaguar_userdebug_and_separate_from_cuttlefish(self):
+    def test_product_is_jaguar_eng_and_separate_from_cuttlefish(self):
         product = PRODUCT.PRODUCT_ROOT
         registration = (product / "AndroidProducts.mk").read_text(encoding="utf-8")
         product_mk = (product / "gb01_ps4.mk").read_text(encoding="utf-8")
         board = (product / "BoardConfig.mk").read_text(encoding="utf-8")
-        self.assertIn("gb01_ps4-cp2a-userdebug", registration)
+        self.assertIn("gb01_ps4-cp2a-eng", registration)
+        self.assertNotIn("gb01_ps4-cp2a-userdebug", registration)
         self.assertNotIn("gb01_ps4-userdebug", registration)
         self.assertIn("PRODUCT_NAME := gb01_ps4", product_mk)
         self.assertIn("PRODUCT_SHIPPING_API_LEVEL := 37", product_mk)
@@ -216,7 +217,7 @@ class ProductScaffoldTests(unittest.TestCase):
             repeat = PRODUCT.stage_product(root, adb_public_key=key, apply=True)
             self.assertEqual(repeat["status"], "already_staged")
 
-    def test_userdebug_staging_requires_valid_local_android_key(self):
+    def test_eng_staging_requires_valid_local_android_key(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = make_aosp_workspace(Path(temporary) / "aosp")
             invalid_key = Path(temporary) / "invalid.pub"
@@ -320,50 +321,58 @@ class ProductScaffoldTests(unittest.TestCase):
             self.assertFalse((root / "device/sony/ps4.boot28-pre-adbkeys/AndroidProducts.mk").exists())
             self.assertTrue(Path(result["backup"]).is_dir())
 
-    def test_explicit_replacement_preserves_exact_previous_scaffold(self):
-        with tempfile.TemporaryDirectory() as temporary:
-            root = make_aosp_workspace(Path(temporary) / "aosp")
-            key = make_adb_public_key(Path(temporary) / "adbkey.pub")
-            destination = root / PRODUCT.PRODUCT_AOSP_RELATIVE
-            previous_files: dict[str, bytes] = {}
-            for source, relative in PRODUCT.collect_product_files():
-                target = destination / relative
-                target.parent.mkdir(parents=True, exist_ok=True)
-                contents = source.read_bytes()
-                if relative.as_posix() == "AndroidProducts.mk":
-                    contents = contents.replace(
-                        PRODUCT.PRODUCT_LUNCH_CHOICE.encode("ascii"),
-                        PRODUCT.PREVIOUS_PRODUCT_LUNCH_CHOICE.encode("ascii"),
+    def test_non_eng_scaffolds_are_rejected(self):
+        forbidden_targets = (
+            "gb01_ps4-userdebug",
+            "gb01_ps4-cp2a-userdebug",
+            "gb01_ps4-cp2a-user",
+        )
+
+        for forbidden_target in forbidden_targets:
+            with self.subTest(target=forbidden_target):
+                with tempfile.TemporaryDirectory() as temporary:
+                    root = make_aosp_workspace(Path(temporary) / "aosp")
+                    key = make_adb_public_key(Path(temporary) / "adbkey.pub")
+                    destination = root / PRODUCT.PRODUCT_AOSP_RELATIVE
+                    previous_files = {}
+
+                    for source, relative in PRODUCT.collect_product_files():
+                        target = destination / relative
+                        target.parent.mkdir(parents=True, exist_ok=True)
+                        contents = source.read_bytes()
+
+                        if relative.as_posix() == "AndroidProducts.mk":
+                            contents = contents.replace(
+                                PRODUCT.PRODUCT_LUNCH_CHOICE.encode("ascii"),
+                                forbidden_target.encode("ascii"),
+                            )
+
+                        target.write_bytes(contents)
+                        previous_files[relative.as_posix()] = contents
+
+                    for replace_managed in (False, True):
+                        for apply in (False, True):
+                            with self.assertRaisesRegex(
+                                PRODUCT.ProductStageError,
+                                "Refusing to overwrite",
+                            ):
+                                PRODUCT.stage_product(
+                                    root,
+                                    adb_public_key=key,
+                                    apply=apply,
+                                    replace_managed_scaffold=replace_managed,
+                                )
+
+                    actual_files = {
+                        path.relative_to(destination).as_posix(): path.read_bytes()
+                        for path in destination.rglob("*")
+                        if path.is_file()
+                    }
+
+                    self.assertEqual(actual_files, previous_files)
+                    self.assertFalse(
+                        (root / PRODUCT.MANAGED_BACKUP_RELATIVE).exists()
                     )
-                target.write_bytes(contents)
-                previous_files[relative.as_posix()] = contents
-
-            with self.assertRaisesRegex(PRODUCT.ProductStageError, "Refusing to overwrite"):
-                PRODUCT.stage_product(root, adb_public_key=key, apply=True)
-
-            plan = PRODUCT.stage_product(root, adb_public_key=key,
-                                         replace_managed_scaffold=True)
-            self.assertEqual(plan["status"], "replacement_ready")
-            self.assertEqual(
-                {path.relative_to(destination).as_posix(): path.read_bytes()
-                 for path in destination.rglob("*") if path.is_file()},
-                previous_files,
-            )
-
-            result = PRODUCT.stage_product(
-                root, adb_public_key=key, apply=True, replace_managed_scaffold=True
-            )
-            backup = Path(result["backup"])
-            self.assertEqual(result["status"], "replaced")
-            self.assertTrue(backup.is_dir())
-            self.assertTrue(PRODUCT._directory_matches(backup, previous_files))
-            self.assertTrue(PRODUCT._destination_matches(
-                destination, PRODUCT.collect_product_files(), PRODUCT.read_adb_public_key(key)))
-            self.assertEqual(
-                PRODUCT.stage_product(root, adb_public_key=key, apply=True,
-                                      replace_managed_scaffold=True)["status"],
-                "already_staged",
-            )
 
     def test_existing_unmanaged_destination_is_never_overwritten(self):
         with tempfile.TemporaryDirectory() as temporary:
