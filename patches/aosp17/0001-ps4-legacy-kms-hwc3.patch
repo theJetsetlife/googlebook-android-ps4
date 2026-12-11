@@ -262,7 +262,7 @@ new file mode 100644
 index 0000000..803bea3
 --- /dev/null
 +++ b/drm/DrmLegacyCommitSink.cpp
-@@ -0,0 +1,240 @@
+@@ -0,0 +1,241 @@
 +// SPDX-License-Identifier: Apache-2.0
 +#include "drm/DrmLegacyCommitSink.h"
 +
