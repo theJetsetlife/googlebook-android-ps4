@@ -185,6 +185,13 @@ def logical_partition_range(lpdump, super_image, partition_name):
 
 
 def main():
+    from boot28_logging_partition import (
+        GBLOG_SIZE,
+        GBLOG_START_SECTOR,
+        format_gblog,
+        verify_gblog,
+    )
+
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--source-image", type=Path, required=True)
     parser.add_argument("--system-image", type=Path, required=True)
@@ -368,6 +375,7 @@ def main():
     vendor_offset = super_start + VENDOR_A_START_SECTOR * SECTOR
     product_offset = super_start + product_start_sector * SECTOR
     gbvendor_offset = GBVENDOR_START_SECTOR * SECTOR
+    gblog_offset = GBLOG_START_SECTOR * SECTOR
     init_boot_offset = INIT_BOOT_A_START_SECTOR * SECTOR
     vbmeta_offset = VBMETA_A_START_SECTOR * SECTOR
     ext_end = system_ext_offset + system_ext_size
@@ -385,6 +393,7 @@ def main():
         (system_ext_offset, system_ext_offset + system_ext_size),
         (vendor_offset, vendor_offset + VENDOR_A_SIZE),
         (gbvendor_offset, gbvendor_offset + GBVENDOR_SIZE),
+        (gblog_offset, gblog_offset + GBLOG_SIZE),
         (vbmeta_offset, vbmeta_offset + VBMETA_A_SIZE),
     ]
     if args.init_boot_image is not None:
@@ -423,6 +432,8 @@ def main():
         destination.flush()
         os.fsync(destination.fileno())
 
+    format_gblog(raw_candidate)
+    gblog_record = verify_gblog(raw_candidate)
     _, candidate_outside_sha = compare_outside_allowed(args.source_image, raw_candidate, allowed)
     if digest_range(raw_candidate, system_ext_offset, system_ext_size) != sha256(args.system_ext_image):
         raise SystemExit("system_ext_a readback differs from verified ENG image")
@@ -566,6 +577,8 @@ def main():
             "vendor_a": {"sha256": sha256(args.vendor_image), "bytes": VENDOR_A_SIZE},
             **({"product_a": {"sha256": sha256(args.product_image), "bytes": PRODUCT_A_SIZE}}
                if args.product_image is not None else {}),
+            "GBLOG": {**gblog_record, "partition_bytes": GBLOG_SIZE,
+                      "purpose": "persistent on-device log capture mounted at /oem/logs"},
             "GBVENDOR": {"sha256": sha256(args.gbvendor_erofs_image),
                          "payload_bytes": args.gbvendor_erofs_image.stat().st_size,
                          "partition_bytes": GBVENDOR_SIZE,

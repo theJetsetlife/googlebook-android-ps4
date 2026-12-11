@@ -50,3 +50,34 @@ listener is bound, and whether the interface exists at `late_initcall`. If it do
 fallback is a kernel change: `NETCONSOLE_DYNAMIC=y` keeps the target, and init enables it through
 configfs once the interface is up. Writing the same stream to the `GBLOG` partition is the other
 option; neither is part of this decision.
+
+## Logging layers
+
+netconsole carries the kernel log only, and it is lossy. A stalled or looping boot needs more than
+that, so logging is layered. Each layer covers what the one above it cannot.
+
+| Layer | Carries | Survives a power cycle | Where it is set |
+| --- | --- | --- | --- |
+| netconsole | Kernel log, replayed from `0.000000` once the interface is up, plus Android log lines from the live logcat service | On the host only | `bootargs.txt`, `scripts/boot28-ps4-bootargs.py` |
+| Live logcat service | `logcat` for the main, system, crash and events buffers at info level and above, written to `/dev/kmsg` so netconsole carries it | No | `boot28.klogcat` in `device/sony/ps4/init/init.boot28-ps4.rc` |
+| `GBLOG` partition | `gbrunch-logger.sh` snapshots: `logcat -b all`, `dmesg`, process and label lists, `dumpsys` for SurfaceFlinger, window, power and package, repeated ten times | Yes, on the SSD | Formatted FAT32 by `scripts/boot28_logging_partition.py` during assembly |
+| Kernel detectors | Hung task (60 s), soft lockup and workqueue stall reports; pstore back ends for a reserved RAM region | Pstore only, once a region is configured | `googlebook/kernel-boot24/logging.fragment.config` |
+
+Two rules keep the layers from hurting each other:
+
+- The live logcat service never reads the kernel buffer. logd fills that buffer from `/dev/kmsg`,
+  so reading it back would send the service its own output. `tests/test_boot28_ps4_rc_logging.py`
+  fails if `kernel` or `all` appears in its buffer list.
+- `printk.time=1` and `printk.devkmsg=on` are required boot arguments. Without the first, log lines
+  carry no time; without the second, the kernel rate-limits userspace writes to `/dev/kmsg`.
+
+`GBLOG` exists as a filesystem only if the assembler formats it: the preserved baseline leaves the
+partition empty, so the `mount vfat` in the oem rc fails and no on-device capture is written. The
+assembler formats it and reads it back before it accepts the image.
+
+The listener writes a `===== boot N began =====` banner into the output file whenever a kernel
+start appears in the stream, so a boot loop or a reboot is easy to tell apart in one file.
+
+`scripts/boot28-ps4-bootargs.py check` rejects a command line that names the wrong init rc path,
+omits the logging arguments, repeats a per-build value or carries a malformed netconsole argument.
+With `--system-erofs` it also confirms that the rc is installed in the system image.

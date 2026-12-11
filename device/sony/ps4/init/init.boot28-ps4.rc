@@ -22,3 +22,15 @@ on property:traced.relay_producer_port=vsock://-1:2010
 # once a red pattern has been measured on hardware.
 on init
     write /sys/class/leds/ps4:orange:status/brightness 255
+
+# Android log stream to the kernel log, which netconsole carries to the host. The kernel
+# buffer is left out on purpose: logd fills it from /dev/kmsg, so including it would feed
+# this service its own output. The service restarts if logd restarts.
+service boot28.klogcat /system/bin/sh -c "exec /system/bin/logcat -b main,system,crash,events -v threadtime *:I > /dev/kmsg"
+    user root
+    group root system log readproc
+    seclabel u:r:shell:s0
+    disabled
+
+on boot
+    start boot28.klogcat

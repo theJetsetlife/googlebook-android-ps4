@@ -8,6 +8,7 @@ argument is the whole kernel-side change. Addresses are inputs; none are stored 
   boot28-netconsole.py listen [--port 6666] [--out FILE]
 """
 import argparse
+import datetime
 import ipaddress
 import re
 import socket
@@ -33,13 +34,37 @@ def build_arg(ps4_ip, host_ip, host_mac, dev="eth0", ps4_port=6665, host_port=66
     return f"netconsole={ps4_port}@{ps4}/{dev},{host_port}@{host}/{host_mac.lower()}"
 
 
+BOOT_START_RE = re.compile(rb"\[ *0\.000000\] Linux version")
+
+
+def mark_boot_starts(data, now, boot_number):
+    """Insert a banner before each kernel start in `data`; return (data, boot_number).
+
+    A PS4 that reboots or loops keeps sending to the same file, so the banner is what lets a
+    reader tell one boot from the next.
+    """
+    out = []
+    cursor = 0
+    for match in BOOT_START_RE.finditer(data):
+        line_start = data.rfind(b"\n", 0, match.start()) + 1
+        boot_number += 1
+        stamp = now.strftime("%Y-%m-%d %H:%M:%S")
+        out.append(data[cursor:line_start])
+        out.append(f"===== boot {boot_number} began, received {stamp} =====\n".encode())
+        cursor = line_start
+    out.append(data[cursor:])
+    return b"".join(out), boot_number
+
+
 def listen(port, out):
     sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
     sock.bind(("0.0.0.0", port))
     sink = open(out, "ab", buffering=0) if out else None
+    boot_number = 0
     try:
         while True:
             data, addr = sock.recvfrom(4096)
+            data, boot_number = mark_boot_starts(data, datetime.datetime.now(), boot_number)
             if sink:
                 sink.write(data)
             sys.stdout.buffer.write(data)
