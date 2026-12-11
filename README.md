@@ -76,7 +76,7 @@ QEMU `Virtio` and host-GPU runs validate Android userspace paths. They do not va
 
 ## Proprietary Googlebook/Ruby image inputs
 
-The Ruby disk, `GBVENDOR` and the source partition images come from the maintainer's own Lenovo Googlebook 15 (`ruby`) and are not distributed with this repository or its releases. Their sizes and SHA-256 hashes are pinned in [`docs/BOOT28/ruby-image-bundle-candidate016-2026-12-05.json`](docs/BOOT28/ruby-image-bundle-candidate016-2026-12-05.json); the [clean-room guide](docs/BOOT28/CLEANROOM-BUILD.md) explains how to supply them and check them against the lock before assembling a candidate.
+The Ruby disk, `GBVENDOR` and the source partition images are extracted from Google's official Googlebook recovery image for the codename `ruby` (build 16452207, downloaded from Google's recovery service). They are not distributed with this repository or its releases. Their sizes and SHA-256 hashes are pinned in [`docs/BOOT28/ruby-image-bundle-candidate016-2026-12-05.json`](docs/BOOT28/ruby-image-bundle-candidate016-2026-12-05.json); the [clean-room guide](docs/BOOT28/CLEANROOM-BUILD.md) explains how to supply them and check them against the lock before assembling a candidate.
 
 Keep AVB private keys, signing credentials, user data, PS4 firmware, and generated candidate images out of Git and out of release assets. Developers still provide their own local signing keys and ADB public key.
 

@@ -88,7 +88,7 @@ The exact Mesa 26.3.1 release archive, peeled Git commit, two patches applied by
 
 ## Required proprietary image inputs
 
-The cleanroom needs the original Googlebook/Ruby base disk, `GBVENDOR`, and all source partition images, taken from a Lenovo Googlebook 15 (`ruby`). They are proprietary and not distributed with this repository. Their hashes and raw-image chunk layout are pinned in
+The cleanroom needs the original Googlebook/Ruby base disk, `GBVENDOR`, and all source partition images, extracted from Google's official Googlebook recovery image for the codename `ruby` (build 16452207, `https://dl.google.com/device/recovery/ruby-user/16452207/recovery.zip`). They are proprietary and not distributed with this repository. Their hashes and raw-image chunk layout are pinned in
 [`ruby-image-bundle-candidate016-2026-12-05.json`](ruby-image-bundle-candidate016-2026-12-05.json).
 Supply and verify these images before candidate assembly; the scripts fail
 on missing or mismatched inputs. Keep AVB/ADB private keys, PS4 firmware, and

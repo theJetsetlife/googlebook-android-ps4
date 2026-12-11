@@ -122,14 +122,22 @@ python3 scripts/stage-boot28-ps4-product.py --aosp-root "$AOSP_ROOT" \
 ## Acquire the required Googlebook/Ruby image bundle
 
 Full cleanroom reproduction requires the Googlebook Ruby base image, its partition images and the physical
-`GBVENDOR` image. They come from a Lenovo Googlebook 15 (product `ruby`): the maintainer imaged the disk of their own
-device. These images are proprietary and are **not distributed** with this repository or its releases, so you supply
-them from your own device.
+`GBVENDOR` image. They are extracted from Google's official Googlebook recovery image for the codename `ruby`
+(a signed `android-desktop` recovery image, build 16452207). Download it yourself; it is Google's proprietary
+software and is **not distributed** with this repository or its releases:
+
+```bash
+mkdir -p "$HOME/GB01/recovery"
+curl -fL --retry 5 -C - \
+  https://dl.google.com/device/recovery/ruby-user/16452207/recovery.zip \
+  -o "$HOME/GB01/recovery/ruby-recovery.zip"
+unzip -o "$HOME/GB01/recovery/ruby-recovery.zip" -d "$HOME/GB01/recovery"
+```
 
 The checked-in lock
 [`ruby-image-bundle-candidate016-2026-12-05.json`](ruby-image-bundle-candidate016-2026-12-05.json)
-records the size and SHA-256 of every image (and of the raw-disk chunks used for transport). Place the images in one
-directory, check each hash against the lock, and do not substitute a different Ruby build: a missing image or a hash
+records the size and SHA-256 of every image (and of the raw-disk chunks used for transport). After extracting the
+partition images from the recovery image, check each hash against the lock, and do not substitute a different Ruby build: a missing image or a hash
 mismatch must stop the build.
 
 ```bash
@@ -143,8 +151,11 @@ python3 scripts/boot28-ruby-image-bundle.py restore \
   --output-dir "$BOOT28_BUILD_ROOT/private-assets/ruby-candidate016"
 ```
 
-`verify` and `restore` expect the transport layout the lock describes (the raw disk as Zstandard chunks plus the
-individual partition images); if you hold the images uncompressed, compare `sha256sum` of each with the lock instead.
+`BOOT28-development.raw` in the lock is a disk the maintainer assembled from Google's recovery image: the original
+GPT records and the `super`, system and vendor bytes are kept, and the extra BOOT28 partitions are appended. Its hash
+therefore differs from the recovery image's. `verify` and `restore` expect the transport layout the lock describes (the
+raw disk as Zstandard chunks plus the individual partition images); if you extract the partition images yourself, compare
+`sha256sum` of each with the lock instead.
 
 The restored directory contains `BOOT28-development.raw`, `GBVENDOR.img`,
 and all eleven AVB/LP partition images under `partitions/`. Use those paths as
