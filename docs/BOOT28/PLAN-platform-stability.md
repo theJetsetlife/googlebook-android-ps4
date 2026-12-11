@@ -72,6 +72,21 @@ Open facts and risks, stated plainly:
 - The donor vendor pieces the PS4 needs (Wi-Fi, Bluetooth, audio firmware) are derived from boot logs,
   not guessed.
 
+### Operating principle: runtime emulation is a diagnostic, not a dependency
+
+The goal is a native, Jaguar-optimized platform that keeps Ruby's upstream compatibility, with CPU and GPU time
+left for applications and games. That sets an order of preference for every piece of x86 code in the image:
+
+1. Source exists: compile it for Jaguar.
+2. Only a binary exists: rewrite the unsupported instruction sites statically (section 7-N9).
+3. The kernel instruction emulator (`jaguar_isa=1`) is a last-resort fallback and a diagnostic. Every
+   `jaguar_isa: unhandled` or emulated hit on a normal boot is a defect to remove, not a cost to accept.
+4. ARM Android applications are the only workload that routinely goes through binary translation.
+
+ART, its JIT and `libndk_translation` must generate Jaguar-compatible code. The ahead-of-time compiler is
+covered by patch 0022 (board feature list); the JIT and the translator need a check on hardware that the code
+they emit stays inside the Jaguar feature set.
+
 ## 0b. Source reconstruction of Ruby's closed native code (REA)
 
 Operator direction: reconstruct source with REA for Ruby's closed native code, so it can be rebuilt for Jaguar
@@ -509,6 +524,8 @@ New register items, in order of work:
 | N6 | GMS and Chrome: dispatch-gating audit of their native libraries, signature check, first-boot counters, speed (page load, Play services idle) | N2, PS4 boot |
 | N7 | Berberis from source for Jaguar; readiness checker on the result | none |
 | N8 | Check that precompiled `oat`/`odex`/`vdex` files target a Jaguar-capable instruction-set variant; recompile them if not | none |
+| N9 | Static rewrite of the donor binaries that the emulator still serves on a normal boot (SurfaceFlinger, `cameraserver`, `audioserver`, then the next ones by hit count); first-boot emulator counters set the order; goal is zero routine emulator hits | none | N5 |
+| N10 | ART and JIT Jaguar check on hardware: the JIT's instruction-set features, `dex2oat` output and `libndk_translation` generated code contain no instruction outside the Jaguar set | none | N8 |
 | R1 | Ruby-owned native library pilot with REA: `libcros_ml_core_internal.so` (identify the OpenCV/upstream parts versus closed glue; reconstruct the glue; reach L0 or record the level) | none |
 | R2 | Reconstruction ledger per unit (REA obligation ledger and coverage) kept in the repo; sources kept in `work/` | R1 |
 | R3 | Next units from the no-source pool in order of hit counters, starting with the other Ruby-owned libraries (`libcamera_internal`, `libdesktop_audio_effects_internal`) | R1, first-boot counters |
