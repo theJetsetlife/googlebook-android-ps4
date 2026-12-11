@@ -2,7 +2,7 @@
 
 This repository develops an Android 17 port for the PlayStation 4 while preserving the Googlebook Ruby desktop environment. Work combines Android platform integration with the existing PS4 kernel, graphics, input, audio, and boot support.
 
-**Development status — 8 December 2026 (PS4 hardware testing):** BOOT28 has reached Android Setup with boot animation, active HDMI picture, and network ADB. Setup and display stability remain under hardware test. The PS4 patch stack has been rebased onto Android common mainline 7.3.0 and its native `bzImage` compiled successfully; this new kernel has not yet booted on the console. A userdebug product image, matching development vbmeta, and 3 GB VRAM/5 GB RAM boot files are staged for the authorized external HDD. See the [handoff](docs/BOOT28/HANDOFF.md).
+**Development status — 11 December 2026 (PS4 hardware testing):** the ENG image boots on the console from the external SSD through the Linux loader into Android userspace on the Android common kernel 6.18.21 (the 7.3.0 rebase is not adopted). Netconsole and the on-device log partition captured the first boot, which showed three classes of defect: native services built from the pinned source that do not match the donor libraries they link against, a BoringSSL symbol the donor's Rust code needs, and kernel options Android userspace expects. Fixes for these are in progress and the rebuilt image has not yet been booted. See the [stability plan](docs/BOOT28/PLAN-platform-stability.md) and the [handoff](docs/BOOT28/HANDOFF.md).
 
 ### Evidence levels
 
