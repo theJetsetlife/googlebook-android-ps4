@@ -16,6 +16,13 @@ ARTIFACTS = {
     "system/lib64/libz.so": "target/product/ps4/system/lib64/libz.so",
     "system/lib64/libhwui.so": "target/product/ps4/system/lib64/libhwui.so",
     "system/bin/vold": "target/product/ps4/system/bin/vold",
+    "system/bin/surfaceflinger": "target/product/ps4/system/bin/surfaceflinger",
+    "system/bin/cameraserver": "target/product/ps4/system/bin/cameraserver",
+    "system/bin/audioserver": "target/product/ps4/system/bin/audioserver",
+    "system/lib64/libaudioprocessing.so": "target/product/ps4/system/lib64/libaudioprocessing.so",
+    "system/lib64/libaudioutils.so": "target/product/ps4/system/lib64/libaudioutils.so",
+    "system/lib64/libblas.so": "target/product/ps4/system/lib64/libblas.so",
+    "system/lib64/libFFTEm.so": "target/product/ps4/system/lib64/libFFTEm.so",
     "system/etc/init/timberslide.rc": "target/product/ps4/system/etc/init/timberslide.rc",
     "system/vendor/etc/init/android.hardware.camera.provider@2.7-service-legacy-wrapper.rc":
         "target/product/ps4/system/vendor/etc/init/android.hardware.camera.provider@2.7-service-legacy-wrapper.rc",

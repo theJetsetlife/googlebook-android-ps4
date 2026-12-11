@@ -137,6 +137,17 @@ class EngBundleTests(unittest.TestCase):
             "system/lib64/libhwui.so",
         } <= set(ARTIFACTS))
 
+    def test_source_built_platform_binaries_are_in_strict_bundle(self):
+        self.assertTrue({
+            "system/bin/surfaceflinger",
+            "system/bin/cameraserver",
+            "system/bin/audioserver",
+            "system/lib64/libaudioprocessing.so",
+            "system/lib64/libaudioutils.so",
+            "system/lib64/libblas.so",
+            "system/lib64/libFFTEm.so",
+        } <= set(ARTIFACTS))
+
     def test_k04_storage_outputs_are_in_strict_bundle(self):
         self.assertTrue({
             "system/bin/vold",

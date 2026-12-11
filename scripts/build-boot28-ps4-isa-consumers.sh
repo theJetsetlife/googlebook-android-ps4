@@ -155,6 +155,24 @@ K04_TARGETS=(
 )
 TARGETS+=("${K04_TARGETS[@]}")
 
+N3_TARGETS=(
+  surfaceflinger
+  cameraserver
+  audioserver
+  libaudioprocessing
+  libaudioutils
+  libblas
+  libFFTEm
+  out/target/product/ps4/system/bin/surfaceflinger
+  out/target/product/ps4/system/bin/cameraserver
+  out/target/product/ps4/system/bin/audioserver
+  out/target/product/ps4/system/lib64/libaudioprocessing.so
+  out/target/product/ps4/system/lib64/libaudioutils.so
+  out/target/product/ps4/system/lib64/libblas.so
+  out/target/product/ps4/system/lib64/libFFTEm.so
+)
+TARGETS+=("${N3_TARGETS[@]}")
+
 # PS4-native EC executor that replaces the ChromeOS embedded controller service.
 TARGETS+=(vendor.google.desktop.ec-executor.ps4)
 TARGETS+=(crossystem.ps4)
@@ -388,6 +406,17 @@ K04_ARTIFACTS=(
   target/product/ps4/system/bin/mkfs.exfat
 )
 ARTIFACTS+=("${K04_ARTIFACTS[@]}")
+
+N3_ARTIFACTS=(
+  target/product/ps4/system/bin/surfaceflinger
+  target/product/ps4/system/bin/cameraserver
+  target/product/ps4/system/bin/audioserver
+  target/product/ps4/system/lib64/libaudioprocessing.so
+  target/product/ps4/system/lib64/libaudioutils.so
+  target/product/ps4/system/lib64/libblas.so
+  target/product/ps4/system/lib64/libFFTEm.so
+)
+ARTIFACTS+=("${N3_ARTIFACTS[@]}")
 
 declare -A SEEN_ARTIFACTS=()
 

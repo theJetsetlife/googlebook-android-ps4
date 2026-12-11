@@ -30,6 +30,27 @@
     "system/bin/vold": {
       "operation": "replace"
     },
+    "system/bin/surfaceflinger": {
+      "operation": "replace"
+    },
+    "system/bin/cameraserver": {
+      "operation": "replace"
+    },
+    "system/bin/audioserver": {
+      "operation": "replace"
+    },
+    "system/lib64/libaudioprocessing.so": {
+      "operation": "replace"
+    },
+    "system/lib64/libaudioutils.so": {
+      "operation": "replace"
+    },
+    "system/lib64/libblas.so": {
+      "operation": "replace"
+    },
+    "system/lib64/libFFTEm.so": {
+      "operation": "replace"
+    },
     "system/etc/bpf/bpfRingbufProg.bpf": {
       "gid": 0,
       "label": "u:object_r:system_file:s0",

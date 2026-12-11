@@ -144,6 +144,13 @@ class EngRecipeTests(unittest.TestCase):
             "system/lib64/libz.so",
             "system/lib64/libhwui.so",
             "system/bin/vold",
+            "system/bin/surfaceflinger",
+            "system/bin/cameraserver",
+            "system/bin/audioserver",
+            "system/lib64/libaudioprocessing.so",
+            "system/lib64/libaudioutils.so",
+            "system/lib64/libblas.so",
+            "system/lib64/libFFTEm.so",
             "system/bin/fsck.exfat",
             "system/bin/mkfs.exfat",
         ):

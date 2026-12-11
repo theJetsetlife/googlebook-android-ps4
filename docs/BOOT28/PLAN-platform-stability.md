@@ -295,6 +295,33 @@ SSD flash is last.
 
 Any input change invalidates the earlier gate result for the affected stages.
 
+### 7-N. Source coverage and Jaguar rebuilds (N1, N3)
+
+N1 ranked the 1,639 audited files that carry unsupported instructions (3.66 M sites in the complete audit)
+by whether the tree can build them:
+
+| Class | Files | Unsupported sites |
+| --- | --- | --- |
+| no source in the tree (GMS, Chrome, closed Ruby and ML libraries) | 293 | 1,839,959 (50.3%) |
+| source module in an APEX, matched by name | 339 | 1,063,924 (29.1%) |
+| source module installs the same path | 854 | 596,643 (16.3%) |
+| unmapped (vendor ramdisk copies) | 112 | 85,824 (2.3%) |
+| source module in an APEX | 40 | 74,100 (2.0%) |
+| same file name elsewhere | 1 | 630 |
+
+N3 trial: the twenty largest same-path modules were built with `TARGET_ARCH_VARIANT := jaguar` and audited.
+
+| Result | Modules (donor sites -> source-built sites) |
+| --- | --- |
+| clean (0) | `surfaceflinger` (14,365), `cameraserver` (8,399), `audioserver` (6,989), `libaudioprocessing` (20,805), `libaudioutils` (7,185), `libblas` (5,558), `libFFTEm` (7,972) |
+| smaller, CPUID-dispatched variants remain | `libjxl` 37,921 -> 19,387, `libjpeg` 7,447 -> 3,162, `libyuv` 13,158 -> 1,679, `libstagefright` 10,730 -> 1,459, `libcrypto` 28,181 -> 5,577 (already a replaced component), `libinput` 6,551 -> 471, and a 634-site BMI2 group shared by `libsnapshot`, `libbpf`, `update_engine` and `simpleperf` |
+
+The seven clean modules are now replacement components (policy, candidate script, bundle contract, assembly
+inputs, consumer build list, tests). Their whole dependency closure also builds from source, so the pipeline's
+ELF closure check decides at the sealed run whether mixing them with the remaining donor libraries resolves.
+The vendor copies of `libaudioutils`, `libyuv`, `libjpeg` and the CPUID-dispatched group are not replaced yet;
+they need the dispatch-gating evidence from the first-boot counters.
+
 ### 7a. Gate re-alignment after service integration
 
 Done once, after the last integration change and before the first gate run:
