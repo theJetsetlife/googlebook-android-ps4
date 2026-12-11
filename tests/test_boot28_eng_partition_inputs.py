@@ -1,5 +1,10 @@
 """Synthetic partition provenance acceptance tests."""
 
+import sys as _sys
+from pathlib import Path as _Path
+for _dir in (_Path(__file__).resolve().parents[1] / "scripts", _Path(__file__).resolve().parent):
+    if str(_dir) not in _sys.path:
+        _sys.path.insert(0, str(_dir))
 import unittest
 from types import SimpleNamespace
 
