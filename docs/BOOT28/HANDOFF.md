@@ -2,6 +2,13 @@
 
 Updated 2026-12-05. This is the current engineering handoff for Android 17 and the Googlebook Ruby desktop on PlayStation 4. It supersedes older status notes where they conflict.
 
+## Current plan
+
+Start from [PLAN.md](PLAN.md): one page with the operating principle (native first, static rewrite second, runtime
+emulation last), every gate re-evaluated against the current pipeline, the critical path and the open work. New
+since the sections below: the static recompiler as a build stage, the whole-image link gate, the GBLOG check, and
+[incremental Ruby releases](INCREMENTAL-RELEASES.md) through a content-addressed store.
+
 ## December 7 — PS4 legacy present-fence capability installed
 
 Source commit `96709eb35f812810bf8084f53ef52f0ac17d9de1` sets

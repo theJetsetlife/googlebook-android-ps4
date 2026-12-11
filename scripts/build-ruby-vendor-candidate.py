@@ -114,6 +114,8 @@ def main():
     parser.add_argument("--static-recompile-cache", type=Path,
                         default=Path(__file__).resolve().parents[1] / "work" / "static-recompile-cache",
                         help="scan cache keyed by file hash and tool hash")
+    parser.add_argument("--cas-root", type=Path, default=(Path(os.environ["BOOT28_CAS"]) if os.environ.get("BOOT28_CAS") else None),
+                        help="content-addressed store: cache recompile results across releases and builds")
     parser.add_argument("--avbtool", type=Path, required=True)
     parser.add_argument("--fec", type=Path,
                         help="fec tool required when rebuilding logical vendor_a")
@@ -226,7 +228,8 @@ def main():
     if args.jaguar_isa_rewrite_all:
         import boot28_static_recompile as recompile
         replaced = {str(name) for name, _ in replacements} | {str(name) for name, _ in additions}
-        found = recompile.find_targets(tree, args.isa_jobs, args.static_recompile_cache)
+        cas = recompile.open_store(args.cas_root)
+        found = recompile.find_targets(tree, args.isa_jobs, cas.scan_dir if cas else args.static_recompile_cache)
         found = {name: info for name, info in found.items() if name not in replaced}
         wanted = {Path(item).relative_to("vendor").as_posix() if Path(item).parts[:1] == ("vendor",)
                   else Path(item).as_posix() for item in isa_items}
@@ -236,7 +239,7 @@ def main():
         done = recompile.rewrite_many(
             [(tree / name, scratch / recompile.scratch_name(name),
               scratch / (recompile.scratch_name(name) + ".isa-rewrite.json")) for name in sorted(found)],
-            args.isa_jobs)
+            args.isa_jobs, cas)
         isa_precomputed = {name: done[str(tree / name)] for name in found}
     for item in isa_items:
         import boot28_ndk_isa_rewrite as isa
@@ -511,6 +514,7 @@ def main():
             "replacements": artifact_records,
             "jaguar_isa_rewrites": isa_records,
             "static_recompile": static_ledger["summary"] if static_ledger else None,
+            "static_recompile_cache": dict(recompile.LAST_STATS) if static_ledger else None,
             "avb_footer": "not applicable; GBVENDOR is a raw EROFS GPT partition",
             "physical_storage_written": False,
             "runtime_verified": False,
@@ -573,6 +577,7 @@ def main():
         "replacements": artifact_records,
         "jaguar_isa_rewrites": isa_records,
         "static_recompile": static_ledger["summary"] if static_ledger else None,
+        "static_recompile_cache": dict(recompile.LAST_STATS) if static_ledger else None,
         "avb_properties_preserved": dict(avb["properties"]),
         "avb_footer_verification": "passed",
         "physical_storage_written": False,

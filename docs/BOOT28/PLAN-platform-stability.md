@@ -1,5 +1,8 @@
 # BOOT28 consolidated plan: platform stability
 
+> The working plan and the re-evaluated gates are on one page: [PLAN.md](PLAN.md). This document is the detail
+> and the history behind it. Its section 7 gate sequence and the 7c register are superseded by PLAN.md.
+
 This plan replaces the scattered per-session task lists. It keeps the
 MASTER-HANDOFF gate order (R01, P04, R02C, R03, R04, R05, G02, G03, G04, G05) and puts the
 platform-stability work (embedded-controller services and camera hotplug) where it belongs in

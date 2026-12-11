@@ -321,6 +321,8 @@ def main():
     parser.add_argument("--static-recompile-cache", type=Path,
                         default=Path(__file__).resolve().parents[1] / "work" / "static-recompile-cache",
                         help="scan cache keyed by file hash and tool hash")
+    parser.add_argument("--cas-root", type=Path, default=(Path(os.environ["BOOT28_CAS"]) if os.environ.get("BOOT28_CAS") else None),
+                        help="content-addressed store: cache recompile results across releases and builds")
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--avbtool", type=Path, required=True)
     parser.add_argument("--fec", type=Path, required=True,
@@ -617,7 +619,8 @@ def main():
     isa_precomputed = {}
     if args.jaguar_isa_rewrite_all:
         import boot28_static_recompile as recompile
-        found = recompile.find_targets(tree, args.isa_jobs, args.static_recompile_cache)
+        cas = recompile.open_store(args.cas_root)
+        found = recompile.find_targets(tree, args.isa_jobs, cas.scan_dir if cas else args.static_recompile_cache)
         isa_targets += [name for name in sorted(found) if name not in isa_targets]
         isa_scratch = output / "jaguar-isa"
         isa_scratch.mkdir(parents=True, exist_ok=True)
@@ -628,7 +631,7 @@ def main():
             if report.is_file() and json.loads(report.read_text()).get("output_sha256") == sha256(staged):
                 continue
             pending.append((staged, isa_scratch / (recompile.scratch_name(name) + ".jaguar"), report))
-        done = recompile.rewrite_many(pending, args.isa_jobs)
+        done = recompile.rewrite_many(pending, args.isa_jobs, cas)
         isa_precomputed = {str(item[0].relative_to(tree)): done[str(item[0])] for item in pending}
     isa_rewrites = [
         apply_isa_rewrite(tree, relative, captured_xattrs, label_is_native,
@@ -736,6 +739,7 @@ def main():
         "arm64_native_bridge": native_bridge_report,
         "jaguar_isa_rewrites": isa_rewrites,
         "static_recompile": static_recompile["summary"] if static_recompile else None,
+        "static_recompile_cache": dict(recompile.LAST_STATS) if static_recompile else None,
         "host_selinux_xattr_handling": xattr_mode,
         "erofs_metadata_roundtrip": "passed; uid/gid/mode/content/mtime/xattrs match staged tree",
         "partition_size_bytes": PARTITION_SIZE,

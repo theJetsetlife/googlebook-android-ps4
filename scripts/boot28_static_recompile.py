@@ -28,6 +28,7 @@ import json
 import os
 import struct
 import sys
+import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
@@ -114,6 +115,14 @@ def _scan_job(arguments):
     return path, count, digest, None
 
 
+def open_store(root):
+    """The content-addressed store at `root`, or None when no store is configured."""
+    if not root:
+        return None
+    import boot28_cas
+    return boot28_cas.Store(root)
+
+
 def find_targets(tree, jobs=4, cache_dir=None, relative=None):
     """Scan `tree` and return {relative_path: {"sites": n, "sha256": hex}} for files that hold sites.
 
@@ -157,22 +166,59 @@ def _rewrite_job(arguments):
         return source, None, "%s: %s" % (type(error).__name__, error)
 
 
-def rewrite_many(items, jobs=4):
+# What a cached rewrite depends on besides the input bytes and the tool sources (those are in tool_hash()).
+CONFIG = {"bmi2": True, "avx2": True, "ledger_schema": SCHEMA}
+LAST_STATS = {}
+
+
+def rewrite_many(items, jobs=4, cas=None):
     """Rewrite many files in parallel. `items` is [(source, destination, report_path)].
 
-    Returns {source: report}. Raises SystemExit naming every file that failed.
+    With a content-addressed store, a file whose (content hash, tool hash, target, configuration) has been rewritten
+    before is materialized from the store instead of being rewritten again; a changed rewriter, rule or target
+    changes the key, so nothing stale is reused. Returns {source: report}; `LAST_STATS` records hits and misses.
+    Raises SystemExit naming every file that failed.
     """
     items = [(str(a), str(b), str(c)) for a, b, c in items]
-    if jobs > 1 and len(items) > 1:
+    tools = tool_hash()
+    reports, keys, pending = {}, {}, []
+    stats = {"files": len(items), "cache_hits": 0, "cache_misses": 0, "seconds_rewriting": 0.0}
+    for source, destination, report in items:
+        if cas is not None:
+            digest = sha256(source)
+            key = cas.result_key(digest, tools, CONFIG)
+            keys[source] = (key, digest)
+            hit = cas.get_result(key)
+            if hit and hit.get("output") and hit["report"].get("output_sha256") == hit["output"]:
+                cas.materialize(hit["output"], destination)
+                if sha256(destination) == hit["output"]:
+                    with open(report, "w") as stream:
+                        json.dump(hit["report"], stream, indent=1)
+                    reports[source] = hit["report"]
+                    stats["cache_hits"] += 1
+                    continue
+        pending.append((source, destination, report))
+    stats["cache_misses"] = len(pending)
+    started = time.time()
+    if jobs > 1 and len(pending) > 1:
         with concurrent.futures.ProcessPoolExecutor(max_workers=jobs) as pool:
-            results = list(pool.map(_rewrite_job, items, chunksize=1))
+            results = list(pool.map(_rewrite_job, pending, chunksize=1))
     else:
-        results = [_rewrite_job(item) for item in items]
+        results = [_rewrite_job(item) for item in pending]
+    stats["seconds_rewriting"] = round(time.time() - started, 2)
     failures = ["%s: %s" % (source, error) for source, _, error in results if error]
     if failures:
         raise SystemExit("Static recompile failed for %d file(s):\n  %s" % (
             len(failures), "\n  ".join(failures[:10])))
-    return {source: record for source, record, _ in results}
+    destinations = {source: destination for source, destination, _ in pending}
+    for source, record, _ in results:
+        reports[source] = record
+        if cas is not None:
+            key, digest = keys[source]
+            cas.put_result(key, digest, tools, CONFIG, destinations[source], record)
+    LAST_STATS.clear()
+    LAST_STATS.update(stats)
+    return reports
 
 
 def ledger_entry(path, record, status):
