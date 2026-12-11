@@ -180,7 +180,7 @@ for the open-source majority, never L0.
 | Kernel K02 (AC mains plus 100% battery supplies) | **In the shipped kernel**: `ps4-ac`, `ps4-battery`, `ps4_desktop_power` present in the decompressed image. An earlier note that K02 was missing was wrong. | kernel image check |
 | Kernel K03 (overcurrent diagnostics and idle-port filter) | In the shipped kernel (`BOOT28-OC` logging, `filtering idle PORT_OC`) | kernel image check |
 | Kernel media/UVC | **Absent**: `# CONFIG_MEDIA_SUPPORT is not set`; no `uvcvideo`, no V4L2 in the image | kernel config |
-| Rust binder | `ANDROID_BINDER_IPC_RUST=y` build in progress; the C binder stays the default until a decision | kernel build log |
+| Rust binder | Both kernels build on ACK 6.18.21 from the same pinned config plus `camera-uvc.fragment.config`: a C-binder kernel and a Rust-binder kernel (`rust-binder.fragment.config`: `RUST=y`, `ANDROID_BINDER_IPC=n`, `ANDROID_BINDERFS=n`, `ANDROID_BINDER_IPC_RUST=y`). Both contain the emulator patches, UVC, netconsole and SKY2. Neither has booted on the PS4; the first image uses the Rust binder, and the C-binder kernel is the fallback if it fails. | kernel build logs |
 | Logging | GBLOG partition is never mounted by the native init, so a failed boot leaves almost no log | boot-log diagnosis |
 
 ## 2. Workstream A: get a boot that survives (blocks everything)
@@ -254,7 +254,7 @@ repeats ten times; no provider tombstone; `uvcvideo` timestamp writes in the ini
 
 Single combined kernel change set, built once:
 - C1 media/UVC options.
-- Pending decision: Rust binder (`ANDROID_BINDER_IPC_RUST=y`; C binder remains the default at boot).
+- Rust binder: built as a separate kernel (`googlebook/kernel-boot24/rust-binder.fragment.config`). It needs the glibc Android `rustc` (`prebuilts/rust-toolchain/linux-x86`), `LIBCLANG_PATH` pointing at the libclang that matches the kernel clang (a newer libclang makes bindgen emit opaque structs), and the C binder and C binderfs disabled, because both binders define the same `binder_*` symbols.
 - Early logging: netconsole, which needs no kernel change (`NETCONSOLE.md`).
 - Suspend/resume: leave off the acceptance path until the first physical run shows what breaks; record the result.
 - Binder, userfaultfd, exFAT, EROFS and USB storage options already verified in the shipped config.
@@ -281,7 +281,7 @@ SSD flash is last.
 | --- | --- | --- | --- |
 | 1 | N1 | Source-coverage map: which audited files have a source module in the tree, ranked by instruction count. | none |
 | 2 | N3, R04 | Build the highest-count has-source files for Jaguar through the component policy; re-audit; zero unsupported in files that have source. | N1 |
-| 3 | G02 | Combined kernel rebuild (UVC options, the two emulator patches). | Rust binder decision |
+| 3 | G02 | Combined kernel rebuild (UVC options, the two emulator patches). Built twice (C binder, Rust binder). | PS4 boot |
 | 4 | R03 | Service inventory on the assembled image; every service has a recorded decision. | N3 |
 | 5 | R02C | Native ODM and property authority; ARM64 properties and the readiness checker. | N3 |
 | 6 | R05 | Signed ENG image with the new kernel and a new vbmeta digest. | G02, N3 |
@@ -356,7 +356,7 @@ this table is what gets updated when an item closes. Nothing below has run on a 
 
 Ordering rule: the SSD flash (G1) is the very last step, after every other item here is done and the local CI replay is clean.
 
-Operator decisions that block items above: Rust binder (K1), and whether to boot
+Operator decisions that block items above: whether to boot
 the current flash first (section 8). The camera device is decided (C3).
 
 ### 7d. Trajectory changes
@@ -387,7 +387,7 @@ New register items, in order of work:
 
 ## 8. Decisions needed from the operator
 
-1. Rust binder on or off for the next kernel (default: stay on the C binder).
+1. Kernel line: ACK 6.18.21 is the line that booted and stays the target; the Android common mainline 7.3.0 port is not adopted.
 2. Camera acceptance device: decided. A generic UVC webcam the operator owns; the official PS4 Camera is out of scope.
 3. Whether the PS4 should be booted after the BPF candidate flash before the combined kernel rebuild (recommended: yes, the first logs shape workstreams B and E).
 4. Netconsole: decided as the early log path (`NETCONSOLE.md`); the build machine accepts the inbound UDP.
