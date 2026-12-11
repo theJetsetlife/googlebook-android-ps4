@@ -29,6 +29,23 @@ class LoggingPartitionTest(unittest.TestCase):
         self.assertEqual(record["label"], "GBLOG")
         self.assertEqual(record["fs_type"], "FAT32")
 
+    def test_filesystem_trimmed_by_mkfs_alignment_is_accepted(self):
+        # dosfstools 4.2 formats the production size to 524286 sectors; it still fits the partition.
+        raw = self.make_image()
+        start, sectors = START, lp.GBLOG_SECTORS
+        with raw.open("r+b") as stream:
+            stream.truncate((start + sectors + 64) * lp.SECTOR)
+        lp.format_gblog(raw, start, sectors)
+        info = lp.read_boot_sector(raw, start)
+        self.assertLessEqual(info["total_sectors"], sectors)
+        self.assertEqual(lp.verify_gblog(raw, start, sectors)["label"], "GBLOG")
+
+    def test_filesystem_smaller_than_the_partition_is_rejected(self):
+        raw = self.make_image()
+        lp.format_gblog(raw, START, SECTORS)
+        with self.assertRaises(SystemExit):
+            lp.verify_gblog(raw, START, SECTORS + 64)
+
     def test_unformatted_range_is_rejected(self):
         raw = self.make_image()
         with self.assertRaises(SystemExit):

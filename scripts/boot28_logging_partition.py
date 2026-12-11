@@ -63,7 +63,9 @@ def verify_gblog(raw, start_sector=GBLOG_START_SECTOR, sectors=GBLOG_SECTORS):
         problems.append(f"filesystem type {info['fs_type']!r}")
     if info["label"] != GBLOG_LABEL:
         problems.append(f"label {info['label']!r}")
-    if info["total_sectors"] != sectors:
+    # mkfs.vfat trims the filesystem to its alignment, so it may end a sector or two short of the partition
+    # but never past it; anything that leaves a whole cluster unused is rejected.
+    if not sectors - CLUSTER_SECTORS < info["total_sectors"] <= sectors:
         problems.append(f"sector count {info['total_sectors']}")
     if problems:
         raise SystemExit("GBLOG filesystem rejected: " + ", ".join(problems))
