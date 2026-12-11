@@ -76,7 +76,7 @@ QEMU `Virtio` and host-GPU runs validate Android userspace paths. They do not va
 
 ## Proprietary Googlebook/Ruby image inputs
 
-This GitHub repository and its releases are private. The original Googlebook/Ruby raw disk, `GBVENDOR`, and all source partition images are included as assets in the private release [`boot28-ruby-base-candidate016-2026-12-05`](https://github.com/theJetsetlife/googlebook-android-ps4/releases/tag/boot28-ruby-base-candidate016-2026-12-05). Access is limited to authorized repository collaborators. The images are versioned release assets, not ordinary Git files; their sizes and SHA-256 hashes are pinned in [`docs/BOOT28/ruby-image-bundle-candidate016-2026-12-05.json`](docs/BOOT28/ruby-image-bundle-candidate016-2026-12-05.json). Use the download, verify, and restore steps in the [clean-room guide](docs/BOOT28/CLEANROOM-BUILD.md) before assembling a candidate.
+The original Googlebook/Ruby raw disk, `GBVENDOR`, and all source partition images are included as assets in the release [`boot28-ruby-base-candidate016-2026-12-05`](https://github.com/theJetsetlife/googlebook-android-ps4/releases/tag/boot28-ruby-base-candidate016-2026-12-05). The images are versioned release assets, not ordinary Git files; their sizes and SHA-256 hashes are pinned in [`docs/BOOT28/ruby-image-bundle-candidate016-2026-12-05.json`](docs/BOOT28/ruby-image-bundle-candidate016-2026-12-05.json). Use the download, verify, and restore steps in the [clean-room guide](docs/BOOT28/CLEANROOM-BUILD.md) before assembling a candidate.
 
 Keep AVB private keys, signing credentials, user data, PS4 firmware, and generated candidate images out of Git and out of release assets. Developers still provide their own local signing keys and ADB public key.
 
