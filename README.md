@@ -1,6 +1,6 @@
 # Googlebook Android for PlayStation 4
 
-This repository develops an Android 17 port for the PlayStation 4 while preserving the Googlebook Ruby desktop environment. Work combines Android platform integration with the existing PS4 kernel, graphics, input, audio, and boot support.
+This repository develops BOOT28, a native Android 17 `ENG` port for the PlayStation 4 (product `gb01_ps4`). The PS4 platform identity, properties and build provenance are native to this port. The Googlebook Ruby desktop environment is a compatibility input that supplies the desktop functionality, GMS and Chrome; its desktop services are adapted to the PS4, not removed and not used as the platform identity. Work combines Android platform integration with the PS4 kernel, graphics, input, audio, and boot support.
 
 **Development status — 11 December 2026 (PS4 hardware testing):** the ENG image boots on the console from the external SSD through the Linux loader into Android userspace on the Android common kernel 6.18.21 (the 7.3.0 rebase is not adopted). Netconsole and the on-device log partition captured the first boot, which showed three classes of defect: native services built from the pinned source that do not match the donor libraries they link against, a BoringSSL symbol the donor's Rust code needs, and kernel options Android userspace expects. Fixes for these are in progress and the rebuilt image has not yet been booted. See the [stability plan](docs/BOOT28/PLAN-platform-stability.md) and the [handoff](docs/BOOT28/HANDOFF.md).
 
@@ -17,7 +17,7 @@ Every claim in this repository is labelled by how it was established. *Implement
 | Set up a reproducible source and build environment | [Clean-room build guide](docs/BOOT28/CLEANROOM-BUILD.md) |
 | Check pinned source revisions and local-only inputs | [Source lock](docs/BOOT28/SOURCE-LOCK.md) |
 | Find project documentation by topic | [Documentation index](docs/README.md) |
-| Build the rebased PS4 mainline kernel | [`scripts/build-googlebook-mainline-kernel.sh`](scripts/build-googlebook-mainline-kernel.sh) with [`googlebook/android-mainline-build28.config`](googlebook/android-mainline-build28.config) and the [PS4 source patch](patches/kernel/boot28-ps4-android-mainline-7.3.0.patch) |
+| Build the PS4 Android common kernel | [`scripts/build-googlebook-kernel.sh`](scripts/build-googlebook-kernel.sh) with the fragments in [`googlebook/kernel-boot24/`](googlebook/kernel-boot24/) |
 | Rebuild a candidate from locked inputs | [`scripts/build-boot28-candidate.py`](scripts/build-boot28-candidate.py) with a recipe from [`docs/BOOT28/recipes/`](docs/BOOT28/recipes/) |
 | Check a binary for CPU-baseline code Jaguar cannot run | [`scripts/boot28-isa-guard-scan.py`](scripts/boot28-isa-guard-scan.py) (dispatch-aware) and [`scripts/boot28-isa-audit.py`](scripts/boot28-isa-audit.py) (every instruction) |
 | See which Ruby components assume ChromeOS or newer CPUs | [Ruby platform dependencies](docs/BOOT28/ruby-chromeos-platform-dependencies.md) |
@@ -27,17 +27,19 @@ Every claim in this repository is labelled by how it was established. *Implement
 
 | Area | Intended implementation |
 |---|---|
-| Operating system | Android 17, API 37, `userdebug` during development |
-| Desktop | Existing Googlebook Ruby environment |
+| Operating system | Android 17, API 37, `ENG` variant only (`gb01_ps4-cp2a-eng`) |
+| Desktop | Googlebook Ruby desktop functionality, integrated as a compatibility input on the PS4 platform |
 | Processor | AMD Jaguar x86_64, with compatible compiler output and runtime dispatch |
-| Kernel | Android common mainline 7.3.0 with rebased PS4 hardware patches |
+| Kernel | Android common kernel 6.18.21 with PS4 hardware patches (the 7.3.0 rebase is not adopted) |
 | Graphics | Liverpool/Gladius AMDGPU, Mesa RadeonSI and Minigbm |
 | Display composition | Android AIDL HWC3 with a legacy KMS path for the PS4 driver |
 | Performance target | Native 1920×1080 with frame pacing near 60 FPS |
 
 These are engineering targets, not a statement that each component is working in the current candidate. See the handoff for evidence and limits.
 
-## Verified build result
+## Verified build result (earlier `userdebug` graph and component builds)
+
+These results come from the early `userdebug` validation builds, before the project moved to `ENG` only. The acceptance environment is the physical PS4: results from QEMU or Cuttlefish are not acceptance evidence.
 
 ### Dedicated PS4 product graph
 
@@ -73,7 +75,7 @@ QEMU `Virtio` and host-GPU runs validate Android userspace paths. They do not va
 
 This GitHub repository and its releases are private. The original Googlebook/Ruby raw disk, `GBVENDOR`, and all source partition images are included as assets in the private release [`boot28-ruby-base-candidate016-2026-12-05`](https://github.com/theJetsetlife/googlebook-android-ps4/releases/tag/boot28-ruby-base-candidate016-2026-12-05). Access is limited to authorized repository collaborators. The images are versioned release assets, not ordinary Git files; their sizes and SHA-256 hashes are pinned in [`docs/BOOT28/ruby-image-bundle-candidate016-2026-12-05.json`](docs/BOOT28/ruby-image-bundle-candidate016-2026-12-05.json). Use the download, verify, and restore steps in the [clean-room guide](docs/BOOT28/CLEANROOM-BUILD.md) before assembling a candidate.
 
-Keep AVB private keys, signing credentials, user data, PS4 firmware, and generated candidate images out of Git and out of release assets. Developers still provide their own local signing keys and userdebug ADB public key.
+Keep AVB private keys, signing credentials, user data, PS4 firmware, and generated candidate images out of Git and out of release assets. Developers still provide their own local signing keys and ADB public key.
 
 ## Repository history
 
