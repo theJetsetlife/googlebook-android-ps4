@@ -121,29 +121,19 @@ python3 scripts/stage-boot28-ps4-product.py --aosp-root "$AOSP_ROOT" \
 
 ## Acquire the required Googlebook/Ruby image bundle
 
-Full cleanroom reproduction requires the actual Googlebook Ruby base image, its
-partition images, and the physical `GBVENDOR` image. These bytes are attached
-to the private GitHub release
-[`boot28-ruby-base-candidate016-2026-12-05`](https://github.com/theJetsetlife/googlebook-android-ps4/releases/tag/boot28-ruby-base-candidate016-2026-12-05).
+Full cleanroom reproduction requires the Googlebook Ruby base image, its partition images and the physical
+`GBVENDOR` image. They come from a Lenovo Googlebook 15 (product `ruby`): the maintainer imaged the disk of their own
+device. These images are proprietary and are **not distributed** with this repository or its releases, so you supply
+them from your own device.
+
 The checked-in lock
 [`ruby-image-bundle-candidate016-2026-12-05.json`](ruby-image-bundle-candidate016-2026-12-05.json)
-records every image and chunk size and SHA-256. The raw disk is Zstandard
-compressed in 1.5 GB chunks so each release asset stays below GitHub's 2 GB
-per-asset limit for Free and Pro plans. The remaining partition images are
-attached as individual assets. GitHub documents a 2 GB per-file Git LFS limit
-on Free and Pro plans and applies that per-file limit to release assets; the
-release has no aggregate asset-size cap ([Git LFS limits](https://docs.github.com/en/repositories/working-with-files/managing-large-files/about-git-large-file-storage),
-[large release assets](https://docs.github.com/en/repositories/working-with-files/managing-large-files/about-large-files-on-github)).
-
-Install `gh` and `zstd`, authenticate with an account that can read this private
-repository, then download, verify, and restore the exact image set:
+records the size and SHA-256 of every image (and of the raw-disk chunks used for transport). Place the images in one
+directory, check each hash against the lock, and do not substitute a different Ruby build: a missing image or a hash
+mismatch must stop the build.
 
 ```bash
 export BOOT28_BUILD_ROOT="$HOME/BOOT28"
-mkdir -p "$BOOT28_BUILD_ROOT/private-downloads/ruby-candidate016"
-gh release download boot28-ruby-base-candidate016-2026-12-05 \
-  --repo theJetsetlife/googlebook-android-ps4 \
-  --dir "$BOOT28_BUILD_ROOT/private-downloads/ruby-candidate016"
 python3 scripts/boot28-ruby-image-bundle.py verify \
   --bundle-dir "$BOOT28_BUILD_ROOT/private-downloads/ruby-candidate016" \
   --lock docs/BOOT28/ruby-image-bundle-candidate016-2026-12-05.json
@@ -152,6 +142,9 @@ python3 scripts/boot28-ruby-image-bundle.py restore \
   --lock docs/BOOT28/ruby-image-bundle-candidate016-2026-12-05.json \
   --output-dir "$BOOT28_BUILD_ROOT/private-assets/ruby-candidate016"
 ```
+
+`verify` and `restore` expect the transport layout the lock describes (the raw disk as Zstandard chunks plus the
+individual partition images); if you hold the images uncompressed, compare `sha256sum` of each with the lock instead.
 
 The restored directory contains `BOOT28-development.raw`, `GBVENDOR.img`,
 and all eleven AVB/LP partition images under `partitions/`. Use those paths as
