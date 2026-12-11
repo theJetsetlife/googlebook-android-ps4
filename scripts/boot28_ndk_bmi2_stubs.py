@@ -35,13 +35,19 @@ def parse_reg(tok):
 _MEM = re.compile(r"^(-?0x[0-9a-f]+|-?\d+)?\((%\w+)(?:,(%\w+),(\d))?\)$")
 
 
-def adjust_mem(text, slots=None, frame=None):
+def adjust_mem(text, slots=None, frame=None, target=None):
     slots = SLOT if slots is None else slots
     frame = FRAME if frame is None else frame
     m = _MEM.match(text.strip())
     if not m:
         raise Unsupported("memory operand " + text)
     disp, base, index, scale = m.groups()
+    if base == "%rip":
+        # rip-relative: the stub sits in another segment, so the operand is re-expressed against the original
+        # target address (resolved by the rewriter into a displacement relative to the stub's own rip)
+        if index or target is None:
+            raise Unsupported("rip-relative operand without a target: " + text)
+        return "{RIP:%d:r}" % target
     b64, _ = parse_reg(base)
     i64 = parse_reg(index)[0] if index else None
     if b64 in slots or i64 in slots or i64 == "rsp":
@@ -59,7 +65,7 @@ def split_operands(text):
     return [x.strip() for x in re.split(r",(?![^()]*\))", text.strip())]
 
 
-def gen(op, operands):
+def gen(op, operands, target=None):
     """Return the instruction lines (AT&T) replacing `op operands`, excluding the final jump."""
     if op == "rorx":
         imm, src, dst = operands
@@ -72,7 +78,7 @@ def gen(op, operands):
     acc = "%eax" if width == 32 else "%rax"
     L = ["lea -128(%rsp),%rsp", "pushfq", "push %rcx", "push %rax"]
     if "(" in src:
-        L.append("mov %s,%s" % (adjust_mem(src, {}), acc))  # registers are still intact right after the pushes
+        L.append("mov %s,%s" % (adjust_mem(src, {}, None, target), acc))  # registers are still intact right after the pushes
     else:
         s64, _ = parse_reg(src)
         if s64 == "rsp":
@@ -100,7 +106,7 @@ def _loc3(r64):
     return SLOT3[r64] if r64 in SLOT3 else "%" + r64
 
 
-def gen2(op, operands):
+def gen2(op, operands, target=None):
     """bzhi / mulx. bzhi sets CF/ZF/SF/OF itself (AF/PF are architecturally undefined); mulx keeps every flag."""
     pre = ["lea -128(%rsp),%rsp", "pushfq", "push %rcx", "push %rax", "push %rdx"]
     if op == "bzhi":
@@ -112,7 +118,7 @@ def gen2(op, operands):
         mask = "%edx" if width == 32 else "%rdx"
         L = list(pre)
         if "(" in src:
-            L.append("mov %s,%s" % (adjust_mem(src, {}, FRAME3), acc))
+            L.append("mov %s,%s" % (adjust_mem(src, {}, FRAME3, target), acc))
         else:
             s64, _ = parse_reg(src)
             if s64 == "rsp":
@@ -138,7 +144,7 @@ def gen2(op, operands):
             raise Unsupported("mulx: only 64-bit forms with non-rsp destinations")
         L = list(pre)
         if "(" in src:
-            L.append("mov %s,%s" % (adjust_mem(src, {}, FRAME3), "%rcx"))
+            L.append("mov %s,%s" % (adjust_mem(src, {}, FRAME3, target), "%rcx"))
         else:
             s64, _ = parse_reg(src)
             if s64 == "rsp":
@@ -154,5 +160,5 @@ def gen2(op, operands):
     raise Unsupported(op)
 
 
-def gen_any(op, operands):
-    return gen2(op, operands) if op in ("bzhi", "mulx") else gen(op, operands)
+def gen_any(op, operands, target=None):
+    return gen2(op, operands, target) if op in ("bzhi", "mulx") else gen(op, operands, target)

@@ -97,7 +97,7 @@ def count_remaining(path):  # counts every site, EVEX ones included
 def make_stub(site):
     op, operands = site["op"], site["operands"]
     if site["kind"] == "bmi2":
-        return bmi2.gen_any(op, operands)
+        return bmi2.gen_any(op, operands, site["target"])
     return avx2.gen_any(op, operands, site["target"])
 
 

@@ -131,5 +131,31 @@ class StubSelfTest(unittest.TestCase):
         self.assertIn("skipped=0", result.stdout)
 
 
+class RipRelativeSourceTest(unittest.TestCase):
+    """shlx/shrx/bzhi/mulx may take a rip-relative memory source; the stub reads it from the original address."""
+
+    def setUp(self):
+        sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+        import boot28_ndk_bmi2_stubs as stubs
+        self.stubs = stubs
+
+    def test_shlx_with_rip_relative_source_uses_the_original_target(self):
+        lines = self.stubs.gen_any("shlx", ["%r15d", "0x2659e(%rip)", "%edi"], 0x58b28)
+        self.assertIn("mov {RIP:363304:r},%eax", lines)
+        self.assertIn("shl %cl,%eax", lines)
+
+    def test_rip_relative_source_is_supported_for_every_bmi2_form(self):
+        for op, operands in (("shrx", ["%rax", "0x7e4d(%rip)", "%rax"]),
+                             ("sarx", ["%rcx", "0x10(%rip)", "%rdx"]),
+                             ("bzhi", ["%rcx", "0x10(%rip)", "%rdx"]),
+                             ("mulx", ["0x10(%rip)", "%rax", "%rdx"])):
+            lines = self.stubs.gen_any(op, operands, 0x1000)
+            self.assertTrue(any("{RIP:4096:r}" in line for line in lines), op)
+
+    def test_rip_relative_source_without_a_target_is_refused_not_miscompiled(self):
+        with self.assertRaises(self.stubs.Unsupported):
+            self.stubs.gen_any("shlx", ["%r15d", "0x2659e(%rip)", "%edi"])
+
+
 if __name__ == "__main__":
     unittest.main()
