@@ -335,6 +335,40 @@ Every dexopt the device runs itself reads `dalvik.vm.isa.x86_64.features` throug
 Jaguar feature set explicitly: `ssse3,sse4.1,sse4.2,avx,popcnt`, with no AVX2. The property is declared in
 `device.mk` and in the native property authority, which replaces any donor value.
 
+### 7-N7. Berberis from source
+
+The tree's `frameworks/libs/binary_translation` has guest state and proxy-library definitions for arm64, but
+its interpreter and lite translator exist only for riscv64 (`cpu_emulation/interpreter/riscv64`,
+`cpu_emulation/lite_translator/riscv64_to_x86_64`), and `runtime/arm64_to_x86_64` holds a single test file.
+The ARM64 guest frontend is therefore not available as source, and the translator for this product remains the
+prebuilt `libndk_translation.so` (BMI2 sites rewritten, AVX2 sites handled by the kernel emulator). The
+`riscv64_to_x86_64` Berberis modules are out of scope. N7 is closed as blocked by missing source, with this
+evidence.
+
+### 7-N9. Static AVX2 rewrite of closed libraries
+
+Closed libraries cannot be rebuilt for Jaguar, and every AVX2 instruction in them costs a kernel emulator
+trap. `scripts/boot28_ndk_isa_rewrite.py` rewrites BMI2 and AVX2 sites ahead of time, in one pass, with
+three outcomes per site:
+
+| Outcome | Condition | Mechanism |
+| --- | --- | --- |
+| in place | the instruction has a bit-identical AVX encoding: `vextracti128`, `vinserti128`, `vperm2i128`, `vbroadcasti128`, `vpbroadcastd/q` loads, `vpblendd`, `vpand/vpandn/vpor/vpxor` (as `vandps...`), `vpunpck{l,h}{dq,qdq}` (as `vunpck{l,h}{ps,pd}`) | opcode byte and pp bits patched where the instruction sits, any length |
+| stub | at least five bytes: lane-wise integer ops, widening moves, broadcasts, `vpermq/vpermpd`, `vpblendvb`, `vpmovmskb` | `jmp rel32` to a stub in a new `PT_LOAD` (reusing `PT_NOTE`) that splits the operation into two 128-bit halves and jumps back |
+| left | four-byte two-byte-VEX encodings, EVEX (AVX-512), gathers, variable shifts, `vpermd` | unchanged; the kernel emulator handles them |
+
+Stubs skip the red zone, spill only the temporary vector registers they need, never call out and leave flags
+and general registers untouched (`vpmovmskb` saves and restores both). `boot28_ndk_avx2_selftest.py` runs every
+stub next to the real instruction on the host's AVX2 unit with random register, memory, flag and red-zone
+state (11,674 forms, 93,264 vectors, 0 mismatches, including rip-relative sources, `rsp`-based sources and
+aliasing register choices). `boot28_ndk_isa_verify.py` re-checks a rewritten file site by site: patch bytes, jump
+targets, padding, return addresses, rip-relative resolution, and that nothing else changed.
+
+Pilot, `libcros_ml_core_internal.so` (113,466 BMI2/AVX2 sites): 20,186 in place, 58,494 stub, 34,786 left
+(mostly four-byte encodings and EVEX); the independent ISA audit counts 142,746 unsupported sites before and
+66,012 after, the remainder being AVX-512 paths that are dispatch-gated plus the left sites. Relocating the next
+instruction to cover the four-byte sites needs a control-flow proof and waits for first-boot hit counters.
+
 ### 7a. Gate re-alignment after service integration
 
 Done once, after the last integration change and before the first gate run:
