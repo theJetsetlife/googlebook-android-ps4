@@ -49,6 +49,7 @@ CORE_PATCHES = {
     "0020-minigbm-mesa-gbm-backend.patch": "external/minigbm",
     "0021-vold-ps4-storage-guard.patch": "system/vold",
     "0022-dex2oat-board-instruction-set-features.patch": "build/make",
+    "0023-boringssl-sk-sort-and-dedup.patch": "external/boringssl",
 }
 
 

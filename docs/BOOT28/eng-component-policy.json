@@ -30,15 +30,6 @@
     "system/bin/vold": {
       "operation": "replace"
     },
-    "system/bin/surfaceflinger": {
-      "operation": "replace"
-    },
-    "system/bin/cameraserver": {
-      "operation": "replace"
-    },
-    "system/bin/audioserver": {
-      "operation": "replace"
-    },
     "system/lib64/libaudioprocessing.so": {
       "operation": "replace"
     },

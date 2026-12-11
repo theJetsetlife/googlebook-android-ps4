@@ -156,16 +156,10 @@ K04_TARGETS=(
 TARGETS+=("${K04_TARGETS[@]}")
 
 N3_TARGETS=(
-  surfaceflinger
-  cameraserver
-  audioserver
   libaudioprocessing
   libaudioutils
   libblas
   libFFTEm
-  out/target/product/ps4/system/bin/surfaceflinger
-  out/target/product/ps4/system/bin/cameraserver
-  out/target/product/ps4/system/bin/audioserver
   out/target/product/ps4/system/lib64/libaudioprocessing.so
   out/target/product/ps4/system/lib64/libaudioutils.so
   out/target/product/ps4/system/lib64/libblas.so
@@ -408,9 +402,6 @@ K04_ARTIFACTS=(
 ARTIFACTS+=("${K04_ARTIFACTS[@]}")
 
 N3_ARTIFACTS=(
-  target/product/ps4/system/bin/surfaceflinger
-  target/product/ps4/system/bin/cameraserver
-  target/product/ps4/system/bin/audioserver
   target/product/ps4/system/lib64/libaudioprocessing.so
   target/product/ps4/system/lib64/libaudioutils.so
   target/product/ps4/system/lib64/libblas.so

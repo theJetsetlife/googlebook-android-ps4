@@ -196,6 +196,52 @@ for the open-source majority, never L0.
 5. R03 logging gap: use netconsole (`NETCONSOLE.md`) so the next failed boot is diagnosable. It needs no
    kernel change; the argument goes into `bootargs.txt` and the listener runs on the build machine.
 
+### 2a. First-boot findings (live logcat over netconsole and the on-device log partition)
+
+The first boot that reached Android userspace showed the kernel, the Rust binder, verified boot, `init`,
+`ueventd`, `apexd`, `vold`, `servicemanager`, keystore and the composer and allocator HALs all working.
+The display stack then restarted in a loop: SurfaceFlinger exited with status 1 about 40 ms after each
+start, `init` killed zygote with it, and `cameraserver`, `audioserver` and `netd` failed the same way.
+
+**Root cause: source-level skew between the pinned AOSP tree and the donor image.** The donor `libgui`
+carries `Surface::SurfaceConfig` and lacks `GraphicBuffersUnregisterInfo`; the pinned AOSP `libgui` is the
+other way round. The natively built `surfaceflinger`, `cameraserver` and `audioserver` were linked against
+the AOSP library surface, so the dynamic linker rejected them (`cannot locate symbol`) before any of their
+code ran. They also speak binder protocols to the donor framework, so a mixed set would not have been
+wire-compatible even if it had linked. These three binaries stay donor, and the donor libraries around
+them stay donor.
+
+Rule that follows for the native-overlay policy: a native replacement is acceptable only for a leaf library
+whose consumers resolve against it, or with a drop-in patch that restores the donor ABI (as patch 0017 does
+for `libhwui`). Binder-facing services stay donor until their whole client and server set is built from one
+source level.
+
+`libcrypto` is the second case: the donor Rust OpenSSL bindings import `OPENSSL_sk_sort_and_dedup`, which
+the pinned BoringSSL does not define, so `aconfigd-system`, `gscutil`, `omapi` and `pinweaver_storaged` failed
+to link. Patch 0023 adds the function with the behaviour recovered from the donor `libcrypto`.
+
+**Gate:** `scripts/boot28_image_link_check.py` walks the dependency closure of every executable and
+library in the assembled partitions, with the APEX payload libraries as the last search tier, and fails on
+any undefined strong symbol that nothing in the closure defines. The G01 runner runs it after the assembly
+stages. Findings that exist unchanged in the donor image are recorded with a reason in
+`image-link-baseline.json`; anything else fails the run.
+
+Other defects the same boot showed, with the workstream that owns each:
+
+| Symptom in the log | Cause | Owner |
+| --- | --- | --- |
+| `netd` exits 1; `iptables-restore` rejects `--or-mark`, `--ctmask`, CONNMARK | `CONFIG_NETFILTER_ADVANCED` is off, which hides the whole advanced netfilter set | K6 |
+| `/sys/power/wake_lock` absent; suspend service errors | `CONFIG_PM_WAKELOCKS` is off | K6 |
+| `DesktopChargeControlHal` crash loop, `Failed to initialize EC device: /dev/cros_ec` | the PS4 has no ChromeOS EC | B |
+| health HAL: `Failed to read smart battery info from ec-executor: BAD_TYPE` | `IEcExecutor` answers with a layout the client rejects | B |
+| `rfkill`, `ptp`, `pps_core`, `snd_hda_core` fail `insmod`, "struct module size" | donor modules built for another kernel | A |
+| BPF loader errors for several programs (`No such process`) | kernel BPF features the programs need | K6 |
+| `dras` / `sound_card_init`: SKU identity missing | audio configuration keys off a ChromeOS SKU property | A |
+| keymint: `failed to match patchlevel regex` | patch-level property format | A |
+| `usb_hal_desktop`: TypeC class sysfs absent | no Type-C ports on the PS4 | B |
+| `storage_metrics_service`: `/dev/block/mapper/userdata` absent | userdata is a plain partition | A |
+| `amdgpu` VM faults from the SAM block | GPU firmware or driver interaction | D |
+
 ## 3. Workstream B: embedded-controller (ChromeOS EC) service stability
 
 The PS4 has no ChromeOS EC. Power, thermal and fan are handled by the southbridge ICC controller, and
@@ -409,6 +455,7 @@ this table is what gets updated when an item closes. Nothing below has run on a 
 | ID | Item | Gate | Blocked by | Detail |
 | --- | --- | --- | --- | --- |
 | K1 | Apply `camera-uvc.fragment.config` in the combined kernel rebuild and confirm every option survives `olddefconfig` (the kernel build script refuses a config that changes mid-build, so merge in a separate step) | G02 | Rust binder decision (section 8) | `SERVICE-INTEGRATION.md` section 3 |
+| K6 | Android userspace kernel options: `CONFIG_NETFILTER_ADVANCED` and the netfilter set `netd` programs (CONNMARK, MARK, TPROXY, QUOTA, OWNER, BPF matches), `CONFIG_PM_WAKELOCKS`; confirm each survives `olddefconfig` | G02 | K1 | section 2a |
 | K2 | Build the kernel with the two emulator patches (`g02-isa-emu-addr-prefix.patch`, `g02-isa-emu-segprefix-vmovntdqa.patch`); both exist in the source tree only | G02 | K1 | `CPU-BASELINE.md` |
 | K3 | Early logging: netconsole (decided). No kernel change: `NETCONSOLE`, `NETPOLL` and `SKY2` are already built in. Drivers read from source: `sky2` (Aeolia, Belize) and `mts` (Baikal), both built in. Remaining: add the printed `netconsole=` argument to `bootargs.txt` at bundle assembly, run the listener, keep the cable connected at power-on; confirm the interface name and that it stays up on the first boot | G03 | Bundle assembly (G1) | `NETCONSOLE.md` |
 | K5 | Add `logging.fragment.config` (hung-task, soft-lockup, workqueue watchdog, pstore back ends) to the combined kernel rebuild and confirm every option survives `olddefconfig`. A pstore RAM region needs a memory map measured on the console before it can be named on the command line | G02 | K1 | `NETCONSOLE.md` (logging layers) |

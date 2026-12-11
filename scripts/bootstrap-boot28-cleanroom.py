@@ -53,6 +53,7 @@ PATCH_SETS = {
         ("0020-minigbm-mesa-gbm-backend.patch", "external/minigbm"),
         ("0021-vold-ps4-storage-guard.patch", "system/vold"),
         ("0022-dex2oat-board-instruction-set-features.patch", "build/make"),
+        ("0023-boringssl-sk-sort-and-dedup.patch", "external/boringssl"),
     ],
     "mesa-gbm": [
         ("0001-ps4-legacy-kms-hwc3.patch", "external/drm_hwcomposer"),
@@ -76,6 +77,7 @@ PATCH_SETS = {
         ("0020-minigbm-mesa-gbm-backend.patch", "external/minigbm"),
         ("0021-vold-ps4-storage-guard.patch", "system/vold"),
         ("0022-dex2oat-board-instruction-set-features.patch", "build/make"),
+        ("0023-boringssl-sk-sort-and-dedup.patch", "external/boringssl"),
     ],
     "all": [
         ("0001-ps4-legacy-kms-hwc3.patch", "external/drm_hwcomposer"),
@@ -100,6 +102,7 @@ PATCH_SETS = {
         ("0020-minigbm-mesa-gbm-backend.patch", "external/minigbm"),
         ("0021-vold-ps4-storage-guard.patch", "system/vold"),
         ("0022-dex2oat-board-instruction-set-features.patch", "build/make"),
+        ("0023-boringssl-sk-sort-and-dedup.patch", "external/boringssl"),
     ],
 }
 

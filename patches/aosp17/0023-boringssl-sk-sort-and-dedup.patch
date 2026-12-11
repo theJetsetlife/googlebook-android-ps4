@@ -1,0 +1,67 @@
+From 8731e6760935ad5289fd64c37d28155a0fa289e3 Mon Sep 17 00:00:00 2001
+Subject: [PATCH] external/boringssl: add OPENSSL_sk_sort_and_dedup
+
+The donor image ships Rust OpenSSL bindings that import
+OPENSSL_sk_sort_and_dedup from libcrypto. The pinned BoringSSL snapshot does
+not define it, so every binary that links those bindings fails at start-up
+with an unresolved symbol, among them the aconfig storage daemon.
+
+Add the function with the same signature and behaviour the donor libcrypto
+exports: sort the stack, then keep the first element of each run of equal
+elements and release the others through the optional free callback. The stack
+layout is unchanged.
+---
+ src/crypto/stack/stack.cc   | 21 +++++++++++++++++++++
+ src/include/openssl/stack.h |  7 +++++++
+ 2 files changed, 28 insertions(+)
+
+diff --git a/src/crypto/stack/stack.cc b/src/crypto/stack/stack.cc
+index e46dfeb..95418e6 100644
+--- a/src/crypto/stack/stack.cc
++++ b/src/crypto/stack/stack.cc
+@@ -429,6 +429,27 @@ void OPENSSL_sk_sort(OPENSSL_STACK *sk,
+   sk->sorted = 1;
+ }
+ 
++void OPENSSL_sk_sort_and_dedup(OPENSSL_STACK *sk,
++                               OPENSSL_sk_call_cmp_func call_cmp_func,
++                               OPENSSL_sk_call_free_func call_free_func,
++                               OPENSSL_sk_free_func free_func) {
++  OPENSSL_sk_sort(sk, call_cmp_func);
++  if (sk == nullptr || sk->comp == nullptr || sk->num < 2) {
++    return;
++  }
++
++  // Keep the first element of each run of equal elements and release the rest.
++  size_t kept = 1;
++  for (size_t i = 1; i < sk->num; i++) {
++    if (call_cmp_func(sk->comp, sk->data[i], sk->data[kept - 1]) != 0) {
++      sk->data[kept++] = sk->data[i];
++    } else if (free_func != nullptr) {
++      call_free_func(free_func, sk->data[i]);
++    }
++  }
++  sk->num = kept;
++}
++
+ int OPENSSL_sk_is_sorted(const OPENSSL_STACK *sk) {
+   if (!sk) {
+     return 1;
+diff --git a/src/include/openssl/stack.h b/src/include/openssl/stack.h
+index fec191e..6bde4a6 100644
+--- a/src/include/openssl/stack.h
++++ b/src/include/openssl/stack.h
+@@ -296,6 +296,13 @@ OPENSSL_EXPORT void *OPENSSL_sk_pop(OPENSSL_STACK *sk);
+ OPENSSL_EXPORT OPENSSL_STACK *OPENSSL_sk_dup(const OPENSSL_STACK *sk);
+ OPENSSL_EXPORT void OPENSSL_sk_sort(OPENSSL_STACK *sk,
+                                     OPENSSL_sk_call_cmp_func call_cmp_func);
++// OPENSSL_sk_sort_and_dedup sorts |sk| as |OPENSSL_sk_sort| does, then removes
++// elements that compare equal to an earlier element, keeping the first of each
++// run. If |free_func| is non-null, each removed element is released through
++// |call_free_func|.
++OPENSSL_EXPORT void OPENSSL_sk_sort_and_dedup(
++    OPENSSL_STACK *sk, OPENSSL_sk_call_cmp_func call_cmp_func,
++    OPENSSL_sk_call_free_func call_free_func, OPENSSL_sk_free_func free_func);
+ OPENSSL_EXPORT int OPENSSL_sk_is_sorted(const OPENSSL_STACK *sk);
+ OPENSSL_EXPORT OPENSSL_sk_cmp_func
+ OPENSSL_sk_set_cmp_func(OPENSSL_STACK *sk, OPENSSL_sk_cmp_func comp);

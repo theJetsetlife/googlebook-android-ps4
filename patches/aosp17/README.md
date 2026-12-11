@@ -24,6 +24,7 @@ The bootstrap script applies patches against the exact revisions in [`android17-
 | `0016-angle-abseil-legacy-aesni.patch` | `external/angle` | Keep ANGLE's independent vendored Abseil AES hash path on legacy AES-NI opcodes | core |
 | `0017-hwui-ruby-system-abi.patch` | `frameworks/base` | Build `libhwui` as a drop-in for Ruby's system image (Jaguar Skia baseline; `android::getMimeType`, no force-invert flag library, no buffer-unregister call) | core |
 | `0022-dex2oat-board-instruction-set-features.patch` | `build/make` | Honour a dex2oat feature list set by the board config, so the Jaguar feature set reaches ahead-of-time compilation and the generated vendor properties without a duplicate property | core |
+| `0023-boringssl-sk-sort-and-dedup.patch` | `external/boringssl` | Export `OPENSSL_sk_sort_and_dedup`, which the donor image's Rust OpenSSL bindings import; without it the aconfig storage daemon and other consumers fail to link | core |
 
 `core` is the current linear-buffer baseline. `mesa-gbm` adds patch 0006 as an explicit alternative. `all` also includes patch 0007; it is retained for graph configurations that reproduce the earlier Aconfig issue. Do not treat either optional profile as PS4 hardware validation.
 

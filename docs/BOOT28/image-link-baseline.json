@@ -1,0 +1,24 @@
+{
+  "accepted": [
+    {
+      "target": "vendor:lib64/libcodec2_aidl.so",
+      "library": "libmedia.so",
+      "reason": "Unmodified donor vendor library. Its imports come from system libraries that do not export them; it is loaded only by the donor Codec2 media service, which is outside the PS4 display and input path."
+    },
+    {
+      "target": "vendor:lib64/libcodec2_aidl.so",
+      "library": "libmedia_codeclist.so",
+      "reason": "Unmodified donor vendor library. Its imports come from system libraries that do not export them; it is loaded only by the donor Codec2 media service, which is outside the PS4 display and input path."
+    },
+    {
+      "target": "vendor:lib64/libcodec2_aidl.so",
+      "library": "libmediautils.so",
+      "reason": "Unmodified donor vendor library. Its imports come from system libraries that do not export them; it is loaded only by the donor Codec2 media service, which is outside the PS4 display and input path."
+    },
+    {
+      "target": "vendor:lib64/libcodec2_aidl.so",
+      "library": "libstagefright.so",
+      "reason": "Unmodified donor vendor library. Its imports come from system libraries that do not export them; it is loaded only by the donor Codec2 media service, which is outside the PS4 display and input path."
+    }
+  ]
+}

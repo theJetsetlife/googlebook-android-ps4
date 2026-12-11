@@ -606,11 +606,36 @@ def main():
 
         print("PASS: Stage", name, flush=True)
 
+    link_root = candidate_work / "candidate"
+    print("===== GATE: image link check =====", flush=True)
+    link_log = directory / "image-link-check.log"
+    link_command = [
+        *privilege_command,
+        sys.executable, "-I", str(REPO / "scripts/boot28_image_link_check.py"),
+        "--root", "system=" + str(link_root / "system/tree/system"),
+        "--root", "system_ext=" + str(link_root / "system_ext/tree"),
+        "--root", "vendor=" + str(link_root / "gbvendor/tree"),
+        "--apex-dir", str(link_root / "system/tree/system/apex"),
+        "--work-dir", str(directory / "apex-libs"),
+        "--baseline", str(REPO / "docs/BOOT28/image-link-baseline.json"),
+        "--out", str(directory / "image-link-check.json"),
+        "--fail-on-unresolved",
+    ]
+    with link_log.open("w") as stream:
+        link_result = subprocess.run(link_command, cwd=REPO, stdout=stream, stderr=subprocess.STDOUT)
+    print("\n".join(link_log.read_text(errors="replace").splitlines()[-25:]))
+    require(
+        link_result.returncode == 0,
+        "Assembled image has unresolved dynamic symbols: " + str(link_log),
+    )
+    print("PASS: Image link check", flush=True)
+
     summary = {
         "format": "BOOT28-G01-execution-v1",
         "build_evidence": str(evidence_dir),
         "source_lock_sha256": lock_hash,
         "completed_stages": completed,
+        "image_link_check": "passed",
         "staged_product": product,
         "physical_storage_written": False,
         "runtime_verified": False,
