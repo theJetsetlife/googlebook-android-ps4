@@ -48,6 +48,7 @@ REQUIRED = {
     "vendor": {
         "ro.vendor.build.type": "eng",
         "dalvik.vm.isa.x86_64.variant": "generic",
+        "dalvik.vm.isa.x86_64.features": "ssse3,sse4.1,sse4.2,avx,popcnt",
         "ro.bionic.cpu_variant": "generic",
         "ro.hardware.hwcomposer": "drm",
         "ro.vendor.hwc.use_overlay_planes": "false",

@@ -19,6 +19,7 @@ class NativeAuthorityTests(unittest.TestCase):
             + "ro.vendor.build.fingerprint=Sony/ps4/ps4:17/CP2A/1:eng/test-keys" + chr(10)
             + "ro.vendor.build.tags=test-keys" + chr(10)
             + "dalvik.vm.isa.x86_64.variant=generic" + chr(10)
+            + "dalvik.vm.isa.x86_64.features=ssse3,sse4.1,sse4.2,avx,popcnt" + chr(10)
             + "ro.bionic.cpu_variant=generic" + chr(10)
             + "ro.hardware.hwcomposer=drm" + chr(10)
             + "ro.vendor.hwc.use_overlay_planes=false" + chr(10)
@@ -40,6 +41,19 @@ class NativeAuthorityTests(unittest.TestCase):
         self.assertEqual(result["ro.vendor.build.type"], "eng")
         self.assertEqual(result["dalvik.vm.isa.x86_64.variant"], "generic")
         self.assertNotIn("ro.vendor.ruby.legacy_override", result)
+
+    def test_donor_isa_features_replaced_without_avx2(self):
+        original = (
+            "dalvik.vm.isa.x86_64.variant=pantherlake" + chr(10)
+            + "dalvik.vm.isa.x86_64.features=ssse3,sse4.1,sse4.2,avx,avx2,popcnt" + chr(10)
+        ).encode()
+
+        result = parse_properties(
+            authoritative(original, self.native(), "vendor")
+        )
+
+        features = result["dalvik.vm.isa.x86_64.features"].split(",")
+        self.assertEqual(features, ["ssse3", "sse4.1", "sse4.2", "avx", "popcnt"])
 
     def test_conflicting_native_duplicate_rejected(self):
         with self.assertRaises(ValueError):

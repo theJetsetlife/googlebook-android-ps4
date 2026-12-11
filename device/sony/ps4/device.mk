@@ -25,6 +25,7 @@ PRODUCT_PACKAGES += \
 # integration inputs and are not replaced by these packages.
 PRODUCT_VENDOR_PROPERTIES += \
     dalvik.vm.isa.x86_64.variant=generic \
+    dalvik.vm.isa.x86_64.features=ssse3,sse4.1,sse4.2,avx,popcnt \
     ro.bionic.cpu_variant=generic \
     ro.product.board=PS4 \
     ro.board.platform=PS4 \

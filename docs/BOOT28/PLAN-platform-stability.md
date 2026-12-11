@@ -322,6 +322,19 @@ ELF closure check decides at the sealed run whether mixing them with the remaini
 The vendor copies of `libaudioutils`, `libyuv`, `libjpeg` and the CPUID-dispatched group are not replaced yet;
 they need the dispatch-gating evidence from the first-boot counters.
 
+### 7-N8. Precompiled `oat`/`odex` files
+
+All 83 audited `oat`/`odex` files (framework boot images, `desktop-services`, apps) carry the feature bitmap
+`0x3f` (SSSE3, SSE4.1, SSE4.2, AVX, AVX2, POPCNT), because the donor product pinned an AVX2 CPU variant. The
+decoded code contains 265 AVX2 sites in 8 of them (boot image `boot.oat` 44, `boot-framework.oat` 36,
+`boot-core-icu4j.oat` 48, `desktop-services.odex` 42, `KeyChain.odex` 80). The runtime does not reject an
+`oat` file for a feature mismatch, so they load, and those sites are handled by the kernel emulator.
+
+Every dexopt the device runs itself reads `dalvik.vm.isa.x86_64.features` through `artd`. The variant
+`generic` is not a known ART x86 variant (no AVX at all, plus a warning per run), so the product now pins the
+Jaguar feature set explicitly: `ssse3,sse4.1,sse4.2,avx,popcnt`, with no AVX2. The property is declared in
+`device.mk` and in the native property authority, which replaces any donor value.
+
 ### 7a. Gate re-alignment after service integration
 
 Done once, after the last integration change and before the first gate run:
