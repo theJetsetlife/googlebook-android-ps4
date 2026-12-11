@@ -106,6 +106,14 @@ def main():
                         help="rewrite the BMI2 and AVX2 instructions of one staged donor x86-64 ELF "
                              "to legacy/AVX sequences (Jaguar has neither); the file keeps its "
                              "owner, mode, timestamps and SELinux label")
+    parser.add_argument("--jaguar-isa-rewrite-all", action="store_true",
+                        help="scan every x86-64 ELF of the donor tree and rewrite each one that holds BMI2 "
+                             "or AVX2 instructions (the static recompiler, boot28_static_recompile.py)")
+    parser.add_argument("--isa-jobs", type=int, default=4, metavar="N",
+                        help="parallel scan and rewrite workers for --jaguar-isa-rewrite-all")
+    parser.add_argument("--static-recompile-cache", type=Path,
+                        default=Path(__file__).resolve().parents[1] / "work" / "static-recompile-cache",
+                        help="scan cache keyed by file hash and tool hash")
     parser.add_argument("--avbtool", type=Path, required=True)
     parser.add_argument("--fec", type=Path,
                         help="fec tool required when rebuilding logical vendor_a")
@@ -212,7 +220,25 @@ def main():
             additions.append((relative, source))
 
     isa_records = []
-    for item in args.jaguar_isa_rewrite:
+    isa_items = list(args.jaguar_isa_rewrite)
+    isa_precomputed = {}
+    static_ledger = None
+    if args.jaguar_isa_rewrite_all:
+        import boot28_static_recompile as recompile
+        replaced = {str(name) for name, _ in replacements} | {str(name) for name, _ in additions}
+        found = recompile.find_targets(tree, args.isa_jobs, args.static_recompile_cache)
+        found = {name: info for name, info in found.items() if name not in replaced}
+        wanted = {Path(item).relative_to("vendor").as_posix() if Path(item).parts[:1] == ("vendor",)
+                  else Path(item).as_posix() for item in isa_items}
+        isa_items += [name for name in sorted(found) if name not in wanted]
+        scratch = output / "jaguar-isa"
+        scratch.mkdir(exist_ok=True)
+        done = recompile.rewrite_many(
+            [(tree / name, scratch / recompile.scratch_name(name),
+              scratch / (recompile.scratch_name(name) + ".isa-rewrite.json")) for name in sorted(found)],
+            args.isa_jobs)
+        isa_precomputed = {name: done[str(tree / name)] for name in found}
+    for item in isa_items:
         import boot28_ndk_isa_rewrite as isa
         relative = Path(item)
         if relative.is_absolute() or ".." in relative.parts or not relative.parts:
@@ -227,9 +253,11 @@ def main():
             raise SystemExit(f"Jaguar ISA rewrite requires an existing regular donor file: {relative}")
         scratch = output / "jaguar-isa"
         scratch.mkdir(exist_ok=True)
-        rewritten = scratch / relative.name
-        record = isa.rewrite(str(donor), str(rewritten),
-                             str(scratch / (relative.name + ".isa-rewrite.json")))
+        unique = relative.as_posix().replace("/", "__")
+        rewritten = scratch / unique
+        record = isa_precomputed.get(relative.as_posix())
+        if record is None:
+            record = isa.rewrite(str(donor), str(rewritten), str(scratch / (unique + ".isa-rewrite.json")))
         replacements.append((relative, rewritten))
         isa_records.append({
             "path": "/vendor/" + relative.as_posix(),
@@ -237,8 +265,18 @@ def main():
             "sites_found": record["sites_found"], "rewritten_by_stub": record["rewritten_by_stub"],
             "rewritten_in_place": record["rewritten_in_place"],
             "left_for_emulator": record["left_for_emulator"],
+            "left_for_emulator_by_reason": record.get("left_for_emulator_by_reason", {}),
             "remaining_after_rewrite": record["remaining_after_rewrite"],
         })
+
+    if args.jaguar_isa_rewrite_all:
+        static_ledger = recompile.make_ledger("vendor", [
+            recompile.ledger_entry(entry["path"].removeprefix("/vendor/"), entry, "rewritten")
+            for entry in isa_records])
+        (output / "jaguar-isa" / "static-recompile-ledger.json").write_text(
+            json.dumps(static_ledger, indent=1, sort_keys=True) + "\n")
+        if static_ledger["summary"]["remaining_bmi2"]:
+            raise SystemExit("Static recompile left BMI2 instructions in the vendor tree")
 
     property_candidates = []
 
@@ -472,6 +510,7 @@ def main():
                 before, sort_keys=True, separators=(",", ":")).encode()).hexdigest(),
             "replacements": artifact_records,
             "jaguar_isa_rewrites": isa_records,
+            "static_recompile": static_ledger["summary"] if static_ledger else None,
             "avb_footer": "not applicable; GBVENDOR is a raw EROFS GPT partition",
             "physical_storage_written": False,
             "runtime_verified": False,
@@ -533,6 +572,7 @@ def main():
             before, sort_keys=True, separators=(",", ":")).encode()).hexdigest(),
         "replacements": artifact_records,
         "jaguar_isa_rewrites": isa_records,
+        "static_recompile": static_ledger["summary"] if static_ledger else None,
         "avb_properties_preserved": dict(avb["properties"]),
         "avb_footer_verification": "passed",
         "physical_storage_written": False,

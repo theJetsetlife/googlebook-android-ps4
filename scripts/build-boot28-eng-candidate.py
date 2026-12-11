@@ -301,6 +301,9 @@ def make_plan(args, source, policy):
     # Ruby's ARM64 translator is built for AVX2/BMI2 hosts; Jaguar has neither, so its BMI2 and AVX2
     # instructions are rewritten to legacy and AVX sequences before the image is built.
     system += ["--jaguar-isa-rewrite", "system/lib64/libndk_translation.so"]
+    # The static recompiler then covers every other x86-64 ELF in the tree, so a new donor release is
+    # adapted without a hand-picked file list (boot28_static_recompile.py).
+    system += ["--jaguar-isa-rewrite-all"]
 
     for name, record in sorted(policy["system_symlinks"].items()):
         system += [
@@ -369,6 +372,7 @@ def make_plan(args, source, policy):
         # time (boot28_ndk_isa_rewrite.py); what the rewrite cannot reach stays with the kernel emulator.
         for relative in VENDOR_ISA_REWRITES:
             command += ["--jaguar-isa-rewrite", relative]
+        command += ["--jaguar-isa-rewrite-all"]
 
         add(
             directory,

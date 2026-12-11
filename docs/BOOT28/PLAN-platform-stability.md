@@ -430,6 +430,23 @@ Pilot, `libcros_ml_core_internal.so` (113,431 BMI2/AVX2 sites): 20,186 in place,
 66,012 after, the remainder being AVX-512 paths that are dispatch-gated plus the left sites. Relocating the next
 instruction to cover the four-byte sites needs a control-flow proof and waits for first-boot hit counters.
 
+**Permanent pipeline stage (static recompiler).** The rewriter is no longer driven by a hand-picked file list.
+`scripts/boot28_static_recompile.py` scans every regular x86-64 ELF in a partition tree (parallel, cached by file
+hash and tool hash, a failed scan is an error and never a clean file), the system and vendor builders rewrite
+every file that holds sites (`--jaguar-isa-rewrite-all`, passed by `build-boot28-eng-candidate.py` for `system`,
+`vendor` and `GBVENDOR`), and each partition writes `jaguar-isa/static-recompile-ledger.json`. The G01 runner merges
+the three ledgers into `static-recompile-ledger.json` in the run record and gates on it: no BMI2 instruction may
+be left (every BMI2 form has a stub), and with `docs/BOOT28/static-recompile-baseline.json` present no file may
+leave more sites for the emulator than the reviewed baseline allows. The baseline is written once from a reviewed
+ledger (`boot28_static_recompile.py check LEDGER --write-baseline FILE`), so a new Ruby release that adds
+emulator work shows up as a baseline diff in review instead of a silent runtime cost. A release needs no new
+patches: the scan finds its files.
+
+Not covered yet (open, N9): binaries inside nested containers (APEX payloads, APK `lib/` entries; most of the
+GMS and Chrome code) need an unpack, rewrite, repack and re-sign step; the `product` and `system_ext` builders
+have no rewrite hook yet; four-byte encodings and EVEX stay with the emulator until the next-instruction
+relocation has a control-flow proof.
+
 Pipeline wiring: `build-runtime-system-candidate.py --jaguar-isa-rewrite` (system partition, now covering
 `libndk_translation.so`: 5,180 BMI2/AVX2 sites, 4,768 rewritten, 412 left) and
 `build-ruby-vendor-candidate.py --jaguar-isa-rewrite` (both vendor partitions, `libcros_ml_core_internal.so`

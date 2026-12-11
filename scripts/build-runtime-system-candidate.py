@@ -198,7 +198,7 @@ def verify_berberis_candidate(tree, build_prop):
     }
 
 
-def apply_isa_rewrite(tree, relative, captured_xattrs, label_is_native, scratch):
+def apply_isa_rewrite(tree, relative, captured_xattrs, label_is_native, scratch, precomputed=None):
     """Rewrite the BMI2 and AVX2 instructions of one system ELF; Jaguar (AMD family 16h) has neither.
 
     Sites with a bit-identical AVX encoding are patched in place, longer ones jump into stubs in an added
@@ -212,16 +212,21 @@ def apply_isa_rewrite(tree, relative, captured_xattrs, label_is_native, scratch)
     if destination.is_symlink() or not destination.is_file():
         raise SystemExit(f"Jaguar ISA rewrite requires a regular file: {relative}")
     scratch.mkdir(parents=True, exist_ok=True)
-    report_path = scratch / (destination.name + ".isa-rewrite.json")
-    if report_path.is_file():
+    unique = relative.strip("/").replace("/", "__")
+    report_path = scratch / (unique + ".isa-rewrite.json")
+    if report_path.is_file() and precomputed is None:
         record = json.loads(report_path.read_text())
         if record.get("output_sha256") == sha256(destination):
             record.update(path=relative, status="rewritten_earlier_in_this_output_directory")
             return record
-    if not isa.find_sites(destination, True, True):
-        return {"path": relative, "status": "already_free_of_bmi2_and_avx2", "sha256": sha256(destination)}
-    rewritten = scratch / (destination.name + ".jaguar")
-    record = isa.rewrite(str(destination), str(rewritten), str(report_path))
+    rewritten = scratch / (unique + ".jaguar")
+    if precomputed is not None and precomputed.get("input_sha256") == sha256(destination):
+        record = precomputed
+    else:
+        if not isa.find_sites(destination, True, True):
+            return {"path": relative, "status": "already_free_of_bmi2_and_avx2",
+                    "sha256": sha256(destination)}
+        record = isa.rewrite(str(destination), str(rewritten), str(report_path))
     original = destination.lstat()
     label = captured_or_native_label(destination, relative, captured_xattrs)
     write_replacement(rewritten, destination, relative=relative, uid=original.st_uid,
@@ -308,6 +313,14 @@ def main():
                         dest="jaguar_isa_rewrite", metavar="SYSTEM_PATH",
                         help="rewrite the BMI2 and AVX2 instructions of one staged x86-64 ELF to "
                              "legacy/AVX sequences (Jaguar has neither extension)")
+    parser.add_argument("--jaguar-isa-rewrite-all", action="store_true",
+                        help="scan every x86-64 ELF in the staged tree and rewrite each one that holds "
+                             "BMI2 or AVX2 instructions (the static recompiler, boot28_static_recompile.py)")
+    parser.add_argument("--isa-jobs", type=int, default=4, metavar="N",
+                        help="parallel scan and rewrite workers for --jaguar-isa-rewrite-all")
+    parser.add_argument("--static-recompile-cache", type=Path,
+                        default=Path(__file__).resolve().parents[1] / "work" / "static-recompile-cache",
+                        help="scan cache keyed by file hash and tool hash")
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--avbtool", type=Path, required=True)
     parser.add_argument("--fec", type=Path, required=True,
@@ -600,11 +613,37 @@ def main():
             "selinux_label": label.decode(),
         })
 
+    isa_targets = list(args.jaguar_isa_rewrite)
+    isa_precomputed = {}
+    if args.jaguar_isa_rewrite_all:
+        import boot28_static_recompile as recompile
+        found = recompile.find_targets(tree, args.isa_jobs, args.static_recompile_cache)
+        isa_targets += [name for name in sorted(found) if name not in isa_targets]
+        isa_scratch = output / "jaguar-isa"
+        isa_scratch.mkdir(parents=True, exist_ok=True)
+        pending = []
+        for name in sorted(found):
+            staged = tree / name
+            report = isa_scratch / (recompile.scratch_name(name) + ".isa-rewrite.json")
+            if report.is_file() and json.loads(report.read_text()).get("output_sha256") == sha256(staged):
+                continue
+            pending.append((staged, isa_scratch / (recompile.scratch_name(name) + ".jaguar"), report))
+        done = recompile.rewrite_many(pending, args.isa_jobs)
+        isa_precomputed = {str(item[0].relative_to(tree)): done[str(item[0])] for item in pending}
     isa_rewrites = [
         apply_isa_rewrite(tree, relative, captured_xattrs, label_is_native,
-                          output / "jaguar-isa")
-        for relative in args.jaguar_isa_rewrite
+                          output / "jaguar-isa", isa_precomputed.get(relative))
+        for relative in isa_targets
     ]
+    static_recompile = None
+    if args.jaguar_isa_rewrite_all:
+        static_recompile = recompile.make_ledger("system", [
+            recompile.ledger_entry(record["path"], record, record["status"])
+            for record in isa_rewrites if "sites_found" in record])
+        (output / "jaguar-isa" / "static-recompile-ledger.json").write_text(
+            json.dumps(static_recompile, indent=1, sort_keys=True) + "\n")
+        if static_recompile["summary"]["remaining_bmi2"]:
+            raise SystemExit("Static recompile left BMI2 instructions in the system tree")
 
     final_prop = (tree / "system/build.prop").read_bytes()
     from boot28_eng_properties import snapshot_properties
@@ -696,6 +735,7 @@ def main():
         "avb_property_inputs": system_property_snapshot,
         "arm64_native_bridge": native_bridge_report,
         "jaguar_isa_rewrites": isa_rewrites,
+        "static_recompile": static_recompile["summary"] if static_recompile else None,
         "host_selinux_xattr_handling": xattr_mode,
         "erofs_metadata_roundtrip": "passed; uid/gid/mode/content/mtime/xattrs match staged tree",
         "partition_size_bytes": PARTITION_SIZE,

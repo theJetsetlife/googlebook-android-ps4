@@ -49,6 +49,19 @@ def disassemble(path):
                           capture_output=True, text=True, check=True).stdout
 
 
+def disassemble_lines(path):
+    """Yield the disassembly line by line, so a 150 MB library never sits in memory as one string."""
+    process = subprocess.Popen([tool("objdump", "llvm-objdump"), "-d", "-w", str(path)],
+                               stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
+    try:
+        for line in process.stdout:
+            yield line.rstrip("\n")
+    finally:
+        process.stdout.close()
+        if process.wait() != 0:
+            raise subprocess.CalledProcessError(process.returncode, "objdump " + str(path))
+
+
 def find_sites(path):
     sites = []
     for line in disassemble(path).splitlines():

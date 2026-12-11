@@ -29,7 +29,7 @@ import shutil
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import boot28_ndk_avx2_stubs as avx2  # noqa: E402
 import boot28_ndk_bmi2_stubs as bmi2  # noqa: E402
-from boot28_ndk_bmi2_rewrite import PAGE, sha256, tool, disassemble  # noqa: E402
+from boot28_ndk_bmi2_rewrite import PAGE, sha256, tool, disassemble_lines  # noqa: E402
 
 BMI2_OPS = frozenset("shlx shrx sarx rorx bzhi mulx".split())
 BMI2_ANY = frozenset("shlx shrx sarx rorx bzhi mulx pdep pext".split())
@@ -58,7 +58,7 @@ def is_avx2_site(op, operands_text):
 
 def find_sites(path, want_bmi2, want_avx2):
     sites = []
-    for line in disassemble(path).splitlines():
+    for line in disassemble_lines(path):
         match = LINE.match(line)
         if not match:
             continue
@@ -82,7 +82,7 @@ def find_sites(path, want_bmi2, want_avx2):
 
 def count_remaining(path):  # counts every site, EVEX ones included
     counts = collections.Counter()
-    for line in disassemble(path).splitlines():
+    for line in disassemble_lines(path):
         match = LINE.match(line)
         if not match:
             continue

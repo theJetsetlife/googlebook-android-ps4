@@ -630,12 +630,37 @@ def main():
     )
     print("PASS: Image link check", flush=True)
 
+    print("===== GATE: static recompile ledger =====", flush=True)
+    sys.path.insert(0, str(REPO / "scripts"))
+    import boot28_static_recompile as recompile
+    ledgers = []
+    for partition in ("system", "vendor", "gbvendor"):
+        path = link_root / partition / "jaguar-isa" / "static-recompile-ledger.json"
+        require(path.is_file(), "Static recompile ledger missing for " + partition + ": " + str(path))
+        ledger = json.loads(path.read_text())
+        ledger["partition"] = partition
+        ledgers.append(ledger)
+    merged = recompile.merge_ledgers(ledgers)
+    (directory / "static-recompile-ledger.json").write_text(
+        json.dumps(merged, indent=1, sort_keys=True) + "\n")
+    baseline_file = REPO / "docs/BOOT28/static-recompile-baseline.json"
+    baseline = json.loads(baseline_file.read_text()) if baseline_file.is_file() else None
+    problems = recompile.check_ledger(merged, baseline)
+    totals = merged["summary"]
+    print("static recompile: files=%d sites=%d stub=%d inplace=%d residual=%d bmi2_left=%d baseline=%s" % (
+        totals["files_scanned_with_sites"], totals["sites_found"], totals["rewritten_by_stub"],
+        totals["rewritten_in_place"], totals["left_for_emulator"], totals["remaining_bmi2"],
+        "yes" if baseline is not None else "none (first run: ledger only)"), flush=True)
+    require(not problems, "Static recompile gate failed:\n  " + "\n  ".join(problems[:20]))
+    print("PASS: Static recompile ledger", flush=True)
+
     summary = {
         "format": "BOOT28-G01-execution-v1",
         "build_evidence": str(evidence_dir),
         "source_lock_sha256": lock_hash,
         "completed_stages": completed,
         "image_link_check": "passed",
+        "static_recompile": totals,
         "staged_product": product,
         "physical_storage_written": False,
         "runtime_verified": False,
