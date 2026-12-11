@@ -122,6 +122,24 @@ class EngRecipeTests(unittest.TestCase):
             command,
         )
 
+    def test_aliased_vendor_source_uses_the_built_install_name(self):
+        for stage in ("vendor", "gbvendor"):
+            command = self.plan()["commands"][stage]
+            sources = [
+                item.split("=", 1)[1]
+                for item in command
+                if item.startswith("bin/crossystem=")
+            ]
+
+            if stage == "vendor":
+                self.assertEqual(
+                    sources,
+                    ["/eng/target/product/ps4/system/vendor/bin/crossystem.ps4"],
+                )
+
+            for source in sources:
+                self.assertTrue(source.endswith("crossystem.ps4"))
+
     def test_signed_policy_replaces_native_r01_and_k04_outputs(self):
         policy_path = (
             recipe["REPO"]

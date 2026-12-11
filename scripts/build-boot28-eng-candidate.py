@@ -7,7 +7,7 @@ import json
 import sys
 from pathlib import Path
 
-from boot28_eng_vendor_inputs import VENDOR_ARTIFACTS
+from boot28_eng_vendor_inputs import SOURCE_ALIASES, VENDOR_ARTIFACTS
 from boot28_eng_bundle import SYMLINKS
 
 
@@ -363,7 +363,9 @@ def make_plan(args, source, policy):
 
             command += [
                 flag,
-                name + "=" + native("system/vendor/" + name),
+                name + "=" + native(
+                    "system/vendor/" + SOURCE_ALIASES.get(name, name)
+                ),
             ]
 
         # Closed Ruby libraries with no source in the tree: their BMI2 and AVX2 sites are rewritten ahead of
