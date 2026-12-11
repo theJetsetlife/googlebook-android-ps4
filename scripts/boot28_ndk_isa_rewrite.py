@@ -8,8 +8,11 @@ Jaguar has no BMI2 and no AVX2. Three kinds of rewrite, all static and byte-exac
   stub      the site is at least five bytes: it becomes `jmp rel32` (NOP padded) to a stub that does the
             same work with legacy / AVX instructions and jumps back; the stubs live in one new PT_LOAD
             (R+X) that reuses the PT_NOTE program header, so nothing else in the file moves;
-  left      anything else (instructions shorter than five bytes without an AVX twin, forms without a
-            stub) keeps its original bytes and stays with the kernel's #UD emulator.
+            A site shorter than five bytes borrows the whole instructions behind it: they move into the stub
+            (a following site is merged into the same stub) unless one is a branch target, a switch-table
+            entry, a stored code pointer, rip-relative or a branch;
+  left      anything else (short sites with no movable neighbour, EVEX, gathers, scalar-form shifts) keeps
+            its original bytes and stays with the kernel's #UD emulator.
 
 Stubs skip the 128-byte red zone, never call out and keep every register and flag the original kept.
 
@@ -56,13 +59,51 @@ def is_avx2_site(op, operands_text):
     return "%ymm" in operands_text
 
 
-def find_sites(path, want_bmi2, want_avx2):
+BRANCH_PREFIX = frozenset(("bnd", "notrack", "rep", "repz", "repnz", "lock", "data16"))
+FOLLOW = 3  # instructions kept after every site, enough to cover five bytes after a four-byte one
+
+
+def is_branch(op):
+    return op in ("call", "ret", "retq", "loop", "loope", "loopne", "jrcxz", "jecxz", "syscall",
+                  "sysenter", "int", "int3", "ud2", "hlt", "xbegin", "xabort") or op.startswith("j")
+
+
+class Context:
+    """What the disassembly says about the code around the sites; used to relocate a short site's neighbours."""
+
+    def __init__(self):
+        self.follow = {}      # site address -> the instructions that follow it, in order
+        self.targets = set()  # every address a direct branch, call or rip-relative operand names
+
+
+def scan(path, want_bmi2, want_avx2, context=False):
     sites = []
+    ctx = Context() if context else None
+    open_follow = []
     for line in disassemble_lines(path):
         match = LINE.match(line)
         if not match:
             continue
         addr, raw, op, rest = match.groups()
+        if ctx is not None:
+            address = int(addr, 16)
+            raw_bytes = bytes.fromhex(raw.replace(" ", ""))
+            for entry in open_follow:
+                last = entry[1][-1]
+                if last[0] + len(last[1]) == address:
+                    entry[1].append((address, raw_bytes, op, rest))
+            open_follow = [e for e in open_follow if len(e[1]) <= FOLLOW and e[1][-1][0] == address]
+            head = rest.split()
+            word = op
+            if op in BRANCH_PREFIX and head:
+                word, head = head[0], head[1:]
+            if (word.startswith("j") or word in ("call", "loop", "loope", "loopne", "jrcxz", "xbegin")) and head:
+                found = re.match(r"^([0-9a-f]+)$", head[0])
+                if found:
+                    ctx.targets.add(int(found.group(1), 16))
+            comment = RIP_TARGET.search(rest)
+            if comment and RIP_OP.search(rest):
+                ctx.targets.add(int(comment.group(1), 16))
         kind = None
         if want_bmi2 and op in BMI2_OPS:
             kind = "bmi2"
@@ -75,9 +116,21 @@ def find_sites(path, want_bmi2, want_avx2):
         if comment and RIP_OP.search(rest):
             target = int(comment.group(1), 16)
         operands = bmi2.split_operands(rest.split("#")[0].strip())
-        sites.append({"addr": int(addr, 16), "raw": bytes.fromhex(raw.replace(" ", "")), "op": op,
-                      "operands": operands, "kind": kind, "target": target})
-    return sites
+        site = {"addr": int(addr, 16), "raw": bytes.fromhex(raw.replace(" ", "")), "op": op,
+                "operands": operands, "kind": kind, "target": target}
+        sites.append(site)
+        if ctx is not None and len(site["raw"]) < 5:
+            chain = [(site["addr"], site["raw"], op, rest)]
+            ctx.follow[site["addr"]] = chain
+            open_follow.append((site["addr"], chain))
+    if ctx is not None:
+        for key, chain in ctx.follow.items():
+            ctx.follow[key] = chain[1:]
+    return sites, ctx
+
+
+def find_sites(path, want_bmi2, want_avx2):
+    return scan(path, want_bmi2, want_avx2)[0]
 
 
 def count_remaining(path):  # counts every site, EVEX ones included
@@ -92,6 +145,93 @@ def count_remaining(path):  # counts every site, EVEX ones included
         elif op.startswith("v") and is_avx2_site(op, rest):
             counts["avx2"] += 1
     return dict(counts)
+
+
+def code_pointer_addends(data):
+    """Addends of the relative and absolute relocations: every code address the file stores as a pointer.
+
+    Returns None when the file has no section headers, since the pointers then cannot be enumerated."""
+    shoff, = struct.unpack_from("<Q", data, 0x28)
+    shentsize, shnum = struct.unpack_from("<HH", data, 0x3A)
+    if not shoff or not shnum:
+        return None
+    found = set()
+    for i in range(shnum):
+        off = shoff + i * shentsize
+        sh_type, = struct.unpack_from("<I", data, off + 4)
+        if sh_type != 4:  # SHT_RELA
+            continue
+        sh_offset, sh_size = struct.unpack_from("<QQ", data, off + 0x18)
+        for base in range(sh_offset, sh_offset + sh_size - 23, 24):
+            _, info, addend = struct.unpack_from("<QQq", data, base)
+            if info & 0xFFFFFFFF in (1, 8, 37):  # R_X86_64_64, RELATIVE, IRELATIVE
+                found.add(addend)
+    return found
+
+
+def table_targets(data, loads, rip_targets, limit=8192):
+    """Code addresses reachable through switch tables.
+
+    Compilers emit a switch as 32-bit offsets from the table start, and the code loads that start with a
+    rip-relative `lea`; the disassembly therefore names every table base. Reading words from a base while
+    `base + word` stays inside an executable segment lists the table, and every entry is a branch target."""
+    spans = [(p[4], p[4] + p[6], p[3]) for p in loads]
+    text = [(p[4], p[4] + p[6]) for p in loads if p[2] & 1]
+    if not text:
+        return set()
+    low, high = min(t[0] for t in text), max(t[1] for t in text)
+    found = set()
+    for base in rip_targets:
+        for start, end, off in spans:
+            if start <= base < end:
+                at = off + (base - start)
+                room = min(limit, (end - base) // 4)
+                for k in range(room):
+                    word, = struct.unpack_from("<i", data, at + 4 * k)
+                    if not low <= base + word < high:
+                        break
+                    found.add(base + word)
+                break
+    return found
+
+
+def plan_absorb(site, ctx, claimed, unsafe, status):
+    """Plan a short site's patch: the instructions after it ride along into its stub.
+
+    The patch needs five bytes, so whole following instructions are moved into the stub (after the replacement,
+    before the jump back) and their original bytes become NOPs. A following instruction is moved only if it is
+    not a branch target, not rip-relative, not a branch, and not claimed; a following site is merged when it is
+    rewritable itself (its own replacement is emitted in place of the original). Returns
+    (parts, total length, merged site addresses) or None; a part is ("raw", bytes) or ("lines", asm lines)."""
+    total = len(site["raw"])
+    parts, merged = [], []
+    for address, raw, op, rest in ctx.follow.get(site["addr"], []):
+        if total >= 5:
+            break
+        if address in ctx.targets or address in unsafe:
+            return None
+        entry = status.get(address)
+        if entry is not None:
+            if entry[0] == "inplace":
+                if entry[2] is not None:  # a rip-relative operand cannot move
+                    return None
+                parts.append(("raw", entry[1]))
+            elif entry[0] == "stub":
+                parts.append(("lines", entry[1]))
+            else:
+                return None
+            merged.append(address)
+        else:
+            if "(%rip)" in rest or is_branch(op) or op in BRANCH_PREFIX:
+                return None
+            parts.append(("raw", raw))
+        total += len(raw)
+    if total < 5:
+        return None
+    start = site["addr"]
+    if any(start < c_end and c_start < start + total for c_start, c_end in claimed):
+        return None
+    return parts, total, merged
 
 
 def make_stub(site):
@@ -114,7 +254,7 @@ def rewrite(source, destination, report_path, want_bmi2=True, want_avx2=True):
         phdrs.append((off,) + struct.unpack_from("<IIQQQQQQ", data, off))
     loads = [p for p in phdrs if p[1] == 1]
     notes = [p for p in phdrs if p[1] == 4]
-    sites = find_sites(source, want_bmi2, want_avx2)
+    sites, ctx = scan(source, want_bmi2, want_avx2, context=True)
     if not sites:
         raise SystemExit("ISA rewrite found no BMI2/AVX2 sites in " + str(source))
     top = max(p[4] + p[7] for p in loads)
@@ -126,37 +266,75 @@ def rewrite(source, destination, report_path, want_bmi2=True, want_avx2=True):
                 return vaddr - p[4] + p[3]
         raise SystemExit("ISA rewrite site outside every PT_LOAD: " + hex(vaddr))
 
+    shorts = [site for site in sites if len(site["raw"]) < 5]
+    pointers = code_pointer_addends(data) if shorts else set()
+    if pointers is None:
+        ctx.follow = {}
+        pointers = set()
+    unsafe = pointers | (table_targets(data, loads, ctx.targets) if shorts else set())
+    claimed = []
+    absorbed, merged_all = {}, set()
     inplace, kept = [], []
     left = collections.Counter()
     left_examples = {}
+    merged_counts = collections.Counter()
     asm = [".set NEWBASE, 0x%x" % new_vaddr, ".text", ".balign 1", ".Lblob:"]
+
+    status = {}  # address -> how the site is rewritten, decided before any merging
     for site in sites:
         addr, raw, op, operands = site["addr"], site["raw"], site["op"], site["operands"]
         label = "%s:%s" % (site["kind"], op)
         if site["kind"] == "avx2":
             patched = avx2.inplace_patch(raw, op, operands)
             if patched is not None:
-                inplace.append((addr, patched, op))
+                status[addr] = ("inplace", patched, site["target"])
                 continue
         if site["kind"] == "avx2" and raw[0] not in (0xC4, 0xC5):
-            reason = "%s (EVEX or prefixed encoding)" % label
-            left[reason] += 1
-            left_examples.setdefault(reason, hex(addr))
+            status[addr] = ("left", "%s (EVEX or prefixed encoding)" % label, None)
             continue
         try:
-            lines = make_stub(site)
+            status[addr] = ("stub", make_stub(site), site["target"])
         except (bmi2.Unsupported, avx2.Unsupported) as error:
-            left[label + " (" + str(error) + ")"] += 1
-            left_examples.setdefault(label + " (" + str(error) + ")", hex(addr))
+            status[addr] = ("left", label + " (" + str(error) + ")", None)
+
+    def resolved(lines):
+        return re.sub(r"\{RIP:(\d+):\w+\}", lambda m: "%d-NEWBASE+.Lblob(%%rip)" % int(m.group(1)),
+                      "\n  ".join(lines))
+
+    for site in sites:
+        addr, raw, op = site["addr"], site["raw"], site["op"]
+        if addr in merged_all:
             continue
+        entry = status[addr]
+        if entry[0] == "inplace":
+            inplace.append((addr, entry[1], op))
+            continue
+        if entry[0] == "left":
+            left[entry[1]] += 1
+            left_examples.setdefault(entry[1], hex(addr))
+            continue
+        parts, length, merged = [], len(raw), []
         if len(raw) < 5:
-            left[label + " (shorter than 5 bytes)"] += 1
-            left_examples.setdefault(label + " (shorter than 5 bytes)", hex(addr))
-            continue
+            plan = plan_absorb(site, ctx, claimed, unsafe, status)
+            reason = "%s:%s (shorter than 5 bytes)" % (site["kind"], op)
+            if plan is None:
+                left[reason] += 1
+                left_examples.setdefault(reason, hex(addr))
+                continue
+            parts, length, merged = plan
+            claimed.append((addr, addr + length))
+            absorbed[hex(addr)] = {"length": length, "merged": [hex(m) for m in merged]}
+            merged_all.update(merged)
+            for m in merged:
+                merged_counts[status[m][0]] += 1
         index = len(kept)
-        kept.append((addr, len(raw), op))
-        body = "\n  ".join(lines)
-        body = re.sub(r"\{RIP:(\d+):\w+\}", lambda m: "%d-NEWBASE+.Lblob(%%rip)" % int(m.group(1)), body)
+        kept.append((addr, length, op))
+        body = resolved(entry[1])
+        for kind, value in parts:
+            if kind == "raw":
+                body += "\n  .byte " + ", ".join(str(b) for b in value)
+            else:
+                body += "\n  " + resolved(value)
         asm.append("s%d:\n  %s\n  .byte 0xe9\n  .long 0" % (index, body))
     asm.append("send:")
 
@@ -220,7 +398,9 @@ def rewrite(source, destination, report_path, want_bmi2=True, want_avx2=True):
             "boot28_ndk_isa_rewrite.py", "boot28_ndk_avx2_stubs.py", "boot28_ndk_bmi2_stubs.py")},
         "llvm_mc": mc_version.strip().splitlines()[1].strip() if mc_version.strip() else "",
         "stub_segment": {"vaddr": hex(new_vaddr), "file_offset": hex(new_offset), "size": len(blob)},
-        "sites_found": len(sites), "rewritten_by_stub": len(kept), "rewritten_in_place": len(inplace),
+        "sites_found": len(sites), "rewritten_by_stub": len(kept) + merged_counts["stub"],
+        "rewritten_in_place": len(inplace) + merged_counts["inplace"],
+        "relocated_neighbours": absorbed,
         "left_for_emulator": sum(left.values()),
         "left_for_emulator_by_reason": dict(left.most_common()),
         "left_examples": left_examples,

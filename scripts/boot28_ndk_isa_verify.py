@@ -49,22 +49,30 @@ def verify(orig_path, new_path, report_path):
     md = Cs(CS_ARCH_X86, CS_MODE_64)
     md.detail = True
     fails = {"patch": 0, "not_jmp": 0, "target_outside": 0, "pad": 0, "return_wrong": 0, "rip_wrong": 0,
-             "left_changed": 0}
+             "left_changed": 0, "relocated_wrong": 0}
     counts = {"inplace": 0, "stub": 0, "left": 0}
     covered = set()
+    absorbed = {int(k, 16): v["length"] for k, v in report.get("relocated_neighbours", {}).items()}
+    merged = {int(m, 16): int(k, 16) for k, v in report.get("relocated_neighbours", {}).items()
+              for m in v["merged"]}
     sites = rw.find_sites(orig_path, True, True)
+    by_addr = {site["addr"]: site for site in sites}
     for site in sites:
         addr, raw, op = site["addr"], site["raw"], site["op"]
         o = foff(addr)
-        now = new[o:o + len(raw)]
-        covered.update(range(o, o + len(raw)))
+        if addr in merged:  # emitted inside the anchor's stub; the anchor's check covers its bytes
+            counts["merged"] = counts.get("merged", 0) + 1
+            continue
+        span = absorbed.get(addr, len(raw))
+        now = new[o:o + span]
+        covered.update(range(o, o + span))
         patched = avx2.inplace_patch(raw, op, site["operands"]) if site["kind"] == "avx2" else None
         if patched is not None:
             counts["inplace"] += 1
             if now != patched:
                 fails["patch"] += 1
             continue
-        if now == raw:
+        if now == orig[o:o + span] and span == len(raw):
             counts["left"] += 1
             continue
         counts["stub"] += 1
@@ -75,22 +83,36 @@ def verify(orig_path, new_path, report_path):
         if not (stub_vaddr <= target < stub_vaddr + stub_size):
             fails["target_outside"] += 1
             continue
-        if now[5:] != b"\x90" * (len(raw) - 5):
+        if now[5:] != b"\x90" * (span - 5):
             fails["pad"] += 1
             continue
         back = None
         rip_ok = True
-        wanted = site["target"]
+        wanted = [site["target"]] + [by_addr[int(m, 16)]["target"] for m in
+                                      report["relocated_neighbours"].get(hex(addr), {}).get("merged", [])]
         for ins in md.disasm(stubs[target - stub_vaddr:target - stub_vaddr + 4000], target):
             for operand in ins.operands:
                 if operand.type == X86_OP_MEM and operand.mem.base == X86_REG_RIP:
                     resolved = ins.address + ins.size + operand.mem.disp
-                    if wanted is None or not 0 <= resolved - wanted < 32:
+                    if not any(w is not None and 0 <= resolved - w < 32 for w in wanted):
                         rip_ok = False
             if ins.mnemonic == "jmp" and ins.size == 5:
                 back = int(ins.op_str, 16)
+                # the trailing run of plain (non-site) neighbours sits unchanged right before the jump back
+                tail_start = addr + span
+                while tail_start > addr + len(raw):
+                    owner = [m for m in merged if addr + len(raw) <= m < addr + span]
+                    ends = [m + len(by_addr[m]["raw"]) for m in owner]
+                    if tail_start in ends:
+                        break
+                    tail_start -= 1
+                if tail_start < addr + span:
+                    n = addr + span - tail_start
+                    before = stubs[ins.address - stub_vaddr - n:ins.address - stub_vaddr]
+                    if before != orig[foff(tail_start):foff(tail_start) + n]:
+                        fails["relocated_wrong"] += 1
                 break
-        if back != addr + len(raw):
+        if back != addr + span:
             fails["return_wrong"] += 1
         if not rip_ok:
             fails["rip_wrong"] += 1

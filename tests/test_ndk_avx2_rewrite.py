@@ -260,6 +260,121 @@ class RewriteTest(unittest.TestCase):
         for n in (0, 4, 13, 32):
             self.assertEqual(old.mixed(values, n), new.mixed(values, n))
 
+SHORT_ASM = """
+    .text
+    .globl merged_run, branch_target, rip_neighbour, jump_table
+    .type merged_run,@function
+merged_run:                      # two adjacent four-byte sites and a plain neighbour
+    vmovdqu (%rdi), %ymm1
+    vmovdqu (%rsi), %ymm2
+    vpaddd %ymm1, %ymm2, %ymm3
+    vpsubd %ymm2, %ymm1, %ymm4
+    vpaddq %ymm3, %ymm4, %ymm5
+    movl $7, %eax
+    vmovdqu %ymm5, (%rdx)
+    vzeroupper
+    ret
+    .type branch_target,@function
+branch_target:                   # a label right behind the site: the neighbour is a jump target
+    vmovdqu (%rdi), %ymm1
+    vmovdqu (%rsi), %ymm2
+    vpxor %xmm3, %xmm3, %xmm3
+    testl %ecx, %ecx
+    jne 1f
+    vpaddd %ymm1, %ymm2, %ymm3
+1:  movl $9, %eax
+    vmovdqu %ymm3, (%rdx)
+    vzeroupper
+    ret
+    .type rip_neighbour,@function
+rip_neighbour:                   # the instruction behind the site reads a rip-relative constant
+    vmovdqu (%rdi), %ymm1
+    vmovdqu (%rsi), %ymm2
+    vpaddd %ymm1, %ymm2, %ymm3
+    movl konst(%rip), %eax
+    vmovdqu %ymm3, (%rdx)
+    vzeroupper
+    ret
+    .type jump_table,@function
+jump_table:                      # the case label sits right behind the site and is reached through a table
+    vmovdqu (%rdi), %ymm1
+    vmovdqu (%rsi), %ymm2
+    vpxor %xmm3, %xmm3, %xmm3
+    leaq tbl(%rip), %r8
+    movslq (%r8,%rcx,4), %r9
+    addq %r8, %r9
+    jmp *%r9
+case0:
+    vpaddd %ymm1, %ymm2, %ymm3
+case1:
+    movl $3, %eax
+    vmovdqu %ymm3, (%rdx)
+    vzeroupper
+    ret
+    .section .rodata
+    .balign 4
+konst: .long 21
+tbl: .long case0-tbl
+     .long case1-tbl
+"""
+
+
+@NEEDS
+class ShortSiteTest(unittest.TestCase):
+    """Sites shorter than five bytes borrow the instructions behind them, unless those are not safe to move."""
+
+    @classmethod
+    def setUpClass(cls):
+        import boot28_ndk_isa_rewrite as rewrite
+        cls.work = tempfile.mkdtemp(prefix="shortsite-")
+        source = Path(cls.work, "s.S")
+        source.write_text(SHORT_ASM)
+        cls.original = Path(cls.work, "orig.so")
+        subprocess.run(["clang", "-shared", "-fPIC", "-Wl,--build-id", "-o", str(cls.original), str(source)], check=True)
+        cls.rewritten = Path(cls.work, "new.so")
+        cls.report = rewrite.rewrite(str(cls.original), str(cls.rewritten), str(Path(cls.work, "r.json")))
+
+    @classmethod
+    def tearDownClass(cls):
+        shutil.rmtree(cls.work, ignore_errors=True)
+
+    def call(self, path, name, a, b, extra=0):
+        library = ctypes.CDLL(str(path))
+        function = getattr(library, name)
+        function.argtypes = [ctypes.c_void_p, ctypes.c_void_p, ctypes.c_void_p, ctypes.c_long]
+        function.restype = ctypes.c_int
+        ab, bb, out = (ctypes.create_string_buffer(a, 32), ctypes.create_string_buffer(b, 32),
+                       ctypes.create_string_buffer(32))
+        status = function(ctypes.addressof(ab), ctypes.addressof(bb), ctypes.addressof(out), extra)
+        return status, out.raw
+
+    def test_adjacent_sites_merge_into_one_stub(self):
+        entry = next(v for v in self.report["relocated_neighbours"].values() if v["merged"])
+        self.assertGreaterEqual(len(entry["merged"]), 1)
+
+    def test_a_branch_target_neighbour_is_never_moved(self):
+        reasons = self.report["left_for_emulator_by_reason"]
+        self.assertTrue(any("vpaddd" in r and "shorter than 5 bytes" in r for r in reasons), reasons)
+
+    def test_behaviour_is_identical_for_every_function(self):
+        rng = random.Random(5)
+        cases = [("merged_run", 0), ("branch_target", 0), ("branch_target", 1), ("rip_neighbour", 0),
+                 ("jump_table", 0), ("jump_table", 1)]
+        for name, extra in cases:
+            for _ in range(40):
+                a, b = (bytes(rng.getrandbits(8) for _ in range(32)) for _ in range(2))
+                self.assertEqual(self.call(self.original, name, a, b, extra),
+                                 self.call(self.rewritten, name, a, b, extra), (name, extra))
+
+    def test_structural_verifier_agrees(self):
+        try:
+            import capstone  # noqa: F401
+        except ImportError:
+            self.skipTest("capstone is not installed")
+        result = subprocess.run([sys.executable, "-B", str(SCRIPTS / "boot28_ndk_isa_verify.py"), str(self.original),
+                                 str(self.rewritten), str(Path(self.work, "r.json"))], capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
 
 @NEEDS
 class StubSelfTest(unittest.TestCase):
