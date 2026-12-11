@@ -34,6 +34,7 @@ An earlier result stays on record; a gate is marked *superseded* when its inputs
 | **Link** whole-image dynamic dependencies | Did not exist | Added after native builds failed to link against donor libraries | **New hard gate** in G01 (APEX libraries included) | No unresolved symbol or library beyond the committed baseline |
 | **Recompile ledger** | Did not exist | Static recompiler stage | **New hard gate** in G01 | No BMI2 left; no file exceeds its residual ceiling |
 | **GBLOG** log partition | Never mounted | Formatted FAT32 at assembly, mounted by init | **New check** in G01 (filesystem must fit the partition, under one cluster unused) | Read-back passes at assembly |
+| **G01** sealed candidate run | An earlier sealed run produced the image that booted once | Device policy, service overrides, native EC service, camera package, the static recompiler and three new stage gates changed its inputs | **Superseded**; one sealed run is in progress on the pinned Ruby build as a pipeline proof, and the run that is flashed is the one on the adopted Ruby build | Source lock sealed and CI replay clean beforehand; every stage passes; link, recompile-ledger and GBLOG gates pass |
 | **R05** signed ENG image | Pending | Needs the final kernel and a new vbmeta digest | Pending | After G02 and the final G01 |
 | **G02** ACK 6.18.21 kernel | Booted on the PS4; Rust-binder build flashed | Still missing: UVC/media (K1), emulator patches (K2), logging (K5), netfilter and wakelocks (K6) | Pending: **one** combined rebuild | Every option survives `olddefconfig`; boots; netconsole shows the log |
 | **G03** physical acceptance (25 steps) | One early boot, failed on services and ISA | Not run on the current design | Pending | All 25 steps per southbridge variant owned; steps 14 and 15 are the desktop and app-launch checks |
@@ -49,7 +50,7 @@ An earlier result stays on record; a gate is marked *superseded* when its inputs
 | 3 | Adopt the newest Ruby build: derive its partition images, a new image-bundle lock, reseal the source lock, re-derive P04, run G01 incrementally | After 2 |
 | 4 | Combined kernel rebuild (K1, K2, K5, K6), built twice (C binder, Rust binder) | Independent of 1-3; needs a free build slot |
 | 5 | R03 and R04 on the assembled image; commit the recompile and link baselines | After 3 |
-| 6 | Re-sign (R05): vbmeta digest, `bootargs.txt` with the netconsole argument | After 4 and 5 |
+| 6 | Re-sign (R05): vbmeta digest, `bootargs.txt` with the netconsole argument; the final sealed G01 on the adopted Ruby build and the new kernel | After 4 and 5 |
 | 7 | Flash the serial-verified SSD (read back, no backups), operator boots, read netconsole and GBLOG | Last |
 | 8 | G03 passes on hardware; then G04 and G05 | After 7 |
 
