@@ -354,23 +354,23 @@ three outcomes per site:
 | Outcome | Condition | Mechanism |
 | --- | --- | --- |
 | in place | the instruction has a bit-identical AVX encoding: `vextracti128`, `vinserti128`, `vperm2i128`, `vbroadcasti128`, `vpbroadcastd/q` loads, `vpblendd`, `vpand/vpandn/vpor/vpxor` (as `vandps...`), `vpunpck{l,h}{dq,qdq}` (as `vunpck{l,h}{ps,pd}`) | opcode byte and pp bits patched where the instruction sits, any length |
-| stub | at least five bytes: lane-wise integer ops, widening moves, broadcasts, `vpermq/vpermpd`, `vpblendvb`, `vpmovmskb` | `jmp rel32` to a stub in a new `PT_LOAD` (reusing `PT_NOTE`) that splits the operation into two 128-bit halves and jumps back |
-| left | four-byte two-byte-VEX encodings, EVEX (AVX-512), gathers, variable shifts, `vpermd` | unchanged; the kernel emulator handles them |
+| stub | at least five bytes: lane-wise integer ops, widening moves, broadcasts, `vpermq/vpermpd`, `vpblendvb`, `vpmovmskb`; and, as scalar loops over a spilled stack copy with flags and scratch registers saved, `vpermd/vpermps`, the variable shifts `vpsllv/vpsrlv/vpsrav` and `vpmaskmovd/q` | `jmp rel32` to a stub in a new `PT_LOAD` (reusing `PT_NOTE`) that splits the operation into two 128-bit halves and jumps back |
+| left | four-byte two-byte-VEX encodings, EVEX (AVX-512), gathers, 128-bit variable shifts and masked moves | unchanged; the kernel emulator handles them |
 
 Stubs skip the red zone, spill only the temporary vector registers they need, never call out and leave flags
 and general registers untouched (`vpmovmskb` saves and restores both). `boot28_ndk_avx2_selftest.py` runs every
 stub next to the real instruction on the host's AVX2 unit with random register, memory, flag and red-zone
-state (11,674 forms, 93,264 vectors, 0 mismatches, including rip-relative sources, `rsp`-based sources and
+state (12,015 forms, 95,992 vectors, 0 mismatches, including rip-relative sources, `rsp`-based sources and
 aliasing register choices). `boot28_ndk_isa_verify.py` re-checks a rewritten file site by site: patch bytes, jump
 targets, padding, return addresses, rip-relative resolution, and that nothing else changed.
 
-Pilot, `libcros_ml_core_internal.so` (113,466 BMI2/AVX2 sites): 20,186 in place, 58,494 stub, 34,786 left
+Pilot, `libcros_ml_core_internal.so` (113,431 BMI2/AVX2 sites): 20,186 in place, 60,688 stub, 32,557 left
 (mostly four-byte encodings and EVEX); the independent ISA audit counts 142,746 unsupported sites before and
 66,012 after, the remainder being AVX-512 paths that are dispatch-gated plus the left sites. Relocating the next
 instruction to cover the four-byte sites needs a control-flow proof and waits for first-boot hit counters.
 
 Pipeline wiring: `build-runtime-system-candidate.py --jaguar-isa-rewrite` (system partition, now covering
-`libndk_translation.so`: 5,180 BMI2/AVX2 sites, 4,284 rewritten, 896 left) and
+`libndk_translation.so`: 5,180 BMI2/AVX2 sites, 4,768 rewritten, 412 left) and
 `build-ruby-vendor-candidate.py --jaguar-isa-rewrite` (both vendor partitions, `libcros_ml_core_internal.so`
 and `libcamera_internal.so`: 11,137 sites, 6,637 rewritten). The rewritten file keeps the donor's owner, mode,
 timestamps and SELinux label, and each candidate report lists input and output hashes and site counts.

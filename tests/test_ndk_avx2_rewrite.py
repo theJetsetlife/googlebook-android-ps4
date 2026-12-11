@@ -62,6 +62,17 @@ F(bcastw) { ST(o, _mm256_set1_epi16(*(const int16_t *)a)); }
 F(cvtdq)  { ST(o, _mm256_cvtepi32_epi64(_mm_loadu_si128((const __m128i *)a))); }
 F(cvtbw)  { ST(o, _mm256_cvtepu8_epi16(_mm_loadu_si128((const __m128i *)a))); }
 F(cvtwd)  { ST(o, _mm256_cvtepi16_epi32(_mm_loadu_si128((const __m128i *)a))); }
+F(permd)  { ST(o, _mm256_permutevar8x32_epi32(LD(a), LD(b))); }
+F(permps) { ST(o, _mm256_castps_si256(_mm256_permutevar8x32_ps(_mm256_castsi256_ps(LD(a)), LD(b)))); }
+F(sllvd)  { ST(o, _mm256_sllv_epi32(LD(a), _mm256_and_si256(LD(b), _mm256_set1_epi32(0x3f)))); }
+F(srlvd)  { ST(o, _mm256_srlv_epi32(LD(a), _mm256_and_si256(LD(b), _mm256_set1_epi32(0x3f)))); }
+F(sravd)  { ST(o, _mm256_srav_epi32(LD(a), _mm256_and_si256(LD(b), _mm256_set1_epi32(0x3f)))); }
+F(sllvq)  { ST(o, _mm256_sllv_epi64(LD(a), _mm256_and_si256(LD(b), _mm256_set1_epi64x(0x7f)))); }
+F(srlvq)  { ST(o, _mm256_srlv_epi64(LD(a), _mm256_and_si256(LD(b), _mm256_set1_epi64x(0x7f)))); }
+F(mload)  { ST(o, _mm256_maskload_epi32((const int *)a, LD(b))); }
+F(mloadq) { ST(o, _mm256_maskload_epi64((const long long *)a, LD(b))); }
+F(mstore) { ST(o, _mm256_setzero_si256()); _mm256_maskstore_epi32((int *)o, LD(b), LD(a)); }
+F(mstoreq) { ST(o, _mm256_setzero_si256()); _mm256_maskstore_epi64((long long *)o, LD(b), LD(a)); }
 F(inslo)  { ST(o, _mm256_inserti128_si256(LD(a), _mm_loadu_si128((const __m128i *)b), 1)); }
 F(exthi)  { _mm_storeu_si128((__m128i *)o, _mm256_extracti128_si256(LD(a), 1)); }
 __attribute__((noinline)) int movmsk(const uint8_t *a) { return _mm256_movemask_epi8(LD(a)); }
@@ -73,7 +84,7 @@ __attribute__((noinline)) uint64_t mixed(const uint64_t *v, int n) {
 }
 """
 # The same instructions pinned to ymm9-ymm11, which need a three-byte VEX prefix and so can take a jump.
-HIGH3 = ["vpaddq", "vpaddd", "vpsubw", "vpmuludq", "vpmulld", "vpcmpeqd", "vpcmpgtb", "vpminud", "vpmaxsw",
+HIGH3 = ["vpsllvd", "vpsrlvq", "vpsravd", "vpaddq", "vpaddd", "vpsubw", "vpmuludq", "vpmulld", "vpcmpeqd", "vpcmpgtb", "vpminud", "vpmaxsw",
          "vpshufb", "vpunpcklqdq", "vpunpckhdq", "vpackssdw", "vpackuswb", "vpmaddwd", "vpsadbw", "vpand",
          "vpxor", "vpor", "vpandn", "vpavgb", "vphaddd", "vpsignw", "vpmulhrsw"]
 HIGH_IMM = ["vpsrlq $13,%%ymm9,%%ymm11", "vpsllq $3,%%ymm9,%%ymm11", "vpslld $5,%%ymm9,%%ymm11",
@@ -177,7 +188,7 @@ class StubGenerationTest(unittest.TestCase):
 
     def test_unknown_instruction_is_refused(self):
         with self.assertRaises(stubs.Unsupported):
-            stubs.gen_any("vpermd", ["%ymm1", "%ymm2", "%ymm3"])
+            stubs.gen_any("vpgatherdd", ["%ymm1", "(%rax,%ymm2,4)", "%ymm3"])
 
 
 @NEEDS

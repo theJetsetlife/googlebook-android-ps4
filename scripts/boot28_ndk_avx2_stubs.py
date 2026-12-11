@@ -112,6 +112,7 @@ class Mem:
     def __init__(self, text, target=None):
         self.text = text.strip()
         self.target = target
+        self.frame = FRAME
         m = _RIP.match(self.text)
         self.rip = bool(m)
         if self.rip:
@@ -135,7 +136,7 @@ class Mem:
         if self.rip:
             return "{RIP:%d:%s}" % (self.target + extra, key or "k")
         disp, base, index, scale = self.parts
-        d = disp + extra + (FRAME if base == "%rsp" else 0)
+        d = disp + extra + (self.frame if base == "%rsp" else 0)
         out = ("%d" % d if d else "") + "(" + base
         if index:
             out += "," + index + "," + scale
@@ -393,6 +394,137 @@ def gen_movmsk(op, operands, target):
             "pop %" + scratch64, "popfq", "lea 128(%rsp),%rsp"]
 
 
+# ---- scalar emulation of the remaining AVX2 forms: spill to the stack, loop over the elements -------------
+SCALAR_FRAME = 160
+SCALAR_SHIFT = 128 + SCALAR_FRAME  # what an rsp-based memory operand moves by
+R32 = {"rax": "eax", "rcx": "ecx", "rdx": "edx", "rsi": "esi", "rdi": "edi", "r8": "r8d", "r9": "r9d",
+       "r10": "r10d", "r11": "r11d"}
+VARSHIFT = {  # op -> (element bytes, kind)
+    "vpsllvd": (4, "shl"), "vpsrlvd": (4, "shr"), "vpsravd": (4, "sar"),
+    "vpsllvq": (8, "shl"), "vpsrlvq": (8, "shr"),
+}
+MASKMOV = {"vpmaskmovd": 4, "vpmaskmovq": 8}
+PERM_ELEMENT = frozenset(["vpermd", "vpermps"])
+
+
+def _regs_used(text):
+    return {r for r in R32 if re.search(r"%%%s\b" % r, text)}
+
+
+def scalar_prologue(saved):
+    out = ["lea -128(%rsp),%rsp", "lea -%d(%%rsp),%%rsp" % SCALAR_FRAME]
+    for k, reg in enumerate(saved):
+        out.append("mov %%%s,%d(%%rsp)" % (reg, 96 + 8 * k))
+    out += ["pushfq", "pop %%%s" % saved[0], "mov %%%s,%d(%%rsp)" % (saved[0], 96 + 8 * len(saved))]
+    return out
+
+
+def scalar_epilogue(saved):
+    first = saved[0]
+    out = ["mov %d(%%rsp),%%%s" % (96 + 8 * len(saved), first), "push %%%s" % first, "popfq"]
+    for k, reg in enumerate(saved):
+        out.append("mov %d(%%rsp),%%%s" % (96 + 8 * k, reg))
+    out.append("lea %d(%%rsp),%%rsp" % SCALAR_SHIFT)
+    return out
+
+
+def _spill(operand, offset, scratch, lines):
+    """Copy a ymm register or a 32-byte memory operand to `offset`(%rsp)."""
+    kind, value = operand
+    if kind == "ymm":
+        lines.append("vmovups %%ymm%d,%d(%%rsp)" % (value, offset))
+    elif kind == "mem":
+        value.frame = SCALAR_SHIFT
+        for k in range(4):
+            lines.append("mov %s,%%%s" % (value.at(8 * k, "q%d" % k), scratch))
+            lines.append("mov %%%s,%d(%%rsp)" % (scratch, offset + 8 * k))
+    else:
+        raise Unsupported("scalar operand")
+
+
+def gen_scalar(op, operands, target):
+    items = parse(op, operands, target)
+    if len(items) != 3 or items[2][0] != "ymm":
+        raise Unsupported("scalar form")
+    src2, src1, dst = items
+    if src1[0] != "ymm":
+        raise Unsupported("scalar form")
+    mem_text = src2[1].text if src2[0] == "mem" else ""
+    taken = _regs_used(mem_text)
+    scratch = next((r for r in ("r10", "r11", "r9", "r8") if r not in taken), None)
+    if scratch is None:
+        raise Unsupported("no scratch register")
+    saved = ["rax", "rcx", "rdx", scratch]
+    lines = scalar_prologue(saved)
+    if op in PERM_ELEMENT:
+        idx, data = src1, src2
+        _spill(data, 0, scratch, lines)
+        _spill(idx, 32, scratch, lines)
+        for i in range(8):
+            lines += ["mov %d(%%rsp),%%ecx" % (32 + 4 * i), "and $7,%ecx",
+                      "mov (%rsp,%rcx,4),%eax", "mov %%eax,%d(%%rsp)" % (64 + 4 * i)]
+    else:
+        width, kind = VARSHIFT[op]
+        data, counts = src1, src2
+        _spill(data, 0, scratch, lines)
+        _spill(counts, 32, scratch, lines)
+        a, c, d, bits = ("eax", "ecx", "edx", 32) if width == 4 else ("rax", "rcx", "rdx", 64)
+        mv = "mov"
+        for i in range(32 // width):
+            lines += ["%s %d(%%rsp),%%%s" % (mv, width * i, a), "%s %d(%%rsp),%%%s" % (mv, 32 + width * i, c)]
+            if kind == "sar":
+                lines += ["mov $%d,%%%s" % (bits - 1, d), "cmp %%%s,%%%s" % (d, c), "cmova %%%s,%%%s" % (d, c),
+                          "sar %%cl,%%%s" % a]
+            else:
+                lines += ["cmp $%d,%%%s" % (bits, c), "sbb %%%s,%%%s" % (d, d), "%s %%cl,%%%s" % (kind, a),
+                          "and %%%s,%%%s" % (d, a)]
+            lines.append("mov %%%s,%d(%%rsp)" % (a, 64 + width * i))
+    lines.append("vmovups 64(%%rsp),%%ymm%d" % dst[1])
+    return lines + scalar_epilogue(saved)
+
+
+def gen_maskmov(op, operands, target):
+    width = MASKMOV[op]
+    items = parse(op, operands, target)
+    if len(items) != 3:
+        raise Unsupported("maskmov form")
+    first, mask, last = items
+    if mask[0] != "ymm":
+        raise Unsupported("maskmov form")
+    load = first[0] == "mem" and last[0] == "ymm"
+    store = first[0] == "ymm" and last[0] == "mem"
+    if not (load or store):
+        raise Unsupported("maskmov form")
+    mem = first[1] if load else last[1]
+    taken = _regs_used(mem.text)
+    free = [r for r in ("rax", "rcx", "rdx", "r10", "r11", "r9", "r8", "rsi", "rdi") if r not in taken]
+    if len(free) < 2:
+        raise Unsupported("no scratch registers")
+    saved = free[:2]
+    v, m = saved
+    names = (R32[v], R32[m]) if width == 4 else (v, m)
+    mem.frame = SCALAR_SHIFT
+    lines = scalar_prologue(saved)
+    lines.append("vmovups %%ymm%d,32(%%rsp)" % mask[1])
+    if load:
+        for i in range(0, 32, 8):
+            lines.append("movq $0,%d(%%rsp)" % (64 + i))
+        for i in range(32 // width):
+            lines += ["mov %d(%%rsp),%%%s" % (32 + width * i, names[1]),
+                      "test %%%s,%%%s" % (names[1], names[1]), "jns 1f",
+                      "mov %s,%%%s" % (mem.at(width * i, "m%d" % i), names[0]),
+                      "mov %%%s,%d(%%rsp)" % (names[0], 64 + width * i), "1:"]
+        lines.append("vmovups 64(%%rsp),%%ymm%d" % last[1])
+    else:
+        lines.append("vmovups %%ymm%d,0(%%rsp)" % first[1])
+        for i in range(32 // width):
+            lines += ["mov %d(%%rsp),%%%s" % (32 + width * i, names[1]),
+                      "test %%%s,%%%s" % (names[1], names[1]), "jns 1f",
+                      "mov %d(%%rsp),%%%s" % (width * i, names[0]),
+                      "mov %%%s,%s" % (names[0], mem.at(width * i, "m%d" % i)), "1:"]
+    return lines + scalar_epilogue(saved)
+
+
 def gen_any(op, operands, target=None):
     if op in LANEWISE:
         return gen_lanewise(op, operands, target)
@@ -408,4 +540,8 @@ def gen_any(op, operands, target=None):
         return gen_perm(op, operands, target)
     if op == "vpmovmskb":
         return gen_movmsk(op, operands, target)
+    if op in VARSHIFT or op in PERM_ELEMENT:
+        return gen_scalar(op, operands, target)
+    if op in MASKMOV:
+        return gen_maskmov(op, operands, target)
     raise Unsupported("no AVX2 stub for " + op)

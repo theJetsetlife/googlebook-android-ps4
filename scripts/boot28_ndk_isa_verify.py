@@ -85,7 +85,7 @@ def verify(orig_path, new_path, report_path):
             for operand in ins.operands:
                 if operand.type == X86_OP_MEM and operand.mem.base == X86_REG_RIP:
                     resolved = ins.address + ins.size + operand.mem.disp
-                    if wanted is None or resolved - wanted not in (0, 8, 16, 4, 2):
+                    if wanted is None or not 0 <= resolved - wanted < 32:
                         rip_ok = False
             if ins.mnemonic == "jmp" and ins.size == 5:
                 back = int(ins.op_str, 16)

@@ -34,10 +34,10 @@ from boot28_ndk_bmi2_rewrite import PAGE, sha256, tool, disassemble  # noqa: E40
 BMI2_OPS = frozenset("shlx shrx sarx rorx bzhi mulx".split())
 BMI2_ANY = frozenset("shlx shrx sarx rorx bzhi mulx pdep pext".split())
 # AVX2-only mnemonics this tool knows how to treat; anything else with a ymm operand is reported
-AVX2_HANDLED = (avx2.LANEWISE | set(avx2.WIDEN) | avx2.BROADCAST | set(avx2.INPLACE)
+SCALAR_FORMS = set(avx2.VARSHIFT) | set(avx2.MASKMOV) | set(avx2.PERM_ELEMENT)
+AVX2_HANDLED = (avx2.LANEWISE | set(avx2.WIDEN) | avx2.BROADCAST | set(avx2.INPLACE) | SCALAR_FORMS
                 | {"vpermq", "vpermpd", "vpblendvb", "vpmovmskb"})
-AVX2_ONLY_UNHANDLED = frozenset("""vpermd vpermps vpsllvd vpsllvq vpsrlvd vpsrlvq vpsravd vpmaskmovd vpmaskmovq
-vpgatherdd vpgatherdq vpgatherqd vpgatherqq vgatherdps vgatherdpd vgatherqps vgatherqpd vpbroadcastb vpbroadcastw
+AVX2_ONLY_UNHANDLED = frozenset("""vpgatherdd vpgatherdq vpgatherqd vpgatherqq vgatherdps vgatherdpd vgatherqps vgatherqpd vpbroadcastb vpbroadcastw
 vpbroadcastd vpbroadcastq vbroadcasti128 vinserti128 vextracti128 vperm2i128 vpblendd""".split()) - AVX2_HANDLED
 LINE = re.compile(r"^\s*([0-9a-f]+):\t((?:[0-9a-f]{2} )+)\s*\t([a-z0-9]+)\s*(.*)$")
 RIP_TARGET = re.compile(r"#\s*([0-9a-f]+)\b")
@@ -50,6 +50,8 @@ def is_avx2_site(op, operands_text):
     if op not in AVX2_HANDLED:
         return False
     if op in avx2.BROADCAST or op in avx2.INPLACE and op in ("vpblendd", "vbroadcasti128"):
+        return True
+    if op in avx2.VARSHIFT or op in avx2.MASKMOV:  # the 128-bit forms are AVX2 as well
         return True
     return "%ymm" in operands_text
 

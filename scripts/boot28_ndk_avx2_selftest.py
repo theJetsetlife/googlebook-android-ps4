@@ -116,6 +116,23 @@ def cases(quick):
         for mem in MEMS:
             out.append(("vpermq", ["$0x%x" % imm, mem, "%ymm6"]))
             out.append(("vpermpd", ["$0x%x" % imm, mem, "%ymm14"]))
+    for op in ("vpermd", "vpermps", "vpsllvd", "vpsrlvd", "vpsravd", "vpsllvq", "vpsrlvq"):
+        for a, b, d in regs(rng, 3, quick):
+            out.append((op, ["%%ymm%d" % b, "%%ymm%d" % a, "%%ymm%d" % d]))
+        for mem in MEMS:
+            out.append((op, [mem, "%ymm3", "%ymm4"]))
+            out.append((op, [mem, "%ymm6", "%ymm6"]))
+        out.append((op, ["RIP+0", "%ymm3", "%ymm5"]))
+        out.append((op, ["0x10(%r10)", "%ymm3", "%ymm5"]))
+    for op in ("vpmaskmovd", "vpmaskmovq"):
+        for m, d in ((2, 3), (4, 4), (9, 1), (15, 0)):
+            for mem in MEMS:
+                out.append((op, [mem, "%%ymm%d" % m, "%%ymm%d" % d]))
+        for src, m in ((3, 2), (5, 5), (9, 1), (0, 14)):
+            for mem in ("0x20(%rsp)", "(%rsp)", "0x30(%rsp)"):
+                out.append((op, ["%%ymm%d" % src, "%%ymm%d" % m, mem]))
+        out.append((op, ["(%rax)", "%ymm2", "%ymm3"]))
+        out.append((op, ["(%rax,%rcx,2)", "%ymm2", "%ymm3"]))
     for g in ("%eax", "%ecx", "%edx", "%ebx", "%r11d", "%r15d", "%ebp"):
         for s in (0, 3, 15):
             out.append(("vpmovmskb", ["%%ymm%d" % s, g]))
@@ -299,8 +316,16 @@ def build(tests, workdir):
         except S.Unsupported:
             names.append(None)
             continue
-        asm.append("HARNESS t%d_o, \"%s\"" % (k, original))
-        asm.append("HARNESS t%d_s, \"%s\"" % (k, stub.replace("\n", ";")))
+        joined = " ".join(operands)
+        prefix = ""
+        if re.search(r"%rax\b", joined):
+            prefix += "mov %r8,%rax;"
+        if re.search(r"%r10\b", joined):
+            prefix += "mov %r8,%r10;"
+        if re.search(r"%rcx\b", joined):
+            prefix += "mov $4,%ecx;"
+        asm.append("HARNESS t%d_o, \"%s%s\"" % (k, prefix, original))
+        asm.append("HARNESS t%d_s, \"%s%s\"" % (k, prefix, stub.replace("\n", ";")))
         names.append(k)
     src = os.path.join(workdir, "t.S")
     with open(src, "w") as stream:
@@ -330,6 +355,12 @@ def vectors(rng, count):
             for i in range(0, YMM_BYTES, 4):
                 data[i:i + 4] = rng.choice([b"\x00\x00\x00\x00", b"\xff\xff\xff\xff", b"\x00\x00\x00\x80",
                                             b"\xff\xff\xff\x7f", data[i:i + 4]])
+        if v % 4 == 3:
+            for i in range(0, YMM_BYTES, 4):
+                if rng.random() < 0.7:
+                    data[i:i + 4] = bytes([rng.randrange(0, 70), 0, 0, 0])
+                elif rng.random() < 0.5:
+                    data[i:i + 4] = bytes([rng.randrange(0, 8), 0, 0, 0xff])
         out.append(bytes(data))
     return out
 
