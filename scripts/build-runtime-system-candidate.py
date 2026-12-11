@@ -198,37 +198,39 @@ def verify_berberis_candidate(tree, build_prop):
     }
 
 
-def apply_bmi2_rewrite(tree, relative, captured_xattrs, label_is_native, scratch):
-    """Remove BMI2 from one system ELF; the Jaguar CPU (AMD family 16h) cannot execute it natively.
+def apply_isa_rewrite(tree, relative, captured_xattrs, label_is_native, scratch):
+    """Rewrite the BMI2 and AVX2 instructions of one system ELF; Jaguar (AMD family 16h) has neither.
 
-    The rewrite is idempotent so --resume works: a file with no BMI2 left is kept, and the report
-    from the run that rewrote it is reused when it is still on disk.
+    Sites with a bit-identical AVX encoding are patched in place, longer ones jump into stubs in an added
+    segment, and the rest stay for the kernel emulator (see boot28_ndk_isa_rewrite.py). The rewrite is
+    idempotent so --resume works: the report from the run that rewrote the file is reused when it is
+    still on disk and matches the staged file.
     """
-    import boot28_ndk_bmi2_rewrite as bmi2
+    import boot28_ndk_isa_rewrite as isa
 
     destination = _PRODUCT_HELPERS.safe_tree_path(tree, Path(relative))
     if destination.is_symlink() or not destination.is_file():
-        raise SystemExit(f"Jaguar BMI2 rewrite requires a regular file: {relative}")
+        raise SystemExit(f"Jaguar ISA rewrite requires a regular file: {relative}")
     scratch.mkdir(parents=True, exist_ok=True)
-    report_path = scratch / (destination.name + ".bmi2-rewrite.json")
-    if bmi2.count_bmi2(destination) == 0:
-        if report_path.is_file():
-            record = json.loads(report_path.read_text())
-            if record.get("output_sha256") == sha256(destination):
-                record.update(path=relative, status="rewritten_earlier_in_this_output_directory")
-                return record
-        return {"path": relative, "status": "already_free_of_bmi2", "sha256": sha256(destination)}
+    report_path = scratch / (destination.name + ".isa-rewrite.json")
+    if report_path.is_file():
+        record = json.loads(report_path.read_text())
+        if record.get("output_sha256") == sha256(destination):
+            record.update(path=relative, status="rewritten_earlier_in_this_output_directory")
+            return record
+    if not isa.find_sites(destination, True, True):
+        return {"path": relative, "status": "already_free_of_bmi2_and_avx2", "sha256": sha256(destination)}
     rewritten = scratch / (destination.name + ".jaguar")
-    record = bmi2.rewrite(str(destination), str(rewritten), str(report_path))
+    record = isa.rewrite(str(destination), str(rewritten), str(report_path))
     original = destination.lstat()
     label = captured_or_native_label(destination, relative, captured_xattrs)
     write_replacement(rewritten, destination, relative=relative, uid=original.st_uid,
                       gid=original.st_gid, mode=stat.S_IMODE(original.st_mode), label=label,
                       captured_xattrs=captured_xattrs, label_is_native=label_is_native)
     if sha256(destination) != record["output_sha256"]:
-        raise SystemExit(f"Jaguar BMI2 rewrite did not stage the rewritten file: {relative}")
-    if bmi2.count_bmi2(destination) != 0:
-        raise SystemExit(f"Jaguar BMI2 rewrite left BMI2 instructions in {relative}")
+        raise SystemExit(f"Jaguar ISA rewrite did not stage the rewritten file: {relative}")
+    if isa.count_remaining(destination).get("bmi2"):
+        raise SystemExit(f"Jaguar ISA rewrite left BMI2 instructions in {relative}")
     record.update(path=relative, status="rewritten")
     return record
 
@@ -302,10 +304,10 @@ def main():
     parser.add_argument("--add-symlink", action="append", default=[],
                         metavar="SYSTEM_PATH=TARGET,UID,GID,SELINUX_LABEL",
                         help="add a relative symlink with explicit Android metadata")
-    parser.add_argument("--jaguar-bmi2-rewrite", action="append", default=[],
-                        metavar="SYSTEM_PATH",
-                        help="rewrite the BMI2 instructions of one staged x86-64 ELF to legacy "
-                             "instructions (Jaguar has no BMI2)")
+    parser.add_argument("--jaguar-isa-rewrite", "--jaguar-bmi2-rewrite", action="append", default=[],
+                        dest="jaguar_isa_rewrite", metavar="SYSTEM_PATH",
+                        help="rewrite the BMI2 and AVX2 instructions of one staged x86-64 ELF to "
+                             "legacy/AVX sequences (Jaguar has neither extension)")
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--avbtool", type=Path, required=True)
     parser.add_argument("--fec", type=Path, required=True,
@@ -598,10 +600,10 @@ def main():
             "selinux_label": label.decode(),
         })
 
-    bmi2_rewrites = [
-        apply_bmi2_rewrite(tree, relative, captured_xattrs, label_is_native,
-                           output / "jaguar-bmi2")
-        for relative in args.jaguar_bmi2_rewrite
+    isa_rewrites = [
+        apply_isa_rewrite(tree, relative, captured_xattrs, label_is_native,
+                          output / "jaguar-isa")
+        for relative in args.jaguar_isa_rewrite
     ]
 
     final_prop = (tree / "system/build.prop").read_bytes()
@@ -693,7 +695,7 @@ def main():
         "debug_properties": debug_properties if args.system_build_prop is not None else {},
         "avb_property_inputs": system_property_snapshot,
         "arm64_native_bridge": native_bridge_report,
-        "jaguar_bmi2_rewrites": bmi2_rewrites,
+        "jaguar_isa_rewrites": isa_rewrites,
         "host_selinux_xattr_handling": xattr_mode,
         "erofs_metadata_roundtrip": "passed; uid/gid/mode/content/mtime/xattrs match staged tree",
         "partition_size_bytes": PARTITION_SIZE,

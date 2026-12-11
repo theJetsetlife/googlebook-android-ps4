@@ -102,6 +102,10 @@ def main():
     parser.add_argument("--addition", action="append", default=[],
                         help="vendor/path=SOURCE: add a file that is not in the source image; "
                              "it gets uid/gid 0, mode 0644 and its parent directory's SELinux label")
+    parser.add_argument("--jaguar-isa-rewrite", action="append", default=[], metavar="VENDOR_PATH",
+                        help="rewrite the BMI2 and AVX2 instructions of one staged donor x86-64 ELF "
+                             "to legacy/AVX sequences (Jaguar has neither); the file keeps its "
+                             "owner, mode, timestamps and SELinux label")
     parser.add_argument("--avbtool", type=Path, required=True)
     parser.add_argument("--fec", type=Path,
                         help="fec tool required when rebuilding logical vendor_a")
@@ -206,6 +210,35 @@ def main():
             replacements.append((relative, source))
         else:
             additions.append((relative, source))
+
+    isa_records = []
+    for item in args.jaguar_isa_rewrite:
+        import boot28_ndk_isa_rewrite as isa
+        relative = Path(item)
+        if relative.is_absolute() or ".." in relative.parts or not relative.parts:
+            raise SystemExit(f"Unsafe vendor rewrite path: {item}")
+        if relative.parts[0] == "vendor":
+            relative = Path(*relative.parts[1:])
+        if str(relative) in targets:
+            raise SystemExit(f"Vendor path is both replaced and rewritten: {relative}")
+        targets.append(str(relative))
+        donor = _HELPERS.safe_tree_path(tree, relative)
+        if not donor.is_file() or donor.is_symlink():
+            raise SystemExit(f"Jaguar ISA rewrite requires an existing regular donor file: {relative}")
+        scratch = output / "jaguar-isa"
+        scratch.mkdir(exist_ok=True)
+        rewritten = scratch / relative.name
+        record = isa.rewrite(str(donor), str(rewritten),
+                             str(scratch / (relative.name + ".isa-rewrite.json")))
+        replacements.append((relative, rewritten))
+        isa_records.append({
+            "path": "/vendor/" + relative.as_posix(),
+            "input_sha256": record["input_sha256"], "output_sha256": record["output_sha256"],
+            "sites_found": record["sites_found"], "rewritten_by_stub": record["rewritten_by_stub"],
+            "rewritten_in_place": record["rewritten_in_place"],
+            "left_for_emulator": record["left_for_emulator"],
+            "remaining_after_rewrite": record["remaining_after_rewrite"],
+        })
 
     property_candidates = []
 
@@ -438,6 +471,7 @@ def main():
             "tree_inventory_sha256": hashlib.sha256(json.dumps(
                 before, sort_keys=True, separators=(",", ":")).encode()).hexdigest(),
             "replacements": artifact_records,
+            "jaguar_isa_rewrites": isa_records,
             "avb_footer": "not applicable; GBVENDOR is a raw EROFS GPT partition",
             "physical_storage_written": False,
             "runtime_verified": False,
@@ -498,6 +532,7 @@ def main():
         "tree_inventory_sha256": hashlib.sha256(json.dumps(
             before, sort_keys=True, separators=(",", ":")).encode()).hexdigest(),
         "replacements": artifact_records,
+        "jaguar_isa_rewrites": isa_records,
         "avb_properties_preserved": dict(avb["properties"]),
         "avb_footer_verification": "passed",
         "physical_storage_written": False,

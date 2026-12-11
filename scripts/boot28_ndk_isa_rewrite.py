@@ -115,8 +115,6 @@ def rewrite(source, destination, report_path, want_bmi2=True, want_avx2=True):
     sites = find_sites(source, want_bmi2, want_avx2)
     if not sites:
         raise SystemExit("ISA rewrite found no BMI2/AVX2 sites in " + str(source))
-    if not notes:
-        raise SystemExit("ISA rewrite needs a PT_NOTE program header to reuse")
     top = max(p[4] + p[7] for p in loads)
     new_vaddr = (top + PAGE - 1) // PAGE * PAGE
 
@@ -197,6 +195,8 @@ def rewrite(source, destination, report_path, want_bmi2=True, want_avx2=True):
         data[o:o + len(patched)] = patched
 
     if blob:
+        if not notes:
+            raise SystemExit("ISA rewrite needs a PT_NOTE program header to reuse")
         new_offset = (len(data) + PAGE - 1) // PAGE * PAGE
         data += b"\x00" * (new_offset - len(data))
         data += blob

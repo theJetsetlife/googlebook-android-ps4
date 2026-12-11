@@ -16,6 +16,11 @@ SCRIPTS = REPO / "scripts"
 
 PRODUCT = "target/product/ps4"
 
+VENDOR_ISA_REWRITES = (
+    "lib64/libcros_ml_core_internal.so",
+    "lib64/libcamera_internal.so",
+)
+
 SYSTEM_COMPONENTS = (
     "system/bin/apexd",
     "system/apex/com.android.adbd.capex",
@@ -296,9 +301,9 @@ def make_plan(args, source, policy):
                 ]),
             ]
 
-    # Ruby's ARM64 translator is built for AVX2/BMI2 hosts; Jaguar has no BMI2, so its BMI2
-    # instructions are rewritten to legacy sequences before the image is built.
-    system += ["--jaguar-bmi2-rewrite", "system/lib64/libndk_translation.so"]
+    # Ruby's ARM64 translator is built for AVX2/BMI2 hosts; Jaguar has neither, so its BMI2 and AVX2
+    # instructions are rewritten to legacy and AVX sequences before the image is built.
+    system += ["--jaguar-isa-rewrite", "system/lib64/libndk_translation.so"]
 
     for name, record in sorted(policy["system_symlinks"].items()):
         system += [
@@ -360,6 +365,11 @@ def make_plan(args, source, policy):
                 flag,
                 name + "=" + native("system/vendor/" + name),
             ]
+
+        # Closed Ruby libraries with no source in the tree: their BMI2 and AVX2 sites are rewritten ahead of
+        # time (boot28_ndk_isa_rewrite.py); what the rewrite cannot reach stays with the kernel emulator.
+        for relative in VENDOR_ISA_REWRITES:
+            command += ["--jaguar-isa-rewrite", relative]
 
         add(
             directory,

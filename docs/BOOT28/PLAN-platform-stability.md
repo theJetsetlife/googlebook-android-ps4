@@ -369,6 +369,12 @@ Pilot, `libcros_ml_core_internal.so` (113,466 BMI2/AVX2 sites): 20,186 in place,
 66,012 after, the remainder being AVX-512 paths that are dispatch-gated plus the left sites. Relocating the next
 instruction to cover the four-byte sites needs a control-flow proof and waits for first-boot hit counters.
 
+Pipeline wiring: `build-runtime-system-candidate.py --jaguar-isa-rewrite` (system partition, now covering
+`libndk_translation.so`: 5,180 BMI2/AVX2 sites, 4,284 rewritten, 896 left) and
+`build-ruby-vendor-candidate.py --jaguar-isa-rewrite` (both vendor partitions, `libcros_ml_core_internal.so`
+and `libcamera_internal.so`: 11,137 sites, 6,637 rewritten). The rewritten file keeps the donor's owner, mode,
+timestamps and SELinux label, and each candidate report lists input and output hashes and site counts.
+
 ### 7a. Gate re-alignment after service integration
 
 Done once, after the last integration change and before the first gate run:
