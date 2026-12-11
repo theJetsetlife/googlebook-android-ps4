@@ -12,7 +12,7 @@ Every claim in this repository is labelled by how it was established. *Implement
 
 | If you need to… | Read |
 |---|---|
-| Download the Ruby disk and partition images | [Candidate 016 release](https://github.com/theJetsetlife/googlebook-android-ps4/releases/tag/boot28-ruby-base-candidate016-2026-12-05) → **Assets** |
+| Supply the Ruby disk and partition images | [Where the Ruby image comes from](docs/BOOT28/CLEANROOM-BUILD.md#acquire-the-required-googlebookruby-image-bundle) |
 | Understand current progress and blockers | [BOOT28 engineering handoff](docs/BOOT28/HANDOFF.md) |
 | Set up a reproducible source and build environment | [Clean-room build guide](docs/BOOT28/CLEANROOM-BUILD.md) |
 | Check pinned source revisions and local-only inputs | [Source lock](docs/BOOT28/SOURCE-LOCK.md) |
@@ -73,7 +73,7 @@ QEMU `Virtio` and host-GPU runs validate Android userspace paths. They do not va
 
 ## Proprietary Googlebook/Ruby image inputs
 
-The original Googlebook/Ruby raw disk, `GBVENDOR`, and all source partition images are included as assets in the release [`boot28-ruby-base-candidate016-2026-12-05`](https://github.com/theJetsetlife/googlebook-android-ps4/releases/tag/boot28-ruby-base-candidate016-2026-12-05). The images are versioned release assets, not ordinary Git files; their sizes and SHA-256 hashes are pinned in [`docs/BOOT28/ruby-image-bundle-candidate016-2026-12-05.json`](docs/BOOT28/ruby-image-bundle-candidate016-2026-12-05.json). Use the download, verify, and restore steps in the [clean-room guide](docs/BOOT28/CLEANROOM-BUILD.md) before assembling a candidate.
+The Ruby disk, `GBVENDOR` and the source partition images come from the maintainer's own Lenovo Googlebook 15 (`ruby`) and are not distributed with this repository or its releases. Their sizes and SHA-256 hashes are pinned in [`docs/BOOT28/ruby-image-bundle-candidate016-2026-12-05.json`](docs/BOOT28/ruby-image-bundle-candidate016-2026-12-05.json); the [clean-room guide](docs/BOOT28/CLEANROOM-BUILD.md) explains how to supply them and check them against the lock before assembling a candidate.
 
 Keep AVB private keys, signing credentials, user data, PS4 firmware, and generated candidate images out of Git and out of release assets. Developers still provide their own local signing keys and ADB public key.
 

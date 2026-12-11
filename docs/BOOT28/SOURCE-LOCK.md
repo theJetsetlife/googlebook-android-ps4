@@ -88,12 +88,9 @@ The exact Mesa 26.3.1 release archive, peeled Git commit, two patches applied by
 
 ## Required proprietary image inputs
 
-The cleanroom now includes the original Googlebook/Ruby base disk, `GBVENDOR`,
-and all source partition images as assets of the private GitHub release
-`boot28-ruby-base-candidate016-2026-12-05`. Their hashes and raw-image chunk
-layout are pinned in
+The cleanroom needs the original Googlebook/Ruby base disk, `GBVENDOR`, and all source partition images, taken from a Lenovo Googlebook 15 (`ruby`). They are proprietary and not distributed with this repository. Their hashes and raw-image chunk layout are pinned in
 [`ruby-image-bundle-candidate016-2026-12-05.json`](ruby-image-bundle-candidate016-2026-12-05.json).
-Download and restore this bundle before candidate assembly; the scripts fail
+Supply and verify these images before candidate assembly; the scripts fail
 on missing or mismatched inputs. Keep AVB/ADB private keys, PS4 firmware, and
 generated candidates out of Git and out of the image release. Stage the
 matching userdebug ADB public key locally as documented in
