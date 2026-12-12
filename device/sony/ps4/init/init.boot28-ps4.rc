@@ -44,8 +44,10 @@ on init
 # buffer is left out on purpose: logd fills it from /dev/kmsg, so including it would feed
 # this service its own output. The events buffer is left out too: its volume made the mirror
 # fall behind until logd dropped it as a slow reader. After a restart the stream resumes at
-# the newest entry (-T 1) instead of replaying the whole buffer into the kernel log.
-service boot28.klogcat /system/bin/sh -c "exec /system/bin/logcat -b main,system,crash -T 1 -v threadtime *:I > /dev/kmsg"
+# the newest entry (-T 1) instead of replaying the whole buffer into the kernel log. Only warnings
+# and errors are mirrored: at info level the mirror kept one of the eight cores busy, and the full
+# logcat is kept on GBLOG by the GBRUNCH logger.
+service boot28.klogcat /system/bin/sh -c "exec /system/bin/logcat -b main,system,crash -T 1 -v threadtime *:W > /dev/kmsg"
     user root
     group root system log readproc
     seclabel u:r:shell:s0

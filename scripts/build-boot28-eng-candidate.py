@@ -522,7 +522,7 @@ def make_signed_plan(args, source, policy):
             # Ruby's Google APEXes carry an x86-64-v3 BoringSSL; the system
             # stage swaps in the source-built pair (boot28_eng_apex_boringssl).
             command = list(command) + [
-                "--apex-boringssl", "--apex-key-dir", str(keys),
+                "--apex-boringssl", "--apex-jaguar-rewrite", "--apex-key-dir", str(keys),
             ]
 
             command = rewrite_system_command(

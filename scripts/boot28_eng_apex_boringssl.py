@@ -50,8 +50,10 @@ SOURCES = {
 
 
 def key_name(apex_file):
-    if apex_file not in PACKAGES:
-        raise ValueError("APEX not selected for the BoringSSL replacement: " + apex_file)
+    """The engineering key name of an APEX that BOOT28 repacks (one key pair per package)."""
+    if (not apex_file.startswith(("com.google.android.", "com.android.")) or not apex_file.endswith(".apex")
+            or "/" in apex_file):
+        raise ValueError("Not an Android APEX package name: " + apex_file)
     return apex_file[: -len(".apex")]
 
 
@@ -88,7 +90,17 @@ def check_keys(keys, name):
 
 
 def repack(apex, sources, keys, tools, avbtool, fsck_erofs, mkfs_erofs, scratch):
-    """Repack one APEX in a scratch directory and return (output path, record)."""
+    """Repack one APEX with its source-built BoringSSL pair and return (output path, record)."""
+    replacements = {path: sources[path] for path in PACKAGES[apex.name]}
+    return repack_files(apex, replacements, keys, tools, avbtool, fsck_erofs, mkfs_erofs, scratch)
+
+
+def repack_files(apex, replacements, keys, tools, avbtool, fsck_erofs, mkfs_erofs, scratch):
+    """Repack one APEX with {payload path: replacement file} in a scratch directory.
+
+    Returns (output path, record). The package is signed with its BOOT28 engineering key pair."""
+    if not replacements:
+        raise SystemExit("APEX repack without replacements: " + apex.name)
     name = key_name(apex.name)
     check_keys(keys, name)
     work = scratch / name
@@ -99,8 +111,8 @@ def repack(apex, sources, keys, tools, avbtool, fsck_erofs, mkfs_erofs, scratch)
     shutil.copyfile(apex, source)
     command = [sys.executable, "-I", str(SCRIPT_DIR / "build-boot28-apex-candidate.py"),
                "--apex", str(source)]
-    for payload_path in PACKAGES[apex.name]:
-        command += ["--replacement", payload_path + "=" + str(sources[payload_path])]
+    for payload_path in sorted(replacements):
+        command += ["--replacement", payload_path + "=" + str(replacements[payload_path])]
     command += [
         "--payload-key", str(keys / (name + ".pem")),
         "--container-key", str(keys / (name + ".container")),
@@ -113,15 +125,15 @@ def repack(apex, sources, keys, tools, avbtool, fsck_erofs, mkfs_erofs, scratch)
     ]
     result = subprocess.run(command, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
     if result.returncode != 0:
-        raise SystemExit("APEX BoringSSL repack failed for " + apex.name + ":\n" + result.stdout[-4000:])
+        raise SystemExit("APEX repack failed for " + apex.name + ":\n" + result.stdout[-4000:])
     output = work / "out" / "source.apex"
     if not output.is_file() or output.is_symlink():
-        raise SystemExit("APEX BoringSSL repack produced no package: " + apex.name)
+        raise SystemExit("APEX repack produced no package: " + apex.name)
     record = {
         "apex": "system/apex/" + apex.name,
         "source_sha256": sha256(source),
         "output_sha256": sha256(output),
-        "replaced": {path: sha256(sources[path]) for path in PACKAGES[apex.name]},
+        "replaced": {path: sha256(replacements[path]) for path in sorted(replacements)},
         "engineering_key": public_identity(keys, name),
         "tool_report_sha256": sha256(work / "out" / "apex-candidate.json"),
     }

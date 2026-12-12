@@ -223,6 +223,21 @@ the donor copies:
 - vendor: `libcrypto.vendor` and `libssl.vendor` replace the donor pair on both vendor partitions;
   every vendor import resolves against them.
 
+### 4b. Native code inside the APEX payloads
+
+The static recompiler rewrote the system partition, but the native code inside the APEX packages was never
+scanned. The donor's APEXes are built for CPUs with BMI2 and AVX2: the ART runtime alone holds 27,071 sites
+(8,183 of them BMI2 in `libart.so`), so every Java process trapped into the kernel emulator continuously.
+
+`scripts/boot28_eng_apex_jaguar.py` extracts the payload of every APEX in `system/apex`, scans it with the same
+recompiler (`boot28_static_recompile.find_targets`; modules that check their own integrity are never touched),
+rewrites each file that holds sites and returns the replacements. The system stage repacks each changed
+package once, together with its BoringSSL replacement where one applies, and signs it with the package's BOOT28
+engineering key. Only native libraries and executables are rewritten; ART's compiled boot image is left as
+built. Packages built from source for Jaguar (`com.android.runtime`, `com.google.android.adbd`) and packages
+without an EROFS payload are recorded as skipped. The ledger is `apex-jaguar.json`; the build fails if any BMI2
+instruction is left.
+
 ## 5. Integration records
 
 Every service decision above is recorded in the component policy, the device rc overrides and this

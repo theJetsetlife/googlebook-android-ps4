@@ -328,8 +328,11 @@ def main():
     parser.add_argument("--apex-boringssl", action="store_true",
                         help="replace the x86-64-v3 BoringSSL in the Google APEXes listed in "
                              "boot28_eng_apex_boringssl.py with the source-built pair and re-sign them")
+    parser.add_argument("--apex-jaguar-rewrite", action="store_true",
+                        help="rewrite the BMI2 and AVX2 code inside the Google APEX payloads with the static "
+                             "recompiler and repack each changed package (boot28_eng_apex_jaguar.py)")
     parser.add_argument("--apex-key-dir", type=Path,
-                        help="engineering APEX key directory for --apex-boringssl")
+                        help="engineering APEX key directory for --apex-boringssl and --apex-jaguar-rewrite")
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--avbtool", type=Path, required=True)
     parser.add_argument("--fec", type=Path, required=True,
@@ -623,32 +626,56 @@ def main():
         })
 
     apex_boringssl = None
-    if args.apex_boringssl:
+    apex_jaguar = None
+    if args.apex_boringssl or args.apex_jaguar_rewrite:
         import boot28_eng_apex_boringssl as boringssl
+        import boot28_eng_apex_jaguar as apex_isa
+        import boot28_static_recompile as recompile
         from boot28_eng_apex_signing import archive_path
         from boot28_eng_provenance import EngEvidence
         if args.apex_key_dir is None:
-            raise SystemExit("--apex-boringssl requires --apex-key-dir")
+            raise SystemExit("--apex-boringssl and --apex-jaguar-rewrite require --apex-key-dir")
         key_dir = args.apex_key_dir.resolve(strict=True)
         evidence = EngEvidence(args.aosp_out, args.build_evidence)
         sources = {payload: evidence.require_artifact("target/product/ps4/" + built)
-                   for payload, built in boringssl.SOURCES.items()}
+                   for payload, built in boringssl.SOURCES.items()} if args.apex_boringssl else {}
         erofs_tools = [shutil.which(str(tool)) for tool in (args.fsck_erofs, args.mkfs_erofs)]
         if None in erofs_tools:
-            raise SystemExit("EROFS tools unavailable for the APEX BoringSSL repack")
-        records = []
-        with boringssl.temporary_directory(output) as temporary:
-            tools = boringssl.unpack_signing_tools(archive_path(evidence), Path(temporary) / "tools")
-            for name in sorted(boringssl.PACKAGES):
-                destination = tree / "system/apex" / name
-                if not destination.is_file() or destination.is_symlink():
+            raise SystemExit("EROFS tools unavailable for the APEX repack")
+        apex_dir = tree / "system/apex"
+        if args.apex_boringssl:
+            for name in boringssl.PACKAGES:
+                candidate = apex_dir / name
+                if not candidate.is_file() or candidate.is_symlink():
                     raise SystemExit(f"Selected APEX missing from the system tree: {name}")
+        cas = recompile.open_store(args.cas_root) if args.apex_jaguar_rewrite else None
+        boringssl_records, jaguar_records = [], []
+        with boringssl.temporary_directory(output) as temporary:
+            temporary = Path(temporary)
+            tools = boringssl.unpack_signing_tools(archive_path(evidence), temporary / "tools")
+            for destination in sorted(apex_dir.glob("*.apex")):
+                name = destination.name
+                if destination.is_symlink() or not destination.is_file():
+                    raise SystemExit(f"Unexpected APEX entry in the system tree: {name}")
+                replacements = {}
+                if args.apex_boringssl and name in boringssl.PACKAGES:
+                    replacements.update({path: sources[path] for path in boringssl.PACKAGES[name]})
+                if args.apex_jaguar_rewrite:
+                    rewritten, jaguar_record = apex_isa.plan_package(
+                        destination, temporary / "jaguar", erofs_tools[0], args.isa_jobs, cas)
+                    overlap = set(rewritten) & set(replacements)
+                    if overlap:
+                        raise SystemExit(f"APEX file both replaced and rewritten: {name}: {sorted(overlap)}")
+                    replacements.update(rewritten)
+                    jaguar_records.append(jaguar_record)
+                if not replacements:
+                    continue
                 relative = destination.relative_to(tree).as_posix()
                 original = destination.lstat()
                 label = captured_or_native_label(destination, relative, captured_xattrs)
-                built, record = boringssl.repack(
-                    destination, sources, key_dir, tools, args.avbtool,
-                    erofs_tools[0], erofs_tools[1], output / "apex-boringssl")
+                built, record = boringssl.repack_files(
+                    destination, replacements, key_dir, tools, args.avbtool,
+                    erofs_tools[0], erofs_tools[1], output / "apex-repack")
                 write_replacement(built, destination, relative=relative, uid=original.st_uid,
                                   gid=original.st_gid, mode=stat.S_IMODE(original.st_mode),
                                   label=label, captured_xattrs=captured_xattrs,
@@ -656,10 +683,19 @@ def main():
                 if sha256(destination) != record["output_sha256"]:
                     raise SystemExit(f"Repacked APEX was not staged intact: {name}")
                 record["selinux_label"] = label.decode()
-                records.append(record)
-                print(f"APEX BoringSSL replaced: {name}", flush=True)
-        boringssl.write_ledger(output / "apex-boringssl.json", records)
-        apex_boringssl = boringssl.make_ledger(records)
+                if args.apex_boringssl and name in boringssl.PACKAGES:
+                    boringssl_records.append(record)
+                if args.apex_jaguar_rewrite and jaguar_records and jaguar_records[-1]["status"] == "rewritten":
+                    jaguar_records[-1]["repack"] = record
+                print(f"APEX repacked: {name} ({len(replacements)} files)", flush=True)
+        if args.apex_boringssl:
+            boringssl.write_ledger(output / "apex-boringssl.json", boringssl_records)
+            apex_boringssl = boringssl.make_ledger(boringssl_records)
+        if args.apex_jaguar_rewrite:
+            apex_isa.write_ledger(output / "apex-jaguar.json", jaguar_records)
+            apex_jaguar = apex_isa.make_ledger(jaguar_records)["summary"]
+            if apex_jaguar["remaining_bmi2"]:
+                raise SystemExit("Static recompile left BMI2 instructions in an APEX payload")
 
     isa_targets = list(args.jaguar_isa_rewrite)
     isa_precomputed = {}
@@ -790,6 +826,7 @@ def main():
         "jaguar_isa_rewrites": isa_rewrites,
         "static_recompile": static_recompile["summary"] if static_recompile else None,
         "apex_boringssl": apex_boringssl,
+        "apex_jaguar": apex_jaguar,
         "static_recompile_cache": dict(recompile.LAST_STATS) if static_recompile else None,
         "host_selinux_xattr_handling": xattr_mode,
         "erofs_metadata_roundtrip": "passed; uid/gid/mode/content/mtime/xattrs match staged tree",

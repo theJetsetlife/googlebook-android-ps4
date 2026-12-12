@@ -24,6 +24,5 @@ androidboot.vbmeta.hash_alg=sha256
 androidboot.init_rc=/system/etc/init/hw/init.boot28-ps4.rc
 drm.debug=0x1e
 log_buf_len=8M
-mem=5G
 printk.time=1
 rcupdate.rcu_cpu_stall_timeout=21

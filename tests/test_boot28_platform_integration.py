@@ -11,6 +11,7 @@ SCRIPTS = ROOT / "scripts"
 sys.path.insert(0, str(SCRIPTS))
 
 import boot28_eng_apex_boringssl as boringssl  # noqa: E402
+import boot28_eng_apex_jaguar as apex_jaguar  # noqa: E402
 import boot28_eng_vendor_inputs as vendor_inputs  # noqa: E402
 
 VENDOR_OVERRIDES = {
@@ -70,8 +71,11 @@ class ApexBoringSslTest(unittest.TestCase):
     def test_key_names_follow_the_package(self):
         self.assertEqual(boringssl.key_name("com.google.android.conscrypt.apex"),
                          "com.google.android.conscrypt")
-        with self.assertRaises(ValueError):
-            boringssl.key_name("com.google.android.tethering.apex")
+        self.assertEqual(boringssl.key_name("com.google.android.art.apex"), "com.google.android.art")
+        self.assertEqual(boringssl.key_name("com.android.i18n.apex"), "com.android.i18n")
+        for bad in ("org.example.apex", "com.google.android.art.capex", "../com.google.android.x.apex"):
+            with self.assertRaises(ValueError):
+                boringssl.key_name(bad)
 
     def test_ledger_is_marked_engineering_only(self):
         ledger = boringssl.make_ledger([])
@@ -81,9 +85,39 @@ class ApexBoringSslTest(unittest.TestCase):
 
     def test_signed_plan_requests_the_replacement(self):
         text = (SCRIPTS / "build-boot28-eng-candidate.py").read_text()
-        self.assertIn('"--apex-boringssl", "--apex-key-dir"', text)
+        self.assertIn('"--apex-boringssl", "--apex-jaguar-rewrite", "--apex-key-dir"', text)
         system = (SCRIPTS / "build-runtime-system-candidate.py").read_text()
         self.assertIn('"apex_boringssl": apex_boringssl', system)
+
+
+class ApexJaguarTest(unittest.TestCase):
+    def test_source_built_packages_are_skipped_with_a_reason(self):
+        self.assertIn("com.android.runtime.apex", apex_jaguar.SKIPPED)
+        self.assertIn("com.google.android.adbd.apex", apex_jaguar.SKIPPED)
+        self.assertTrue(all(apex_jaguar.SKIPPED.values()))
+
+    def test_ledger_sums_rewritten_packages(self):
+        entry = {"sites_found": 5, "rewritten_by_stub": 3, "rewritten_in_place": 2, "left_for_emulator": 0,
+                 "remaining_bmi2": 0, "remaining_avx2": 0, "path": "lib64/libart.so"}
+        import boot28_static_recompile as recompile
+        records = [
+            {"apex": "system/apex/com.google.android.art.apex", "status": "rewritten",
+             "ledger": recompile.make_ledger("com.google.android.art.apex", [entry])},
+            {"apex": "system/apex/com.android.runtime.apex", "status": "skipped", "reason": "x"},
+        ]
+        ledger = apex_jaguar.make_ledger(records)
+        self.assertEqual(ledger["format"], "BOOT28-ENG-apex-jaguar-v1")
+        self.assertEqual(ledger["summary"]["packages_rewritten"], 1)
+        self.assertEqual(ledger["summary"]["sites_found"], 5)
+        self.assertTrue(ledger["engineering_signed"])
+        self.assertFalse(ledger["production_release"])
+
+    def test_skipped_package_is_not_extracted(self):
+        from pathlib import Path
+        replacements, record = apex_jaguar.plan_package(
+            Path("/nonexistent/com.android.runtime.apex"), Path("/nonexistent"), "fsck.erofs", 1, None)
+        self.assertEqual(replacements, {})
+        self.assertEqual(record["status"], "skipped")
 
 
 class VendorBoringSslTest(unittest.TestCase):
@@ -153,6 +187,7 @@ class InitScriptTest(unittest.TestCase):
         self.assertIn("-T 1", line)
         self.assertIn("-b main,system,crash ", line)
         self.assertNotIn("events", line)
+        self.assertTrue(line.rstrip().endswith("*:W > /dev/kmsg\""))
 
     def test_apgetty_is_stopped_after_its_first_exit(self):
         self.assertIn("on property:init.svc.apgetty=restarting\n    stop apgetty", self.text)
