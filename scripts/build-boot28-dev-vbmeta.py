@@ -219,7 +219,8 @@ def main():
                         metavar="PARTITION=PATH",
                         help="unchanged AVB-covered image, repeated for every other descriptor")
     parser.add_argument("--output", type=Path, required=True)
-    parser.add_argument("--rollback-index", type=int, default=1340)
+    parser.add_argument("--rollback-index", type=int, default=None,
+                        help="defaults to the source vbmeta's own rollback index, which may never go back")
     parser.add_argument("--release-string", default="BOOT28-development-v1")
     for option in (
         "--aosp-out",
@@ -254,6 +255,8 @@ def main():
     module = load_avbtool(args.avbtool)
     original = module.ImageHandler(str(args.original_vbmeta), read_only=True)
     _, header, descriptors, _ = module.Avb()._parse_image(original)
+    if args.rollback_index is None:
+        args.rollback_index = header.rollback_index
     validate_rollback_policy(header, args.rollback_index)
 
     original_inventory = descriptor_inventory(
