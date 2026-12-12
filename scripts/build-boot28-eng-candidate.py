@@ -40,6 +40,9 @@ SYSTEM_COMPONENTS = (
     "system/lib64/libblas.so",
     "system/lib64/libFFTEm.so",
     "system/etc/init/timberslide.rc",
+    "system/etc/init/udsattestation.rc",
+    "system/etc/init/misctrl.rc",
+    "system/etc/init/bert_collector.rc",
     "system/bin/fsck.exfat",
     "system/bin/mkfs.exfat",
 )
@@ -517,6 +520,12 @@ def make_signed_plan(args, source, policy):
             commands["verify_apex"] = (
                 prefix + ["verify"] + common
             )
+
+            # Ruby's Google APEXes carry an x86-64-v3 BoringSSL; the system
+            # stage swaps in the source-built pair (boot28_eng_apex_boringssl).
+            command = list(command) + [
+                "--apex-boringssl", "--apex-key-dir", str(keys),
+            ]
 
             command = rewrite_system_command(
                 command, evidence

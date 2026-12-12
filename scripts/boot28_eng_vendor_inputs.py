@@ -29,6 +29,12 @@ GRAPHICS_ARTIFACTS = {
 SERVICE_OVERRIDES = {
     "etc/init/android.hardware.camera.provider@2.7-service-legacy-wrapper.rc",
     "etc/init/android.hardware.camera.provider-usb-service.android-desktop.rc",
+    "etc/init/suspend_notification_service.rc",
+    "etc/init/suspend_diagnostics.rc",
+    "etc/init/touchpad-inhibitor-service.rc",
+    "etc/init/hal_desktop_charge_control_default.rc",
+    "etc/init/storage_metrics_service.rc",
+    "etc/init/android.hardware.health-service.android-desktop.rc",
 }
 
 # PS4-native replacements for ChromeOS hardware services, compiled from device/sony/ps4/ec. Both
@@ -64,7 +70,16 @@ MESA_ARTIFACTS = {
     "lib64/hw/vulkan.radeon.so",
 }
 
-VENDOR_ARTIFACTS = GRAPHICS_ARTIFACTS | SERVICE_OVERRIDES | NATIVE_SERVICES | MESA_ARTIFACTS
+# Ruby's vendor BoringSSL is built for an x86-64-v3 baseline: SHA-256 calls SHA-NI directly and ADX and
+# BMI2 are assumed, so every vendor process traps into the kernel emulator. Both vendor partitions replace
+# the pair with the source-built vendor variants, which select those paths from CPUID. Every BoringSSL
+# symbol a vendor binary imports is exported by the source-built pair.
+BORINGSSL_ARTIFACTS = {
+    "lib64/libcrypto.so",
+    "lib64/libssl.so",
+}
+
+VENDOR_ARTIFACTS = GRAPHICS_ARTIFACTS | SERVICE_OVERRIDES | NATIVE_SERVICES | MESA_ARTIFACTS | BORINGSSL_ARTIFACTS
 
 PROPERTY_PATHS = {
     "build.prop",
@@ -230,6 +245,13 @@ def verify_vendor_inputs(args):
     if missing:
         raise EvidenceError(
             f"Incomplete PS4 GPU driver: {sorted(missing)}"
+        )
+
+    missing = BORINGSSL_ARTIFACTS - targets
+
+    if missing:
+        raise EvidenceError(
+            f"Incomplete Jaguar vendor BoringSSL: {sorted(missing)}"
         )
 
     return {

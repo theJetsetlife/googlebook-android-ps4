@@ -73,6 +73,15 @@
     "system/etc/init/timberslide.rc": {
       "operation": "replace"
     },
+    "system/etc/init/udsattestation.rc": {
+      "operation": "replace"
+    },
+    "system/etc/init/misctrl.rc": {
+      "operation": "replace"
+    },
+    "system/etc/init/bert_collector.rc": {
+      "operation": "replace"
+    },
     "system/lib64/libcrypto.so": {
       "operation": "replace"
     },
@@ -111,6 +120,12 @@
       "etc/init/android.hardware.camera.provider-usb-service.android-desktop.rc": "replace",
       "etc/init/android.hardware.camera.provider@2.7-service-legacy-wrapper.rc": "replace",
       "etc/init/ec-executor.rc": "replace",
+      "etc/init/suspend_notification_service.rc": "replace",
+      "etc/init/suspend_diagnostics.rc": "replace",
+      "etc/init/touchpad-inhibitor-service.rc": "replace",
+      "etc/init/hal_desktop_charge_control_default.rc": "replace",
+      "etc/init/storage_metrics_service.rc": "replace",
+      "etc/init/android.hardware.health-service.android-desktop.rc": "replace",
       "etc/permissions/android.hardware.camera.external.xml": "add",
       "etc/vintf/manifest/android.hardware.camera.provider.external.xml": "add",
       "etc/vintf/manifest/vendor.google.desktop.ec-executor.xml": "replace",
@@ -130,7 +145,9 @@
       "lib64/libgallium_dri.so": "add",
       "lib64/libgbm_mesa.so": "add",
       "lib64/gbm/dri_gbm.so": "add",
-      "lib64/hw/vulkan.radeon.so": "add"
+      "lib64/hw/vulkan.radeon.so": "add",
+      "lib64/libcrypto.so": "replace",
+      "lib64/libssl.so": "replace"
     },
     "vendor": {
       "bin/crossystem": "replace",
@@ -142,6 +159,12 @@
       "etc/init/android.hardware.camera.provider-usb-service.android-desktop.rc": "replace",
       "etc/init/android.hardware.camera.provider@2.7-service-legacy-wrapper.rc": "replace",
       "etc/init/ec-executor.rc": "replace",
+      "etc/init/suspend_notification_service.rc": "replace",
+      "etc/init/suspend_diagnostics.rc": "replace",
+      "etc/init/touchpad-inhibitor-service.rc": "replace",
+      "etc/init/hal_desktop_charge_control_default.rc": "replace",
+      "etc/init/storage_metrics_service.rc": "replace",
+      "etc/init/android.hardware.health-service.android-desktop.rc": "replace",
       "etc/permissions/android.hardware.camera.external.xml": "add",
       "etc/vintf/manifest/android.hardware.camera.provider.external.xml": "add",
       "etc/vintf/manifest/vendor.google.desktop.ec-executor.xml": "replace",
@@ -161,7 +184,9 @@
       "lib64/libgallium_dri.so": "add",
       "lib64/libgbm_mesa.so": "add",
       "lib64/gbm/dri_gbm.so": "add",
-      "lib64/hw/vulkan.radeon.so": "add"
+      "lib64/hw/vulkan.radeon.so": "add",
+      "lib64/libcrypto.so": "replace",
+      "lib64/libssl.so": "replace"
     }
   }
 }

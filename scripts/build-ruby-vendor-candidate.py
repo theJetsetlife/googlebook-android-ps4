@@ -22,6 +22,21 @@ import sys
 # against the reviewed layouts in boot28_eng_lp_geometry).
 GBVENDOR_PARTITION_SIZE = 380_633_088
 EPOCH = 1_230_768_000
+
+# Added files that are loaded into arbitrary app and framework processes: the Mesa EGL/GLES and Vulkan
+# drivers and the libraries they load. AOSP labels such vendor files same_process_hal_file; inheriting
+# the parent directory's label would give lib64/hw/vulkan.radeon.so vendor_hal_file and the others
+# vendor_file, which gpuservice, SurfaceFlinger and apps may not map.
+SAME_PROCESS_HAL_ADDITIONS = {
+    "lib64/egl/libEGL_mesa.so",
+    "lib64/egl/libGLESv1_CM_mesa.so",
+    "lib64/egl/libGLESv2_mesa.so",
+    "lib64/libgallium_dri.so",
+    "lib64/libgbm_mesa.so",
+    "lib64/gbm/dri_gbm.so",
+    "lib64/hw/vulkan.radeon.so",
+}
+SAME_PROCESS_HAL_LABEL = b"u:object_r:same_process_hal_file:s0"
 SCRIPT_DIR = Path(__file__).resolve().parent
 sys.path.insert(0, str(SCRIPT_DIR))
 from boot28_eng_lp_geometry import known_sizes  # noqa: E402
@@ -421,6 +436,8 @@ def main():
         os.utime(parent, ns=(parent_times.st_atime_ns, parent_times.st_mtime_ns),
                  follow_symlinks=False)
         key = relative.as_posix()
+        if key in SAME_PROCESS_HAL_ADDITIONS:
+            label = SAME_PROCESS_HAL_LABEL
         if native_labels:
             os.setxattr(destination, "security.selinux", label, follow_symlinks=False)
         else:

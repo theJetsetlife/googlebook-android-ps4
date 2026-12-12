@@ -1,0 +1,13 @@
+# BOOT28 PS4 override of Ruby's hal_desktop_charge_control_default.rc.
+#
+# Only "disabled" is added to hal_desktop_charge_control_default; everything else is Ruby's file unchanged, so the service
+# stays declared and can still be started by name (setprop ctl.start hal_desktop_charge_control_default).
+#
+# The charge-control HAL drives battery charging through the ChromeOS EC (/dev/cros_ec). The PS4 is mains
+# powered and has no ChromeOS EC; the HAL fails to initialise and exits.
+
+service hal_desktop_charge_control_default /vendor/bin/hw/vendor.google.desktop.charge-control-hal
+    class hal
+    user system
+    group system
+    disabled

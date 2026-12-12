@@ -1,0 +1,16 @@
+# BOOT28 PS4 override of Ruby's suspend_notification_service.rc.
+#
+# Only "disabled" is added to suspend_notification_service; everything else is Ruby's file unchanged, so the service
+# stays declared and can still be started by name (setprop ctl.start suspend_notification_service).
+#
+# suspend_notification_service opens /dev/suspend_notifier, a ChromeOS kernel driver the PS4 kernel does
+# not provide, and exits with status 1. Its only client, suspend_diagnostics, requests it as a lazy
+# service about every 0.7 s, so init restarted it 25 times in one run.
+
+service suspend_notification_service /vendor/bin/hw/suspend_notification_service
+    interface aidl com.android.desktop.power.ISuspendNotificationService/default
+    class hal
+    user system
+    group system
+    oneshot
+    disabled

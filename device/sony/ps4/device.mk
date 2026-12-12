@@ -38,6 +38,13 @@ PRODUCT_PACKAGES += \
     boot28_dri_gbm \
     boot28_vulkan_radeon
 
+# Ruby's vendor BoringSSL is built for an x86-64-v3 baseline (SHA-NI, ADX and
+# BMI2 assumed at compile time); the source-built vendor variants select those
+# paths from CPUID. Both vendor partitions replace Ruby's pair with them.
+PRODUCT_PACKAGES += \
+    libcrypto.vendor \
+    libssl.vendor
+
 PRODUCT_VENDOR_PROPERTIES += \
     ro.hardware.egl=mesa \
     ro.hardware.vulkan=radeon \
@@ -105,6 +112,15 @@ PRODUCT_COPY_FILES += device/sony/ps4/init/init.boot28-ps4.rc:system/etc/init/hw
 # declared and startable by name, but must not start automatically. Each file documents its evidence.
 PRODUCT_COPY_FILES += \
     device/sony/ps4/system/etc/init/timberslide.rc:system/etc/init/timberslide.rc \
+    device/sony/ps4/system/etc/init/udsattestation.rc:system/etc/init/udsattestation.rc \
+    device/sony/ps4/system/etc/init/misctrl.rc:system/etc/init/misctrl.rc \
+    device/sony/ps4/system/etc/init/bert_collector.rc:system/etc/init/bert_collector.rc \
+    device/sony/ps4/vendor/etc/init/suspend_notification_service.rc:$(TARGET_COPY_OUT_VENDOR)/etc/init/suspend_notification_service.rc \
+    device/sony/ps4/vendor/etc/init/suspend_diagnostics.rc:$(TARGET_COPY_OUT_VENDOR)/etc/init/suspend_diagnostics.rc \
+    device/sony/ps4/vendor/etc/init/touchpad-inhibitor-service.rc:$(TARGET_COPY_OUT_VENDOR)/etc/init/touchpad-inhibitor-service.rc \
+    device/sony/ps4/vendor/etc/init/hal_desktop_charge_control_default.rc:$(TARGET_COPY_OUT_VENDOR)/etc/init/hal_desktop_charge_control_default.rc \
+    device/sony/ps4/vendor/etc/init/storage_metrics_service.rc:$(TARGET_COPY_OUT_VENDOR)/etc/init/storage_metrics_service.rc \
+    device/sony/ps4/vendor/etc/init/android.hardware.health-service.android-desktop.rc:$(TARGET_COPY_OUT_VENDOR)/etc/init/android.hardware.health-service.android-desktop.rc \
     device/sony/ps4/vendor/etc/init/android.hardware.camera.provider@2.7-service-legacy-wrapper.rc:$(TARGET_COPY_OUT_VENDOR)/etc/init/android.hardware.camera.provider@2.7-service-legacy-wrapper.rc \
     device/sony/ps4/vendor/etc/init/android.hardware.camera.provider-usb-service.android-desktop.rc:$(TARGET_COPY_OUT_VENDOR)/etc/init/android.hardware.camera.provider-usb-service.android-desktop.rc
 

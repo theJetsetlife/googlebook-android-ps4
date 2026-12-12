@@ -83,6 +83,15 @@ TARGETS=(libprotobuf-cpp-full libprotobuf-cpp-lite pbtombstone service.increment
   out/target/product/ps4/system/etc/init/logcatd.rc
   out/target/product/ps4/system/etc/init/hw/init.boot28-ps4.rc
   out/target/product/ps4/system/etc/init/timberslide.rc
+  out/target/product/ps4/system/etc/init/udsattestation.rc
+  out/target/product/ps4/system/etc/init/misctrl.rc
+  out/target/product/ps4/system/etc/init/bert_collector.rc
+  out/target/product/ps4/system/vendor/etc/init/suspend_notification_service.rc
+  out/target/product/ps4/system/vendor/etc/init/suspend_diagnostics.rc
+  out/target/product/ps4/system/vendor/etc/init/touchpad-inhibitor-service.rc
+  out/target/product/ps4/system/vendor/etc/init/hal_desktop_charge_control_default.rc
+  out/target/product/ps4/system/vendor/etc/init/storage_metrics_service.rc
+  out/target/product/ps4/system/vendor/etc/init/android.hardware.health-service.android-desktop.rc
   out/target/product/ps4/system/vendor/etc/init/android.hardware.camera.provider@2.7-service-legacy-wrapper.rc
   out/target/product/ps4/system/vendor/etc/init/android.hardware.camera.provider-usb-service.android-desktop.rc
   out/target/product/ps4/system/vendor/bin/crossystem.ps4
@@ -123,6 +132,8 @@ TARGETS=(libprotobuf-cpp-full libprotobuf-cpp-lite pbtombstone service.increment
   out/target/product/ps4/system/vendor/lib64/libgbm_mesa.so
   out/target/product/ps4/system/vendor/lib64/gbm/dri_gbm.so
   out/target/product/ps4/system/vendor/lib64/hw/vulkan.radeon.so
+  out/target/product/ps4/system/vendor/lib64/libcrypto.so
+  out/target/product/ps4/system/vendor/lib64/libssl.so
 )
 
 R01_TARGETS=(
@@ -349,6 +360,15 @@ ARTIFACTS=(
   target/product/ps4/system/etc/init/logcatd.rc
   target/product/ps4/system/etc/init/hw/init.boot28-ps4.rc
   target/product/ps4/system/etc/init/timberslide.rc
+  target/product/ps4/system/etc/init/udsattestation.rc
+  target/product/ps4/system/etc/init/misctrl.rc
+  target/product/ps4/system/etc/init/bert_collector.rc
+  target/product/ps4/system/vendor/etc/init/suspend_notification_service.rc
+  target/product/ps4/system/vendor/etc/init/suspend_diagnostics.rc
+  target/product/ps4/system/vendor/etc/init/touchpad-inhibitor-service.rc
+  target/product/ps4/system/vendor/etc/init/hal_desktop_charge_control_default.rc
+  target/product/ps4/system/vendor/etc/init/storage_metrics_service.rc
+  target/product/ps4/system/vendor/etc/init/android.hardware.health-service.android-desktop.rc
   target/product/ps4/system/vendor/etc/init/android.hardware.camera.provider@2.7-service-legacy-wrapper.rc
   target/product/ps4/system/vendor/etc/init/android.hardware.camera.provider-usb-service.android-desktop.rc
   target/product/ps4/system/vendor/bin/crossystem.ps4
@@ -371,6 +391,8 @@ ARTIFACTS=(
   target/product/ps4/system/vendor/lib64/libgbm_mesa.so
   target/product/ps4/system/vendor/lib64/gbm/dri_gbm.so
   target/product/ps4/system/vendor/lib64/hw/vulkan.radeon.so
+  target/product/ps4/system/vendor/lib64/libcrypto.so
+  target/product/ps4/system/vendor/lib64/libssl.so
   target/product/ps4/system/etc/bpf/bpfRingbufProg.bpf
   target/product/ps4/system/etc/bpf/memevents/bpfMemEventsTest.bpf
   target/product/ps4/system/lib64/bootstrap/libc.so

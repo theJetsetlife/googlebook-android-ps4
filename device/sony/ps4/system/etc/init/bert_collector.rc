@@ -1,0 +1,16 @@
+# BOOT28 PS4 override of Ruby's bert_collector.rc.
+#
+# Only "disabled" is added to bert_collector; everything else is Ruby's file unchanged, so the service
+# stays declared and can still be started by name (setprop ctl.start bert_collector).
+#
+# bert_collector reads the ACPI Boot Error Record Table. The PS4 firmware provides no ACPI BERT ("No BERT
+# table found"); the tool exits with status 1.
+
+# Copyright (C) 2024 The ChromiumOS Authors
+
+service bert_collector /system/bin/bert_collector
+    user system
+    group system
+    class late_start
+    oneshot
+    disabled

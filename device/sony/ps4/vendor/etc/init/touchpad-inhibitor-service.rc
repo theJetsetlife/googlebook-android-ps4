@@ -1,0 +1,13 @@
+# BOOT28 PS4 override of Ruby's touchpad-inhibitor-service.rc.
+#
+# Only "disabled" is added to touchpad-inhibitor; everything else is Ruby's file unchanged, so the service
+# stays declared and can still be started by name (setprop ctl.start touchpad-inhibitor).
+#
+# touchpad-inhibitor disables a laptop touchpad while the lid is closed. The PS4 has neither a lid switch
+# nor a touchpad; the daemon polls for both every second for as long as the system runs.
+
+service touchpad-inhibitor /vendor/bin/hw/touchpad-inhibitor
+    class core
+    user system
+    group input
+    disabled

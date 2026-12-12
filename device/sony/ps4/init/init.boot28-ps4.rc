@@ -1,5 +1,16 @@
 import /oem/init.gbrunch.rc
 
+# GBRUNCH declares gbrunch.diagnostics with "console ttyS0"; the PS4 kernel registers no serial
+# port, so its output was lost and it exited with status 1. Init parses this file before the
+# import above, so this declaration takes precedence: the same diagnostics go to the kernel log,
+# which netconsole carries to the host.
+service gbrunch.diagnostics /system/bin/sh -c "sleep 5; { echo GBRUNCH_DIAGNOSTICS; id; service list; echo GBRUNCH_GRAPHICS_NODES; ls -l /dev/dri; } > /dev/kmsg 2>&1"
+    user shell
+    group shell system log readproc
+    seclabel u:r:shell:s0
+    disabled
+    oneshot
+
 # Native Jaguar startup is slower than the stock Chromebook hardware profile.
 # Scale process-start and bind timeouts so Android Setup / GMS can finish loading.
 on early-init
@@ -8,6 +19,12 @@ on early-init
 # Keep the HDMI/GPU path awake during first-boot setup; PS4 remains AC powered.
 on property:sys.boot_completed=1
     exec_background -- /system/bin/svc power stayon true
+
+# fs_mgr formats a blank userdata partition at first boot, and the new filesystem's root
+# directory carries no SELinux label; every service that searched /data was then denied
+# against "unlabeled" (3260 denials in one boot). Label the root once it is mounted.
+on post-fs-data
+    restorecon /data
 
 # Native tracing uses Android's local producer/consumer sockets.
 on early-init
@@ -25,8 +42,10 @@ on init
 
 # Android log stream to the kernel log, which netconsole carries to the host. The kernel
 # buffer is left out on purpose: logd fills it from /dev/kmsg, so including it would feed
-# this service its own output. The service restarts if logd restarts.
-service boot28.klogcat /system/bin/sh -c "exec /system/bin/logcat -b main,system,crash,events -v threadtime *:I > /dev/kmsg"
+# this service its own output. The events buffer is left out too: its volume made the mirror
+# fall behind until logd dropped it as a slow reader. After a restart the stream resumes at
+# the newest entry (-T 1) instead of replaying the whole buffer into the kernel log.
+service boot28.klogcat /system/bin/sh -c "exec /system/bin/logcat -b main,system,crash -T 1 -v threadtime *:I > /dev/kmsg"
     user root
     group root system log readproc
     seclabel u:r:shell:s0
@@ -34,3 +53,9 @@ service boot28.klogcat /system/bin/sh -c "exec /system/bin/logcat -b main,system
 
 on boot
     start boot28.klogcat
+
+# Ruby's apgetty (system_ext) starts on every ENG boot and opens /dev/${desktop.apgetty.device}.
+# The PS4 kernel registers no serial port, so the property is never set and apgetty exits with
+# status 6 on every start. Stop it after its first exit instead of letting init restart it.
+on property:init.svc.apgetty=restarting
+    stop apgetty

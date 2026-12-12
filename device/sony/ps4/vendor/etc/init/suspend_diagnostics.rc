@@ -1,0 +1,13 @@
+# BOOT28 PS4 override of Ruby's suspend_diagnostics.rc.
+#
+# Only "disabled" is added to suspend_diagnostics; everything else is Ruby's file unchanged, so the service
+# stays declared and can still be started by name (setprop ctl.start suspend_diagnostics).
+#
+# suspend_diagnostics waits for ISuspendNotificationService, which cannot run on the PS4 (no
+# /dev/suspend_notifier), and for IStats; it asked servicemanager to start them 493 times in one run.
+
+service suspend_diagnostics /vendor/bin/hw/suspend_diagnostics
+    class hal
+    user system
+    group system
+    disabled

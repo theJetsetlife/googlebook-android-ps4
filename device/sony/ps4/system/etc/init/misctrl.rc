@@ -1,0 +1,13 @@
+# BOOT28 PS4 override of Ruby's misctrl.rc.
+#
+# Only "disabled" is added to misctrl; everything else is Ruby's file unchanged, so the service
+# stays declared and can still be started by name (setprop ctl.start misctrl).
+#
+# misctrl handles ChromeOS messages in the misc partition. The PS4 image carries no such message ("misctrl
+# message invalid, resetting it"); the tool exits with status 1.
+
+service misctrl /system/bin/misctrl
+    user root # for misc partition access
+    class core
+    oneshot
+    disabled

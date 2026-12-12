@@ -19,7 +19,17 @@ unpacked system, system_ext, product and vendor trees (185 init services, 56 HAL
 | `vendor.google.desktop.ec-executor` | Serves `IEcExecutor` from the EC | PS4-native `IEcExecutor` service (section 2). |
 | `vendor.thermal_profile_setter` | Selects EC thermal profile | Client of `IEcExecutor`; works once section 2 answers it. Unsupported calls return errors, never fabricated data. |
 | health HAL (`android.hardware.health-service.android-desktop`) | Battery data through `IEcExecutor` plus `/sys/class/power_supply` | `ps4-ac` and `ps4-battery` supplies (K02) feed the sysfs path; the `IEcExecutor` battery calls return unsupported. Needs a boot check. |
-| `touchpad-inhibitor`, `hal_desktop_charge_control_default`, `vendor.ec-battery-limits-setprop`, `storage_metrics_service`, `vendor.oemlock-default`, `misctrl`, `bert_collector`, `suspend_notification_service` | EC, GBB or Googlebook hardware | Each gets a recorded decision after its failure mode is read from the first boot's logs; until then the inventory tags them. |
+| `suspend_notification_service`, `suspend_diagnostics` | Suspend notifications from the ChromeOS `/dev/suspend_notifier` driver | Inapplicable (driver absent). Both shipped `disabled` (vendor). Evidence: the notifier exits 1 at every lazy start, and the diagnostics client requested it 493 times in one boot. |
+| `touchpad-inhibitor` | Disables a laptop touchpad while the lid is closed | Inapplicable (no lid, no touchpad). Shipped `disabled` (vendor); it polled every second. |
+| `hal_desktop_charge_control_default` | Battery charge control through `/dev/cros_ec` | Inapplicable (mains powered, no EC). Shipped `disabled` (vendor). |
+| `vendor.ec-battery-limits-setprop` | Reads charge limits from the EC (group `cros_ec`) | Inapplicable. Only this service is `disabled` in the health rc; `vendor.health-default` and `vendor.charger` stay enabled. |
+| `storage_metrics_service` | Storage metrics through `com.google.android.snapshot.ISnapshot` | Inapplicable (no partition provides `ISnapshot`). Shipped `disabled` (vendor); 1045 service requests in one boot. |
+| `android.system.desktop.security.udsattestation` | Device attestation through the Google Security Chip (`IGsc`) | Inapplicable (no GSC; attestation is never simulated). Shipped `disabled` (system); 1043 `IGsc` requests in one boot. |
+| `misctrl` | ChromeOS messages in the misc partition | Inapplicable. Shipped `disabled` (system); exited 1 ("misctrl message invalid"). |
+| `bert_collector` | ACPI Boot Error Record Table | Inapplicable (firmware has no BERT). Shipped `disabled` (system); exited 1. |
+| `apgetty` (system_ext) | Serial getty on `desktop.apgetty.device` | Inapplicable (no serial port registered). `init.boot28-ps4.rc` stops it after its first exit. |
+| `gbrunch.diagnostics` | GBRUNCH startup diagnostics | Redeclared in `init.boot28-ps4.rc` without `console ttyS0`; output goes to the kernel log (netconsole). |
+| `vendor.oemlock-default` | OEM lock state | Left as shipped; no failure observed. |
 | `disabled,oneshot` helpers (`i2c-executor`, `vpd-executor`, `futility-executor`, `keyboard_proxy_service`, `camera-tool-executor`, `powerhal_proxy_service`) | On-demand helpers | Not started at boot; left as shipped. |
 
 ## 2. PS4-native `IEcExecutor` (interface `vendor.google.desktop.IEcExecutor`, version 2)
@@ -195,10 +205,30 @@ Findings, from the 113,723 distinct encodings of the first audit:
 | AVX-512 (about 129,000 sites in 64 files) is not emulated by design | Each of the 64 files queries CPUID/XGETBV, so the AVX-512 paths are dispatch-selected and are not taken on a CPU without AVX-512. Residual risk is tracked through the `jaguar_isa: unhandled` log on the first physical boot. |
 | The first audit left about 755 MB of executable code undecoded (the decoder stopped at the first data-in-text byte), including `libart.so`, `libbluetooth_jni.so`, `libwebviewchromium.so` | `boot28-isa-audit.py` now resynchronises past undecodable bytes and reports the count; the audit was re-run on the same trees. Results below. |
 
+### 4a. BoringSSL in Google APEXes and vendor
+
+The donor's BoringSSL (`libcrypto.so`, `libssl.so`) in five Google APEXes and in vendor is built with
+SHA, ADX and BMI2 required at compile time and calls them without a CPUID check. Jaguar has none of
+them, so every hash and big-number operation trapped into the kernel emulator (134 million traps in
+about five minutes of the first boot), which made the desktop unusably slow. The libraries carry a
+FIPS integrity self-check, so they cannot be rewritten in place.
+
+The source-built BoringSSL dispatches at run time on CPUID and its own FIPS hash is valid. It replaces
+the donor copies:
+
+- system stage: `scripts/boot28_eng_apex_boringssl.py` repacks conscrypt, wifi,
+  configinfrastructure, bt and ondevicepersonalization with the source-built pair and signs each
+  with its BOOT28 engineering key (never the vendor's release key). The ledger
+  `apex-boringssl.json` records every input, output and replaced hash.
+- tethering keeps the donor copy: its payload imports BoringSSL symbols the source-built pair does
+  not export, and an APEX with unresolved symbols would not start.
+- vendor: `libcrypto.vendor` and `libssl.vendor` replace the donor pair on both vendor partitions;
+  every vendor import resolves against them.
+
 ## 5. Integration records
 
 Every service decision above is recorded in the component policy, the device rc overrides and this
 file, and covered by `tests/test_boot28_eng_vendor_inputs.py` (overrides required on every vendor
-partition) and `tests/test_service_inventory.py`.
+partition), `tests/test_boot28_platform_integration.py` and `tests/test_service_inventory.py`.
 
 Open items for this document are tracked in the register in `PLAN-platform-stability.md` section 7c.

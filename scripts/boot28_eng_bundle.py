@@ -21,6 +21,21 @@ ARTIFACTS = {
     "system/lib64/libblas.so": "target/product/ps4/system/lib64/libblas.so",
     "system/lib64/libFFTEm.so": "target/product/ps4/system/lib64/libFFTEm.so",
     "system/etc/init/timberslide.rc": "target/product/ps4/system/etc/init/timberslide.rc",
+    "system/etc/init/udsattestation.rc": "target/product/ps4/system/etc/init/udsattestation.rc",
+    "system/etc/init/misctrl.rc": "target/product/ps4/system/etc/init/misctrl.rc",
+    "system/etc/init/bert_collector.rc": "target/product/ps4/system/etc/init/bert_collector.rc",
+    "system/vendor/etc/init/suspend_notification_service.rc":
+        "target/product/ps4/system/vendor/etc/init/suspend_notification_service.rc",
+    "system/vendor/etc/init/suspend_diagnostics.rc":
+        "target/product/ps4/system/vendor/etc/init/suspend_diagnostics.rc",
+    "system/vendor/etc/init/touchpad-inhibitor-service.rc":
+        "target/product/ps4/system/vendor/etc/init/touchpad-inhibitor-service.rc",
+    "system/vendor/etc/init/hal_desktop_charge_control_default.rc":
+        "target/product/ps4/system/vendor/etc/init/hal_desktop_charge_control_default.rc",
+    "system/vendor/etc/init/storage_metrics_service.rc":
+        "target/product/ps4/system/vendor/etc/init/storage_metrics_service.rc",
+    "system/vendor/etc/init/android.hardware.health-service.android-desktop.rc":
+        "target/product/ps4/system/vendor/etc/init/android.hardware.health-service.android-desktop.rc",
     "system/vendor/etc/init/android.hardware.camera.provider@2.7-service-legacy-wrapper.rc":
         "target/product/ps4/system/vendor/etc/init/android.hardware.camera.provider@2.7-service-legacy-wrapper.rc",
     "system/vendor/etc/init/android.hardware.camera.provider-usb-service.android-desktop.rc":
@@ -45,6 +60,10 @@ ARTIFACTS = {
         "target/product/ps4/system/vendor/lib64/gbm/dri_gbm.so",
     "system/vendor/lib64/hw/vulkan.radeon.so":
         "target/product/ps4/system/vendor/lib64/hw/vulkan.radeon.so",
+    "system/vendor/lib64/libcrypto.so":
+        "target/product/ps4/system/vendor/lib64/libcrypto.so",
+    "system/vendor/lib64/libssl.so":
+        "target/product/ps4/system/vendor/lib64/libssl.so",
     "system/vendor/etc/permissions/android.hardware.camera.external.xml":
         "target/product/ps4/system/vendor/etc/permissions/android.hardware.camera.external.xml",
     "system/vendor/lib64/android.hardware.camera.device-V1-ndk.so":

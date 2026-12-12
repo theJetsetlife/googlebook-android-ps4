@@ -325,6 +325,11 @@ def main():
                         help="scan cache keyed by file hash and tool hash")
     parser.add_argument("--cas-root", type=Path, default=(Path(os.environ["BOOT28_CAS"]) if os.environ.get("BOOT28_CAS") else None),
                         help="content-addressed store: cache recompile results across releases and builds")
+    parser.add_argument("--apex-boringssl", action="store_true",
+                        help="replace the x86-64-v3 BoringSSL in the Google APEXes listed in "
+                             "boot28_eng_apex_boringssl.py with the source-built pair and re-sign them")
+    parser.add_argument("--apex-key-dir", type=Path,
+                        help="engineering APEX key directory for --apex-boringssl")
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--avbtool", type=Path, required=True)
     parser.add_argument("--fec", type=Path, required=True,
@@ -617,6 +622,45 @@ def main():
             "selinux_label": label.decode(),
         })
 
+    apex_boringssl = None
+    if args.apex_boringssl:
+        import boot28_eng_apex_boringssl as boringssl
+        from boot28_eng_apex_signing import archive_path
+        from boot28_eng_provenance import EngEvidence
+        if args.apex_key_dir is None:
+            raise SystemExit("--apex-boringssl requires --apex-key-dir")
+        key_dir = args.apex_key_dir.resolve(strict=True)
+        evidence = EngEvidence(args.aosp_out, args.build_evidence)
+        sources = {payload: evidence.require_artifact("target/product/ps4/" + built)
+                   for payload, built in boringssl.SOURCES.items()}
+        erofs_tools = [shutil.which(str(tool)) for tool in (args.fsck_erofs, args.mkfs_erofs)]
+        if None in erofs_tools:
+            raise SystemExit("EROFS tools unavailable for the APEX BoringSSL repack")
+        records = []
+        with boringssl.temporary_directory(output) as temporary:
+            tools = boringssl.unpack_signing_tools(archive_path(evidence), Path(temporary) / "tools")
+            for name in sorted(boringssl.PACKAGES):
+                destination = tree / "system/apex" / name
+                if not destination.is_file() or destination.is_symlink():
+                    raise SystemExit(f"Selected APEX missing from the system tree: {name}")
+                relative = destination.relative_to(tree).as_posix()
+                original = destination.lstat()
+                label = captured_or_native_label(destination, relative, captured_xattrs)
+                built, record = boringssl.repack(
+                    destination, sources, key_dir, tools, args.avbtool,
+                    erofs_tools[0], erofs_tools[1], output / "apex-boringssl")
+                write_replacement(built, destination, relative=relative, uid=original.st_uid,
+                                  gid=original.st_gid, mode=stat.S_IMODE(original.st_mode),
+                                  label=label, captured_xattrs=captured_xattrs,
+                                  label_is_native=label_is_native)
+                if sha256(destination) != record["output_sha256"]:
+                    raise SystemExit(f"Repacked APEX was not staged intact: {name}")
+                record["selinux_label"] = label.decode()
+                records.append(record)
+                print(f"APEX BoringSSL replaced: {name}", flush=True)
+        boringssl.write_ledger(output / "apex-boringssl.json", records)
+        apex_boringssl = boringssl.make_ledger(records)
+
     isa_targets = list(args.jaguar_isa_rewrite)
     isa_precomputed = {}
     if args.jaguar_isa_rewrite_all:
@@ -745,6 +789,7 @@ def main():
         "arm64_native_bridge": native_bridge_report,
         "jaguar_isa_rewrites": isa_rewrites,
         "static_recompile": static_recompile["summary"] if static_recompile else None,
+        "apex_boringssl": apex_boringssl,
         "static_recompile_cache": dict(recompile.LAST_STATS) if static_recompile else None,
         "host_selinux_xattr_handling": xattr_mode,
         "erofs_metadata_roundtrip": "passed; uid/gid/mode/content/mtime/xattrs match staged tree",
