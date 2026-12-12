@@ -123,13 +123,13 @@ python3 scripts/stage-boot28-ps4-product.py --aosp-root "$AOSP_ROOT" \
 
 Full cleanroom reproduction requires the Googlebook Ruby base image, its partition images and the physical
 `GBVENDOR` image. They are extracted from Google's official Googlebook recovery image for the codename `ruby`
-(a signed `android-desktop` recovery image, build 16452207). Download it yourself; it is Google's proprietary
+(a signed `android-desktop` recovery image, build 17068098; the frozen candidates below used 16452207). Download it yourself; it is Google's proprietary
 software and is **not distributed** with this repository or its releases:
 
 ```bash
 mkdir -p "$HOME/GB01/recovery"
 curl -fL --retry 5 -C - \
-  https://dl.google.com/device/recovery/ruby-user/16452207/recovery.zip \
+  https://dl.google.com/device/recovery/ruby-user/17068098/recovery.zip \
   -o "$HOME/GB01/recovery/ruby-recovery.zip"
 unzip -o "$HOME/GB01/recovery/ruby-recovery.zip" -d "$HOME/GB01/recovery"
 ```
@@ -163,6 +163,27 @@ the immutable source inputs for candidate construction. A missing image,
 wrong chunk, or hash mismatch stops verification; do not substitute a
 different Ruby build. The bundle contains no AVB or ADB private keys and does
 not replace the separate local userdebug public-key staging step above.
+
+### Moving the G01 inputs to a newer Ruby release
+
+`sources.json` pins the current recovery image (`recovery`) and the previous one (`recovery_previous`). G01 reads its
+twelve source partitions from a local manifest named by `BOOT28_G01_SOURCE_INPUTS`. To move from one Ruby release to
+the next:
+
+```bash
+# carry the GB01 base disk over: partitions equal to the old release are replaced, GB01's own changes are kept
+python3 scripts/boot28-rebase-ruby-disk.py --gb01 GB01-android.raw \
+  --old-ruby old-recovery.raw --new-ruby new-recovery.raw \
+  --out GB01-new.raw --report rebase-report.json
+# record every source partition with its offset and hash, checked byte for byte against the disk
+python3 scripts/boot28-g01-source-inputs.py --raw GB01-new.raw \
+  --partitions extracted-partitions/ --gbvendor GBVENDOR.img --out source-inputs.json
+```
+
+The super partition layout may change between releases. `scripts/boot28_eng_lp_geometry.py` lists every reviewed
+layout and refuses any other; add a new release's layout there after reviewing it. The ramdisk retention policy
+(`ps4-eng-ramdisk-retention.json`) names the release's `init_boot` hash, and the development vbmeta keeps the source
+vbmeta's rollback index.
 
 Create a later versioned bundle from a reviewed candidate with:
 

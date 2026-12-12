@@ -4,6 +4,13 @@
     "revision": "a8936fd33e50efda3f1b36e332ab30b67b709ab1"
   },
   "recovery": {
+    "url": "https://dl.google.com/device/recovery/ruby-user/17068098/recovery.zip",
+    "build": "17068098 / CL3B.260622.301.R2",
+    "zip_sha256": "080aebdb4a0e823b9d3735c7334046cc49cc292fcb73609c34ab4cf377d250f3",
+    "raw_sha256": "8e261724a752b5d9518b0ce845ae518e90458464610ac0138630eaaeb283b869",
+    "raw_bytes": 19069493760
+  },
+  "recovery_previous": {
     "url": "https://dl.google.com/device/recovery/ruby-user/16452207/recovery.zip",
     "build": "16452207 / CL3B.260622.271.R1",
     "zip_sha256": "3c4dc7f636f29a1207e71d001fd2864aa20ce8354faecd2ef1ae47582b977f6c",
