@@ -123,7 +123,14 @@
       "lib64/hw/gralloc.minigbm.so": "replace",
       "lib64/hw/mapper.minigbm.so": "replace",
       "lib64/libminigbm_gralloc.so": "replace",
-      "lib64/libminigbm_gralloc4_utils.so": "replace"
+      "lib64/libminigbm_gralloc4_utils.so": "replace",
+      "lib64/egl/libEGL_mesa.so": "add",
+      "lib64/egl/libGLESv1_CM_mesa.so": "add",
+      "lib64/egl/libGLESv2_mesa.so": "add",
+      "lib64/libgallium_dri.so": "add",
+      "lib64/libgbm_mesa.so": "add",
+      "lib64/gbm/dri_gbm.so": "add",
+      "lib64/hw/vulkan.radeon.so": "add"
     },
     "vendor": {
       "bin/crossystem": "replace",
@@ -147,7 +154,14 @@
       "lib64/hw/gralloc.minigbm.so": "replace",
       "lib64/hw/mapper.minigbm.so": "replace",
       "lib64/libminigbm_gralloc.so": "replace",
-      "lib64/libminigbm_gralloc4_utils.so": "replace"
+      "lib64/libminigbm_gralloc4_utils.so": "replace",
+      "lib64/egl/libEGL_mesa.so": "add",
+      "lib64/egl/libGLESv1_CM_mesa.so": "add",
+      "lib64/egl/libGLESv2_mesa.so": "add",
+      "lib64/libgallium_dri.so": "add",
+      "lib64/libgbm_mesa.so": "add",
+      "lib64/gbm/dri_gbm.so": "add",
+      "lib64/hw/vulkan.radeon.so": "add"
     }
   }
 }

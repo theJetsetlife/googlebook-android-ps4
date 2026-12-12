@@ -54,7 +54,7 @@ def snapshot(raw,w):
     with tempfile.TemporaryDirectory(prefix='gb25-offline-') as td:
         m=Path(td);v.run('mount','-t','erofs','-o','loop,ro,nosuid,nodev,noexec',backup,m)
         try:
-            check(sha(m/'build.prop')==v.PROP and all(sha(m/k)==x for k,x in v.OLD.items()),'Wrong Ruby vendor')
+            check(sha(m/'build.prop') in v.PROP_HASHES and all(sha(m/k)==x for k,x in v.OLD.items()),'Wrong Ruby vendor')
             v.run('cp','-a','--preserve=all',str(m)+'/.',tree);count=v.repair_copy_metadata(m,tree)
         finally:v.run('umount',m)
     check(os.getxattr(tree/'lib64/libminigbm_gralloc.so','security.selinux').rstrip(b'\0')==b'u:object_r:same_process_hal_file:s0','Missing SP-HAL label')

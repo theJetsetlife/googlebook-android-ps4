@@ -19,6 +19,10 @@ DEX2OAT_TARGET_INSTRUCTION_SET_FEATURES := ssse3,sse4.1,sse4.2,avx,popcnt
 TARGET_NO_BOOTLOADER := true
 TARGET_NO_KERNEL := true
 
+# ro.hwui.use_vulkan: HWUI renders with GL on Mesa RadeonSI until RADV is verified on
+# the PS4 GPU (see device.mk).
+TARGET_USES_VULKAN := false
+
 # Android's ARM64 native bridge runs ARM64 app code on the x86_64 Jaguar
 # platform. The final system candidate verifies the donor bridge ELF, exported
 # NativeBridgeItf, binfmt handlers, and guest runtime files. Physical app/JNI

@@ -156,7 +156,10 @@ def meson_build(meson,src,build,cross,opts,dest,jobs,env):
  run('ninja','-C',build,'-j',jobs,env=env);run(meson,'install','-C',build,'--no-rebuild',env={**env,'DESTDIR':str(dest)})
 
 
-PROP='79d3f689f4df0deda4493f2be37436ea713b34dc14c36363e46c3de4968b96bd'
+# Reviewed Ruby vendor build.prop files. 17068098 changes only the build identity and patch level; the
+# graphics properties props() switches and the minigbm/GBM libraries in OLD are identical in both releases.
+PROPS_BY_RELEASE={'16452207':'79d3f689f4df0deda4493f2be37436ea713b34dc14c36363e46c3de4968b96bd','17068098':'bf3ce593dac02b75169ca7ff58e217bd877f0fb837f967215678732fc921bc29'}
+PROP_HASHES=set(PROPS_BY_RELEASE.values())
 OLD={'lib64/libminigbm_gralloc.so':'d48536951fd0e9643e71a5c8843e90833ce3e212e182782185470e2fbbfad673','lib64/libgbm.so':'64a0f2537a5917822cb3f538dc74229e7ccf4ca45a30265bb97f742678ba294e'}
 # virgl is for QEMU virtio-gpu-gl diagnostics only; PS4 images use GALLIUM.
 GALLIUM='radeonsi,softpipe'
@@ -197,7 +200,7 @@ def vendor_elfs(v):
     if f.read(4)==b'\x7fELF':yield p
 
 def stage(v,mini,mesa,out,backend,provenance):
- v=v.resolve();out=out.resolve();check(not out.exists(),'Candidate exists');check(not any(out.is_relative_to(p.resolve()) for p in (v,mini,mesa)),'Output inside input');check(sha(v/'build.prop')==PROP,'Wrong Ruby build.prop');check(all(sha(v/n)==h for n,h in OLD.items()),'Wrong stock minigbm library')
+ v=v.resolve();out=out.resolve();check(not out.exists(),'Candidate exists');check(not any(out.is_relative_to(p.resolve()) for p in (v,mini,mesa)),'Output inside input');check(sha(v/'build.prop') in PROP_HASHES,'Wrong Ruby build.prop');check(all(sha(v/n)==h for n,h in OLD.items()),'Wrong stock minigbm library')
  files={n:mini/Path(n).name for n in OLD}
  # Mesa Android install uses vendor/lib64/egl and hw; use exact actual paths, not desktop distro layouts.
  for p in sorted((mesa/'lib64').rglob('*')):
@@ -329,7 +332,7 @@ def prepare_mesa(root,archive,patchdir,patches):
 def validate_vendor(v):
  check(v.is_dir(),'Vendor directory not found: '+str(v))
  try:
-  check(sha(v/'build.prop')==PROP,'Expected unmodified Ruby 16452207 build.prop')
+  check(sha(v/'build.prop') in PROP_HASHES,'Expected an unmodified, reviewed Ruby vendor build.prop')
   check(all(sha(v/n)==h for n,h in OLD.items()),'Expected original Ruby minigbm and GBM libraries')
   check((v/'bin').is_dir() and (v/'lib64').is_dir(),'Incomplete vendor tree')
   result={n:sha(v/n) for n in ['build.prop',*OLD,'lib64/libc++.so','lib64/libcutils.so','lib64/libdmabufheap.so']}
@@ -390,7 +393,7 @@ def verify_candidate(out,key):
 def main():
  p=argparse.ArgumentParser(description=__doc__)
  p.add_argument('--work',type=Path,default=Path.home()/'GB01/graphics-build',help='Download cache and build workspace; existing BOOT25 build directory supported')
- p.add_argument('--vendor',type=Path,help='Readable, original Ruby 16452207 vendor tree (required for build)')
+ p.add_argument('--vendor',type=Path,help='Readable, original Ruby vendor tree (a release in PROPS_BY_RELEASE) (required for build)')
  p.add_argument('--out',type=Path,help='Candidate directory; default WORK/candidate')
  p.add_argument('--api-level',type=int,choices=(35,37),default=DEFAULT_API,help='Android platform API; default 35 preserves the historical build profile; API 37 requires explicit NDK r30')
  p.add_argument('--ndk',type=Path,help='Existing NDK supporting the selected API; API 37 requires r30 30.0.16248370')

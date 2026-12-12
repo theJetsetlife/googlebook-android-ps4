@@ -119,6 +119,16 @@ python3 scripts/stage-boot28-ps4-product.py --aosp-root "$AOSP_ROOT" \
 
 `--write-local-manifest` records hashes for the three required local Ruby reference files; it does not copy them into AOSP. The manifest's `imports` list must remain empty until each binary or proprietary asset has passed its own compatibility review. The staging script's first invocation is check-only; `--apply` performs the explicit source-tree write. Do not substitute another ADB key or commit `device/sony/ps4/adb_keys`, `local-imports.json`, or private credentials. See the product README for Fish commands and the local asset checks.
 
+### Stage the PS4 GPU driver
+
+Mesa is compiled with the NDK and enters the AOSP build as pinned vendor modules (see [Mesa provenance](MESA-PROVENANCE.md#vendor-integration-for-the-eng-image)). After building the API 37 graphics candidate, stage it; G01 refuses to compile if the staged files differ from the pins.
+
+```bash
+python3 scripts/stage-boot28-mesa-prebuilts.py stage \
+  --candidate "$BOOT28_MESA_API37_OUT" --aosp "$AOSP_ROOT"
+python3 scripts/stage-boot28-mesa-prebuilts.py check --aosp "$AOSP_ROOT"
+```
+
 ## Acquire the required Googlebook/Ruby image bundle
 
 Full cleanroom reproduction requires the Googlebook Ruby base image, its partition images and the physical

@@ -1,0 +1,96 @@
+// PS4 Mesa 26.3.1 vendor libraries (RadeonSI EGL/GLES, GBM, RADV), compiled for API 37 by
+// googlebook/boot25/build-graphics.py and pinned in prebuilts.json. scripts/stage-boot28-mesa-prebuilts.py
+// copies this file and the pinned binaries to vendor/boot28/mesa in the AOSP tree.
+//
+// The binaries are installed unmodified (no strip) so the vendor image carries the pinned bytes.
+// Their dynamic dependencies are checked over the assembled image by the image link gate, so
+// Soong's per-module ELF check is off.
+
+cc_prebuilt_library_shared {
+    name: "boot28_libEGL_mesa",
+    stem: "libEGL_mesa",
+    vendor: true,
+    compile_multilib: "64",
+    srcs: ["lib64/egl/libEGL_mesa.so"],
+    relative_install_path: "egl",
+    strip: {
+        none: true,
+    },
+    check_elf_files: false,
+}
+
+cc_prebuilt_library_shared {
+    name: "boot28_libGLESv1_CM_mesa",
+    stem: "libGLESv1_CM_mesa",
+    vendor: true,
+    compile_multilib: "64",
+    srcs: ["lib64/egl/libGLESv1_CM_mesa.so"],
+    relative_install_path: "egl",
+    strip: {
+        none: true,
+    },
+    check_elf_files: false,
+}
+
+cc_prebuilt_library_shared {
+    name: "boot28_libGLESv2_mesa",
+    stem: "libGLESv2_mesa",
+    vendor: true,
+    compile_multilib: "64",
+    srcs: ["lib64/egl/libGLESv2_mesa.so"],
+    relative_install_path: "egl",
+    strip: {
+        none: true,
+    },
+    check_elf_files: false,
+}
+
+cc_prebuilt_library_shared {
+    name: "boot28_libgallium_dri",
+    stem: "libgallium_dri",
+    vendor: true,
+    compile_multilib: "64",
+    srcs: ["lib64/libgallium_dri.so"],
+    strip: {
+        none: true,
+    },
+    check_elf_files: false,
+}
+
+cc_prebuilt_library_shared {
+    name: "boot28_libgbm_mesa",
+    stem: "libgbm_mesa",
+    vendor: true,
+    compile_multilib: "64",
+    srcs: ["lib64/libgbm_mesa.so"],
+    strip: {
+        none: true,
+    },
+    check_elf_files: false,
+}
+
+cc_prebuilt_library_shared {
+    name: "boot28_dri_gbm",
+    stem: "dri_gbm",
+    vendor: true,
+    compile_multilib: "64",
+    srcs: ["lib64/gbm/dri_gbm.so"],
+    relative_install_path: "gbm",
+    strip: {
+        none: true,
+    },
+    check_elf_files: false,
+}
+
+cc_prebuilt_library_shared {
+    name: "boot28_vulkan_radeon",
+    stem: "vulkan.radeon",
+    vendor: true,
+    compile_multilib: "64",
+    srcs: ["lib64/hw/vulkan.radeon.so"],
+    relative_install_path: "hw",
+    strip: {
+        none: true,
+    },
+    check_elf_files: false,
+}

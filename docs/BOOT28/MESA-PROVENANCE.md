@@ -128,6 +128,23 @@ The API 37 wrapper completed the complete targeted build and Android staging nor
 
 These hashes identify a build candidate, not an Android system image. The bundle includes the original Ruby `build.prop` and the locally built Minigbm pair alongside Mesa libraries. Proprietary inputs and generated outputs remain outside Git.
 
+## Vendor integration for the ENG image
+
+Ruby ships no Mesa: its vendor partition selects ANGLE on the Intel Vulkan driver, neither of which can run on the PS4 GPU. Without an EGL driver SurfaceFlinger aborts at start ("couldn't find an OpenGL ES implementation"), which is what the first ENG hardware boots showed. The ENG image therefore adds seven Mesa libraries to both vendor partitions:
+
+| Vendor path | Role |
+|---|---|
+| `lib64/egl/libEGL_mesa.so`, `libGLESv1_CM_mesa.so`, `libGLESv2_mesa.so` | EGL and GLES, selected by `ro.hardware.egl=mesa` |
+| `lib64/libgallium_dri.so` | RadeonSI Gallium driver |
+| `lib64/libgbm_mesa.so`, `lib64/gbm/dri_gbm.so` | GBM, loaded by minigbm's amdgpu backend for tiled allocations |
+| `lib64/hw/vulkan.radeon.so` | RADV, selected by `ro.hardware.vulkan=radeon` |
+
+The libraries come from `scripts/build-boot28-mesa-api37.sh`, which now accepts the Ruby 17068098 vendor `build.prop` as a second reviewed release (the graphics properties and the minigbm/GBM libraries the builder checks are identical in both releases). Their SHA-256 values are pinned in [`mesa/26.3.1/aosp/prebuilts.json`](../../mesa/26.3.1/aosp/prebuilts.json). `scripts/stage-boot28-mesa-prebuilts.py stage` copies the pinned files and [`Android.bp`](../../mesa/26.3.1/aosp/Android.bp) to `vendor/boot28/mesa` in the AOSP tree, where they become vendor modules installed unmodified; the G01 preflight runs `check` before and after compilation, and the vendor component policy requires all seven on both vendor partitions. `device/sony/ps4/device.mk` sets the EGL and Vulkan selections, GLES 3.2 and the GL RenderEngine backend; HWUI stays on GL (`TARGET_USES_VULKAN := false`) until RADV is verified on the PS4 GPU.
+
+Five of the seven files are byte-identical to the API 37 candidate above. `libgallium_dri.so` and `vulkan.radeon.so` differ because they embed elfutils source paths that include the build work directory; a prefix map would make them independent of it.
+
+Ruby's vendor file contexts label the EGL, GLES and Gallium paths `same_process_hal_file`. `libgbm_mesa.so`, `gbm/dri_gbm.so` and `vulkan.radeon.so` have no specific label yet; per the device policy notes, labels are added from observed AVC records.
+
 ## Firmware and local-only inputs
 
 The Mesa compile and install contain no GPU firmware. The inspected `vendor-stage-native/firmware` tree also had no files named for AMDGPU, Liverpool, or Gladius. PS4 AMDGPU firmware is a separate kernel/runtime input and must be supplied from an authorized local source; its exact payloads and hashes are not established by this Mesa report.
@@ -184,7 +201,7 @@ The existing builder records its inputs in `build-inputs.json`, validates cached
 
 ## Remaining validation
 
-- Confirm the normalized API 37 RADV HAL is staged exactly once and validate its Android linker namespace and VINTF integration.
+- Confirm SurfaceFlinger loads `libEGL_mesa.so` on the PS4 and validate the Android linker namespace of the Mesa libraries on hardware.
 - Validate DMA-BUF allocation, RadeonSI GLES rendering, RADV device initialization, HWC3 legacy KMS presentation, fences, and recovery in QEMU.
 - Validate physical Liverpool/Gladius rendering, HDMI scanout, Ruby desktop startup, and frame pacing on PS4 hardware.
 

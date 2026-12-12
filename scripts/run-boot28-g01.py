@@ -167,6 +167,15 @@ def verify_parity(directory):
     print("PASS: Exact cleanroom source parity")
 
 
+def verify_mesa():
+    # The PS4 GPU driver libraries are pinned binaries staged outside the device tree.
+    run([
+        sys.executable,
+        REPO / "scripts/stage-boot28-mesa-prebuilts.py",
+        "check", "--aosp", ROOT,
+    ])
+
+
 def lock_contents():
     paths = set()
 
@@ -190,6 +199,7 @@ def lock_contents():
         "--cached", "--others", "--exclude-standard",
         "--", "scripts", "tests", "patches/aosp17",
         "device/sony/ps4",
+        "mesa/26.3.1",
     ], capture=True)
 
     for name in inventory.splitlines():
@@ -451,6 +461,7 @@ def main():
 
     source = verify_sources()
     product = verify_product()
+    verify_mesa()
 
     verify_parity(directory)
 
@@ -543,6 +554,8 @@ def main():
         verify_product() == product,
         "Staged product changed during compilation",
     )
+
+    verify_mesa()
 
     verify_sources()
 

@@ -21,8 +21,29 @@ PRODUCT_PACKAGES += \
 
 # PS4 AMDGPU currently exposes legacy KMS. HWC3's patched legacy backend is
 # selected with overlays disabled, while Minigbm uses a verified linear scanout
-# fallback. Mesa GBM and any Ruby-native allocator libraries remain separate
-# integration inputs and are not replaced by these packages.
+# fallback.
+#
+# Mesa 26.3.1 (RadeonSI EGL/GLES, GBM and RADV) is the PS4 GPU driver. Ruby ships
+# ANGLE on Intel Vulkan, which cannot run here, so the vendor partition selects
+# Mesa. The libraries are pinned prebuilts staged at vendor/boot28/mesa (see
+# mesa/26.3.1/aosp). minigbm's amdgpu backend allocates through libgbm_mesa.so.
+# SurfaceFlinger and HWUI use the GL renderer until RADV is verified on Liverpool
+# (HWUI through TARGET_USES_VULKAN in BoardConfig.mk).
+PRODUCT_PACKAGES += \
+    boot28_libEGL_mesa \
+    boot28_libGLESv1_CM_mesa \
+    boot28_libGLESv2_mesa \
+    boot28_libgallium_dri \
+    boot28_libgbm_mesa \
+    boot28_dri_gbm \
+    boot28_vulkan_radeon
+
+PRODUCT_VENDOR_PROPERTIES += \
+    ro.hardware.egl=mesa \
+    ro.hardware.vulkan=radeon \
+    ro.opengles.version=196610 \
+    debug.renderengine.backend=skiaglthreaded
+
 PRODUCT_VENDOR_PROPERTIES += \
     dalvik.vm.isa.x86_64.variant=generic \
     ro.bionic.cpu_variant=generic \

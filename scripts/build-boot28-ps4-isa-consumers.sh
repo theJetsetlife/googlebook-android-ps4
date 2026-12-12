@@ -116,6 +116,13 @@ TARGETS=(libprotobuf-cpp-full libprotobuf-cpp-lite pbtombstone service.increment
   out/target/product/ps4/system/vendor/lib64/hw/mapper.minigbm.so
   out/target/product/ps4/system/vendor/lib64/libminigbm_gralloc.so
   out/target/product/ps4/system/vendor/lib64/libminigbm_gralloc4_utils.so
+  out/target/product/ps4/system/vendor/lib64/egl/libEGL_mesa.so
+  out/target/product/ps4/system/vendor/lib64/egl/libGLESv1_CM_mesa.so
+  out/target/product/ps4/system/vendor/lib64/egl/libGLESv2_mesa.so
+  out/target/product/ps4/system/vendor/lib64/libgallium_dri.so
+  out/target/product/ps4/system/vendor/lib64/libgbm_mesa.so
+  out/target/product/ps4/system/vendor/lib64/gbm/dri_gbm.so
+  out/target/product/ps4/system/vendor/lib64/hw/vulkan.radeon.so
 )
 
 R01_TARGETS=(
@@ -172,6 +179,8 @@ TARGETS+=(vendor.google.desktop.ec-executor.ps4)
 TARGETS+=(crossystem.ps4)
 # AOSP external camera provider and its feature and VINTF files.
 TARGETS+=(android.hardware.camera.provider-V1-external-service android.hardware.camera.provider.external.ps4.xml android.hardware.camera.external.ps4.xml)
+# Pinned Mesa vendor libraries staged at vendor/boot28/mesa (mesa/26.3.1/aosp).
+TARGETS+=(boot28_libEGL_mesa boot28_libGLESv1_CM_mesa boot28_libGLESv2_mesa boot28_libgallium_dri boot28_libgbm_mesa boot28_dri_gbm boot28_vulkan_radeon)
 
 {
   printf 'recorded_utc_start=%s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
@@ -355,6 +364,13 @@ ARTIFACTS=(
   target/product/ps4/system/vendor/bin/hw/vendor.google.desktop.ec-executor
   target/product/ps4/system/vendor/etc/init/ec-executor.rc
   target/product/ps4/system/vendor/etc/vintf/manifest/vendor.google.desktop.ec-executor.xml
+  target/product/ps4/system/vendor/lib64/egl/libEGL_mesa.so
+  target/product/ps4/system/vendor/lib64/egl/libGLESv1_CM_mesa.so
+  target/product/ps4/system/vendor/lib64/egl/libGLESv2_mesa.so
+  target/product/ps4/system/vendor/lib64/libgallium_dri.so
+  target/product/ps4/system/vendor/lib64/libgbm_mesa.so
+  target/product/ps4/system/vendor/lib64/gbm/dri_gbm.so
+  target/product/ps4/system/vendor/lib64/hw/vulkan.radeon.so
   target/product/ps4/system/etc/bpf/bpfRingbufProg.bpf
   target/product/ps4/system/etc/bpf/memevents/bpfMemEventsTest.bpf
   target/product/ps4/system/lib64/bootstrap/libc.so

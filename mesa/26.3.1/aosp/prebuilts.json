@@ -1,0 +1,35 @@
+{
+  "builder": "googlebook/boot25/build-graphics.py --backend native --api-level 37",
+  "files": {
+    "lib64/egl/libEGL_mesa.so": {
+      "sha256": "1dc4746095bc407a7b20eda0e3d563f4c943e4f0e80c261b8f2974d397b40af6",
+      "size": 431072
+    },
+    "lib64/egl/libGLESv1_CM_mesa.so": {
+      "sha256": "c4027e9e15619516872f15418c2a8e6c8de4b0d57ba8362589c6014d46de46d7",
+      "size": 33376
+    },
+    "lib64/egl/libGLESv2_mesa.so": {
+      "sha256": "5e91b3a8b4b2254b24f09c1ed932660273c31e4993922732acf05cacfb6a7a57",
+      "size": 81648
+    },
+    "lib64/gbm/dri_gbm.so": {
+      "sha256": "acd256d219db9bd6a240f5c0610fd2d8fa88631b959e3978360431cfca736fe3",
+      "size": 180248
+    },
+    "lib64/hw/vulkan.radeon.so": {
+      "sha256": "fc786aa146052eaf8647c90300308b0af2c16da1e281db6f4c6bcd3ca23737e3",
+      "size": 20256089
+    },
+    "lib64/libgallium_dri.so": {
+      "sha256": "984e28b4d1fecb074dc6ab5d314c6aadc784a10eb832dc9ba44cadb79d0fa976",
+      "size": 27682864
+    },
+    "lib64/libgbm_mesa.so": {
+      "sha256": "af1fcb2a33b49f701f697a8660ae6f338a422e202474be4a12ade31ef5c54e09",
+      "size": 86344
+    }
+  },
+  "format": "BOOT28-mesa-prebuilts-v1",
+  "vendor_build_prop_sha256": "bf3ce593dac02b75169ca7ff58e217bd877f0fb837f967215678732fc921bc29"
+}

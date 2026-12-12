@@ -31,6 +31,20 @@ ARTIFACTS = {
         "target/product/ps4/system/vendor/etc/init/android.hardware.camera.provider-V1-external-service.rc",
     "system/vendor/etc/vintf/manifest/android.hardware.camera.provider.external.xml":
         "target/product/ps4/system/vendor/etc/vintf/manifest/android.hardware.camera.provider.external.xml",
+    "system/vendor/lib64/egl/libEGL_mesa.so":
+        "target/product/ps4/system/vendor/lib64/egl/libEGL_mesa.so",
+    "system/vendor/lib64/egl/libGLESv1_CM_mesa.so":
+        "target/product/ps4/system/vendor/lib64/egl/libGLESv1_CM_mesa.so",
+    "system/vendor/lib64/egl/libGLESv2_mesa.so":
+        "target/product/ps4/system/vendor/lib64/egl/libGLESv2_mesa.so",
+    "system/vendor/lib64/libgallium_dri.so":
+        "target/product/ps4/system/vendor/lib64/libgallium_dri.so",
+    "system/vendor/lib64/libgbm_mesa.so":
+        "target/product/ps4/system/vendor/lib64/libgbm_mesa.so",
+    "system/vendor/lib64/gbm/dri_gbm.so":
+        "target/product/ps4/system/vendor/lib64/gbm/dri_gbm.so",
+    "system/vendor/lib64/hw/vulkan.radeon.so":
+        "target/product/ps4/system/vendor/lib64/hw/vulkan.radeon.so",
     "system/vendor/etc/permissions/android.hardware.camera.external.xml":
         "target/product/ps4/system/vendor/etc/permissions/android.hardware.camera.external.xml",
     "system/vendor/lib64/android.hardware.camera.device-V1-ndk.so":

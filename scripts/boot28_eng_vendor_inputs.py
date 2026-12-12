@@ -51,7 +51,20 @@ NATIVE_SERVICES = {
     "lib64/camera.device-external-impl.so",
 }
 
-VENDOR_ARTIFACTS = GRAPHICS_ARTIFACTS | SERVICE_OVERRIDES | NATIVE_SERVICES
+# PS4 GPU driver: Mesa 26.3.1 (RadeonSI EGL/GLES, GBM backend, RADV), pinned prebuilts installed by the
+# AOSP build from vendor/boot28/mesa. Ruby ships no Mesa (it uses ANGLE on Intel Vulkan), so both vendor
+# partitions add them; without an EGL driver SurfaceFlinger aborts at start.
+MESA_ARTIFACTS = {
+    "lib64/egl/libEGL_mesa.so",
+    "lib64/egl/libGLESv1_CM_mesa.so",
+    "lib64/egl/libGLESv2_mesa.so",
+    "lib64/libgallium_dri.so",
+    "lib64/libgbm_mesa.so",
+    "lib64/gbm/dri_gbm.so",
+    "lib64/hw/vulkan.radeon.so",
+}
+
+VENDOR_ARTIFACTS = GRAPHICS_ARTIFACTS | SERVICE_OVERRIDES | NATIVE_SERVICES | MESA_ARTIFACTS
 
 PROPERTY_PATHS = {
     "build.prop",
@@ -210,6 +223,13 @@ def verify_vendor_inputs(args):
     if missing:
         raise EvidenceError(
             f"Incomplete PS4 native services: {sorted(missing)}"
+        )
+
+    missing = MESA_ARTIFACTS - targets
+
+    if missing:
+        raise EvidenceError(
+            f"Incomplete PS4 GPU driver: {sorted(missing)}"
         )
 
     return {

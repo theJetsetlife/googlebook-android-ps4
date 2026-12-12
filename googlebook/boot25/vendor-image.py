@@ -3,7 +3,7 @@
 import argparse, hashlib, json, os, re, shutil, stat, subprocess, tempfile
 from pathlib import Path
 from boot21_reference import sha,check,FILES
-from stage_graphics import OLD,PROP,CAM,camera,props,validate_elf
+from stage_graphics import OLD,PROP_HASHES,CAM,camera,props,validate_elf
 PARTUUID='4ab7c002-7400-4bab-b412-43cbd52b9fb1'
 LABEL='GBVENDOR';CHUNK=8*1024*1024
 
@@ -97,7 +97,7 @@ def snapshot(w,resume=False):
  with tempfile.TemporaryDirectory(prefix='gb25-vendor-') as t:
   m=Path(t);run('mount','-t','erofs','-o','ro,nosuid,nodev,noexec',d,m)
   try:
-   check(sha(m/'build.prop')==PROP,'Unexpected Ruby build');check(all(sha(m/n)==x for n,x in OLD.items()),'Unexpected stock graphics libraries')
+   check(sha(m/'build.prop') in PROP_HASHES,'Unexpected Ruby build');check(all(sha(m/n)==x for n,x in OLD.items()),'Unexpected stock graphics libraries')
    if not resume:run('cp','-a','--preserve=all',str(m)+'/.',tree)
    count=repair_copy_metadata(m,tree)
   finally:run('umount',m)
@@ -135,7 +135,7 @@ def compress_fit(tmp,tree,limit):
  raise RuntimeError('No LZ4HC candidate fits: '+ '; '.join(results)+'. No disk write. Preserve all staged files; do not truncate.')
 
 def make_image(w,candidate,disable_camera):
- root();m,b=load_snapshot(w);stock=w/'vendor-stock';check(sha(stock/'build.prop')==PROP,'Stock tree modified');manifest=json.loads((candidate/'manifest.json').read_text());check(manifest['format']=='GB01-BOOT25' and manifest['stock']==OLD and manifest['backend'] in ('native','linear'),'Invalid candidate manifest');files=manifest['files'];check('build.prop' in files and set(OLD)<=set(files),'Incomplete candidate');
+ root();m,b=load_snapshot(w);stock=w/'vendor-stock';check(sha(stock/'build.prop') in PROP_HASHES,'Stock tree modified');manifest=json.loads((candidate/'manifest.json').read_text());check(manifest['format']=='GB01-BOOT25' and manifest['stock']==OLD and manifest['backend'] in ('native','linear'),'Invalid candidate manifest');files=manifest['files'];check('build.prop' in files and set(OLD)<=set(files),'Incomplete candidate');
  for n,h in files.items():
   p=safe_dest(candidate,n);check(p.is_file() and sha(p)==h['sha256'],'Candidate changed: '+n)
   check(n in OLD or n=='build.prop' or n=='etc/libdrm/amdgpu.ids' or (n.startswith('lib64/') and re.fullmatch(r'(?:lib(?:EGL_mesa|GLESv1_CM_mesa|GLESv2_mesa|gallium_dri|gbm_mesa)\.so|vulkan\.(?:radeon|radv)\.so)(?:\.\d+)*|dri_gbm\.so',Path(n).name)),'Unexpected candidate path: '+n)

@@ -6,7 +6,10 @@ def sha(p):
  with Path(p).open("rb") as f:return hashlib.file_digest(f,"sha256").hexdigest()
 def check(v,m):
  if not v:raise RuntimeError(m)
-PROP='79d3f689f4df0deda4493f2be37436ea713b34dc14c36363e46c3de4968b96bd'
+# Reviewed Ruby vendor build.prop files. 17068098 changes only the build identity and patch level; the
+# graphics properties props() switches and the minigbm/GBM libraries in OLD are identical in both releases.
+PROPS_BY_RELEASE={'16452207':'79d3f689f4df0deda4493f2be37436ea713b34dc14c36363e46c3de4968b96bd','17068098':'bf3ce593dac02b75169ca7ff58e217bd877f0fb837f967215678732fc921bc29'}
+PROP_HASHES=set(PROPS_BY_RELEASE.values())
 OLD={'lib64/libminigbm_gralloc.so':'d48536951fd0e9643e71a5c8843e90833ce3e212e182782185470e2fbbfad673','lib64/libgbm.so':'64a0f2537a5917822cb3f538dc74229e7ccf4ca45a30265bb97f742678ba294e'}
 REQUIRED={'libEGL_mesa.so','libGLESv1_CM_mesa.so','libGLESv2_mesa.so','libgallium_dri.so','libgbm_mesa.so'}
 PROPS={'ro.hardware.egl':('angle','mesa'),'ro.gfx.angle.supported':('true','false'),'ro.hwui.use_vulkan':('true','false'),'debug.renderengine.vulkan':('true','false'),'debug.renderengine.backend':('','skiaglthreaded'),'debug.renderengine.graphite_desktop_optin':('true','false'),'debug.sf.renderengine_gpu_stats':('true','false'),'vendor.hwc.drm.enable_color_pipeline':('true','false'),'vendor.hwc.drm.persistent_hdr':('true','false'),'vendor.hwc.use_log_gamma_lut':('true','false'),'ro.hardware.vulkan':('intel','radeon')}
@@ -44,7 +47,7 @@ def vendor_elfs(v):
     if f.read(4)==b'\x7fELF':yield p
 
 def _stage_normalized(v,mini,mesa,out,backend,provenance):
- v=v.resolve();out=out.resolve();check(not out.exists(),'Candidate exists');check(not any(out.is_relative_to(p.resolve()) for p in (v,mini,mesa)),'Output inside input');check(sha(v/'build.prop')==PROP,'Wrong Ruby build.prop');check(all(sha(v/n)==h for n,h in OLD.items()),'Wrong stock minigbm library')
+ v=v.resolve();out=out.resolve();check(not out.exists(),'Candidate exists');check(not any(out.is_relative_to(p.resolve()) for p in (v,mini,mesa)),'Output inside input');check(sha(v/'build.prop') in PROP_HASHES,'Wrong Ruby build.prop');check(all(sha(v/n)==h for n,h in OLD.items()),'Wrong stock minigbm library')
  files={n:mini/Path(n).name for n in OLD}
  # Mesa Android install uses vendor/lib64/egl and hw; use exact actual paths, not desktop distro layouts.
  for p in sorted((mesa/'lib64').rglob('*')):
@@ -140,7 +143,7 @@ def stage(v,mini,mesa,out,backend,provenance):
  check(backend in ('native','linear'),'Invalid backend')
  check(not out.exists(),'Candidate exists: '+str(out))
  check(not any(out.is_relative_to(p) or p.is_relative_to(out) for p in (v,mini,mesa)),'Output and inputs must be separate')
- check(sha(v/'build.prop')==PROP,'Wrong Ruby build.prop')
+ check(sha(v/'build.prop') in PROP_HASHES,'Wrong Ruby build.prop')
  check(all(sha(v/n)==h for n,h in OLD.items()),'Wrong stock minigbm library')
  out.parent.mkdir(parents=True,exist_ok=True)
  with tempfile.TemporaryDirectory(prefix='.gb25-layout-',dir=out.parent) as td:
