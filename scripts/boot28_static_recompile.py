@@ -95,6 +95,72 @@ def is_freestanding_image(path):
     return not kinds & {2, 3, 4, 7}  # PT_DYNAMIC, PT_INTERP, PT_NOTE, PT_TLS
 
 
+INTEGRITY_SYMBOLS = (b"BORINGSSL_integrity_test",)
+
+
+def has_integrity_self_check(path):
+    """True for a module that verifies a hash of its own code when it loads: a BoringSSL FIPS module.
+
+    Such a library (libcrypto.so in /system and /vendor) hashes its own text and rodata in its power-on self
+    test and aborts with "FIPS integrity test failed" if one byte differs; boringssl_self_test then reboots the
+    device (reboot_on_failure). It is therefore never rewritten. It picks its AVX2 and BMI2 paths at run time
+    from CPUID, so on Jaguar they are not taken, and anything else is served by the kernel emulator. Recomputing
+    the embedded hash so that a modified module passes would falsify the self check and is not done.
+
+    Detected by a defined (not imported) dynamic or static symbol BORINGSSL_integrity_test."""
+    try:
+        with open(path, "rb") as stream:
+            head = stream.read(64)
+            if len(head) < 64 or head[:4] != b"\x7fELF" or head[4] != 2:
+                return False
+            shoff, = struct.unpack_from("<Q", head, 0x28)
+            shentsize, shnum = struct.unpack_from("<HH", head, 0x3A)
+            if not shoff or not shnum or shentsize < 64:
+                return False
+            stream.seek(shoff)
+            table = stream.read(shentsize * shnum)
+            if len(table) < shentsize * shnum:
+                return False
+            sections = [struct.unpack_from("<IIQQQQIIQQ", table, k * shentsize) for k in range(shnum)]
+            for _name, kind, _flags, _addr, offset, size, link, _info, _align, entsize in sections:
+                if kind not in (2, 11) or link >= shnum or entsize < 24:  # SHT_SYMTAB, SHT_DYNSYM
+                    continue
+                strtab = sections[link]
+                stream.seek(strtab[4])
+                names = stream.read(strtab[5])
+                wanted = set()
+                for symbol in INTEGRITY_SYMBOLS:
+                    at = names.find(symbol + b"\0")
+                    while at != -1:
+                        if at == 0 or names[at - 1] == 0:
+                            wanted.add(at)
+                        at = names.find(symbol + b"\0", at + 1)
+                if not wanted:
+                    continue
+                stream.seek(offset)
+                symbols = stream.read(size)
+                for k in range(0, len(symbols) - 23, entsize):
+                    name, = struct.unpack_from("<I", symbols, k)
+                    shndx, = struct.unpack_from("<H", symbols, k + 6)
+                    if name in wanted and shndx != 0:  # defined here, not imported
+                        return True
+    except (OSError, struct.error):
+        return False
+    return False
+
+
+def integrity_checked_modules(tree):
+    """Relative paths of the x86-64 modules elf_files() leaves out because they check their own integrity."""
+    found = []
+    for directory, names, files in os.walk(tree):
+        names.sort()
+        for name in sorted(files):
+            path = os.path.join(directory, name)
+            if is_x86_64_elf(path) and has_integrity_self_check(path):
+                found.append(os.path.relpath(path, tree).replace(os.sep, "/"))
+    return found
+
+
 def freestanding_images(tree):
     """Relative paths of the x86-64 images elf_files() leaves out, for the ledger and reports."""
     found = []
@@ -110,13 +176,14 @@ def freestanding_images(tree):
 def elf_files(tree):
     """Relative POSIX paths of every x86-64 ELF under `tree` that Linux loads as a process or library, sorted.
 
-    Hard links are listed once; freestanding images (see is_freestanding_image) are left out."""
+    Hard links are listed once; freestanding images (see is_freestanding_image) and modules that check their own
+    integrity (see has_integrity_self_check) are left out."""
     seen, found = set(), []
     for directory, names, files in os.walk(tree):
         names.sort()
         for name in sorted(files):
             path = os.path.join(directory, name)
-            if not is_x86_64_elf(path) or is_freestanding_image(path):
+            if not is_x86_64_elf(path) or is_freestanding_image(path) or has_integrity_self_check(path):
                 continue
             status = os.stat(path)
             if status.st_nlink > 1:
@@ -221,6 +288,9 @@ def rewrite_many(items, jobs=4, cas=None):
     Raises SystemExit naming every file that failed.
     """
     items = [(str(a), str(b), str(c)) for a, b, c in items]
+    refused = sorted(source for source, _, _ in items if has_integrity_self_check(source))
+    if refused:
+        raise SystemExit("Refusing to rewrite modules that check their own integrity: " + ", ".join(refused))
     tools = tool_hash()
     reports, keys, pending = {}, {}, []
     stats = {"files": len(items), "cache_hits": 0, "cache_misses": 0, "seconds_rewriting": 0.0}
@@ -293,10 +363,12 @@ def summarize(entries):
     }
 
 
-def make_ledger(partition, entries):
+def make_ledger(partition, entries, unmodified=()):
+    """`unmodified` lists the modules left byte-for-byte as built because they check their own integrity."""
     return {"schema": SCHEMA, "tool_sha256": tool_hash(), "partition": partition,
             "summary": summarize(entries),
-            "files": sorted(entries, key=lambda e: e["path"])}
+            "files": sorted(entries, key=lambda e: e["path"]),
+            "unmodified_integrity_modules": sorted(unmodified)}
 
 
 def merge_ledgers(ledgers):
@@ -304,8 +376,11 @@ def merge_ledgers(ledgers):
     for ledger in ledgers:
         for entry in ledger["files"]:
             entries.append(dict(entry, path="%s:%s" % (ledger["partition"], entry["path"])))
+    unmodified = sorted("%s:%s" % (ledger["partition"], path)
+                        for ledger in ledgers for path in ledger.get("unmodified_integrity_modules", ()))
     return {"schema": SCHEMA, "tool_sha256": tool_hash(), "partition": "image",
-            "summary": summarize(entries), "files": sorted(entries, key=lambda e: e["path"])}
+            "summary": summarize(entries), "files": sorted(entries, key=lambda e: e["path"]),
+            "unmodified_integrity_modules": unmodified}
 
 
 def residual_baseline(ledger):
@@ -323,7 +398,10 @@ def check_ledger(ledger, baseline=None):
       that is not in the baseline may leave none. Fewer is always fine.
     """
     problems = []
+    unmodified = {path.split(":", 1)[-1] for path in ledger.get("unmodified_integrity_modules", ())}
     for entry in ledger["files"]:
+        if entry["path"].split(":", 1)[-1] in unmodified and entry.get("status") == "rewritten":
+            problems.append("%s checks its own integrity but was rewritten" % entry["path"])
         if entry["remaining_bmi2"]:
             problems.append("%s keeps %d BMI2 instruction(s)" % (entry["path"], entry["remaining_bmi2"]))
     if baseline is not None:

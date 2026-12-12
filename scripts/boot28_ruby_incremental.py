@@ -40,7 +40,8 @@ def process_release(store, manifest, trees, jobs, scratch):
     tools = recompile.tool_hash()
     result = {"elf64x86": 0, "scan_hits": 0, "scan_misses": 0, "with_sites": 0, "rewrite_hits": 0,
               "rewrite_misses": 0, "scan_seconds": 0.0, "rewrite_seconds": 0.0, "sites_found": 0,
-              "left_for_emulator": 0, "remaining_bmi2": 0, "output_sha256": {}, "freestanding_images": []}
+              "left_for_emulator": 0, "remaining_bmi2": 0, "output_sha256": {}, "freestanding_images": [],
+              "integrity_checked_modules": []}
     by_label = {}
     for path, entry in manifest["entries"].items():
         if entry.get("kind") == "elf64x86" and "!/" not in path:  # nested APEX binaries are reported, not rewritten
@@ -49,7 +50,9 @@ def process_release(store, manifest, trees, jobs, scratch):
     for label, items in sorted(by_label.items()):
         standalone = [r for r, _ in items if recompile.is_freestanding_image(os.path.join(trees[label], r))]
         result["freestanding_images"] += ["%s/%s" % (label, r) for r in standalone]
-        items = [(r, d) for r, d in items if r not in standalone]
+        checked = [r for r, _ in items if recompile.has_integrity_self_check(os.path.join(trees[label], r))]
+        result["integrity_checked_modules"] += ["%s/%s" % (label, r) for r in checked]
+        items = [(r, d) for r, d in items if r not in standalone and r not in checked]
         result["elf64x86"] += len(items)
         for _, digest in items:
             hit = os.path.isfile(os.path.join(store.scan_dir, "%s.%s.json" % (digest, tools[:16])))

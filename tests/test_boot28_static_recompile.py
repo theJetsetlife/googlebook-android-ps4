@@ -29,6 +29,24 @@ def elf_header(machine=62, elf_class=2, endian=1):
     return bytes(head)
 
 
+def module_with_symbol(name, defined=True, kind=11):
+    """A minimal ELF64 shared object whose symbol table (kind 11 = .dynsym, 2 = .symtab) holds `name`."""
+    strtab = b"\x00" + name + b"\x00"
+    symbols = b"\x00" * 24 + struct.pack("<IBBHQQ", 1, 0x12, 0, 7 if defined else 0, 0x1000, 16)
+    head = bytearray(elf_header())
+    struct.pack_into("<H", head, 16, 3)  # ET_DYN
+    data_at = 64
+    strtab_at = data_at
+    symbols_at = strtab_at + len(strtab)
+    shoff = symbols_at + len(symbols)
+    struct.pack_into("<Q", head, 0x28, shoff)
+    struct.pack_into("<HHH", head, 0x3A, 64, 3, 0)
+    sections = b"\x00" * 64
+    sections += struct.pack("<IIQQQQIIQQ", 0, 3, 0, 0, strtab_at, len(strtab), 0, 0, 1, 0)
+    sections += struct.pack("<IIQQQQIIQQ", 0, kind, 0, 0, symbols_at, len(symbols), 1, 1, 8, 24)
+    return bytes(head) + strtab + symbols + sections
+
+
 def entry(path, left=0, bmi2=0, found=10):
     return {"path": path, "status": "rewritten", "input_sha256": "a", "output_sha256": "b",
             "sites_found": found, "rewritten_by_stub": found - left, "rewritten_in_place": 0,
@@ -74,6 +92,22 @@ class DiscoveryTests(unittest.TestCase):
         self.write("bin/snapuserd", image(2, [6, 1, 4, 7, 0x6474E551]))  # static bionic executable: a process
         self.assertEqual(recompile.elf_files(self.root), ["bin/snapuserd", "bin/static_tool", "lib64/b.so"])
         self.assertEqual(recompile.freestanding_images(self.root), ["etc/vm/guest.elf"])
+
+    def test_modules_that_check_their_own_integrity_are_left_out(self):
+        self.write("lib64/libcrypto.so", module_with_symbol(b"BORINGSSL_integrity_test"))
+        self.write("lib64/libstatic.so", module_with_symbol(b"BORINGSSL_integrity_test", kind=2))
+        self.write("bin/self_test", module_with_symbol(b"BORINGSSL_integrity_test", defined=False))
+        self.write("lib64/libother.so", module_with_symbol(b"BORINGSSL_integrity_test_x"))
+        self.assertEqual(recompile.elf_files(self.root), ["bin/self_test", "lib64/libother.so"])
+        self.assertEqual(recompile.integrity_checked_modules(self.root),
+                         ["lib64/libcrypto.so", "lib64/libstatic.so"])
+
+    def test_rewriter_refuses_an_integrity_checked_module(self):
+        module = self.write("lib64/libcrypto.so", module_with_symbol(b"BORINGSSL_integrity_test"))
+        with self.assertRaises(SystemExit) as raised:
+            recompile.rewrite_many([(module, self.root / "out.so", self.root / "out.json")], jobs=1)
+        self.assertIn("libcrypto.so", str(raised.exception))
+        self.assertFalse((self.root / "out.so").exists())
 
     def test_hard_links_are_listed_once(self):
         first = self.write("lib64/a.so", elf_header())
@@ -167,6 +201,19 @@ class GateTests(unittest.TestCase):
             recompile.make_ledger("system", [entry("lib64/a.so")]),
             recompile.make_ledger("vendor", [entry("lib64/a.so")])])
         self.assertEqual([e["path"] for e in merged["files"]], ["system:lib64/a.so", "vendor:lib64/a.so"])
+
+    def test_integrity_checked_modules_are_recorded_and_never_rewritten(self):
+        clean = recompile.make_ledger("vendor", [entry("lib64/libssl.so")], ["lib64/libcrypto.so"])
+        self.assertEqual(clean["unmodified_integrity_modules"], ["lib64/libcrypto.so"])
+        self.assertEqual(recompile.check_ledger(clean), [])
+        broken = recompile.make_ledger("vendor", [entry("lib64/libcrypto.so")], ["lib64/libcrypto.so"])
+        problems = recompile.check_ledger(broken)
+        self.assertEqual(len(problems), 1)
+        self.assertIn("checks its own integrity", problems[0])
+        merged = recompile.merge_ledgers([recompile.make_ledger("system", [], ["lib64/libcrypto.so"]), broken])
+        self.assertEqual(merged["unmodified_integrity_modules"],
+                         ["system:lib64/libcrypto.so", "vendor:lib64/libcrypto.so"])
+        self.assertEqual(len(recompile.check_ledger(merged)), 1)
 
     def test_cli_check_exit_status(self):
         with tempfile.TemporaryDirectory() as directory:

@@ -278,7 +278,8 @@ def main():
     if args.jaguar_isa_rewrite_all:
         static_ledger = recompile.make_ledger("vendor", [
             recompile.ledger_entry(entry["path"].removeprefix("/vendor/"), entry, "rewritten")
-            for entry in isa_records])
+            for entry in isa_records],
+            recompile.integrity_checked_modules(tree))
         (output / "jaguar-isa" / "static-recompile-ledger.json").write_text(
             json.dumps(static_ledger, indent=1, sort_keys=True) + "\n")
         if static_ledger["summary"]["remaining_bmi2"]:

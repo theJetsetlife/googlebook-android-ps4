@@ -644,7 +644,8 @@ def main():
     if args.jaguar_isa_rewrite_all:
         static_recompile = recompile.make_ledger("system", [
             recompile.ledger_entry(record["path"], record, record["status"])
-            for record in isa_rewrites if "sites_found" in record])
+            for record in isa_rewrites if "sites_found" in record],
+            recompile.integrity_checked_modules(tree))
         (output / "jaguar-isa" / "static-recompile-ledger.json").write_text(
             json.dumps(static_recompile, indent=1, sort_keys=True) + "\n")
         if static_recompile["summary"]["remaining_bmi2"]:

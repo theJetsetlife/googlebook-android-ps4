@@ -89,3 +89,12 @@ Two files are not recompile targets: `system_ext/etc/vm/trusty_vm/desktop_trusty
 no dynamic section, no note, no TLS); Linux never runs them as processes, and rewriting them would only break
 their signatures. `boot28_static_recompile.is_freestanding_image` identifies them and the reports list them.
 A static Android executable such as `snapuserd` keeps its Android ident note and is recompiled.
+
+BoringSSL FIPS modules are not recompile targets either: `system/lib64/libcrypto.so` and
+`vendor/lib64/libcrypto.so` define `BORINGSSL_integrity_test` and hash their own code in the power-on self
+test. A rewritten byte makes `boringssl_self_test` abort with "FIPS integrity test failed", and init then reboots
+the device (`reboot_on_failure`). The PS4 hardware boot of the first G01 image for 17068098 stopped there.
+`boot28_static_recompile.has_integrity_self_check` identifies these modules, `rewrite_many` refuses them, and the
+ledgers list them as `unmodified_integrity_modules`; the G01 gate fails if one of them appears as rewritten. They
+choose their AVX2 and BMI2 code at run time from CPUID, so on Jaguar those paths are not taken. The embedded hash is
+never recomputed: a modified module that passes its own integrity test would be a falsified self check.
