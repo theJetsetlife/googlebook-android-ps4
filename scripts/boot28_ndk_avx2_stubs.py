@@ -454,7 +454,9 @@ def gen_scalar(op, operands, target):
     scratch = next((r for r in ("r10", "r11", "r9", "r8") if r not in taken), None)
     if scratch is None:
         raise Unsupported("no scratch register")
-    saved = ["rax", "rcx", "rdx", scratch]
+    # The prologue parks the flags in saved[0] before the memory operand is read, so saved[0] must be a
+    # register the operand does not use: the scratch. rax, rcx and rdx keep their values until the spill.
+    saved = [scratch, "rax", "rcx", "rdx"]
     lines = scalar_prologue(saved)
     if op in PERM_ELEMENT:
         idx, data = src1, src2

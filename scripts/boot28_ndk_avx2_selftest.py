@@ -124,6 +124,11 @@ def cases(quick):
             out.append((op, [mem, "%ymm6", "%ymm6"]))
         out.append((op, ["RIP+0", "%ymm3", "%ymm5"]))
         out.append((op, ["0x10(%r10)", "%ymm3", "%ymm5"]))
+        # memory addressed through the registers the stub saves and computes with
+        out.append((op, ["(%rax)", "%ymm2", "%ymm3"]))
+        out.append((op, ["0x18(%rax)", "%ymm1", "%ymm8"]))
+        out.append((op, ["(%rax,%rcx,2)", "%ymm2", "%ymm3"]))
+        out.append((op, ["(%rdx,%rcx,2)", "%ymm4", "%ymm4"]))
     for op in ("vpmaskmovd", "vpmaskmovq"):
         for m, d in ((2, 3), (4, 4), (9, 1), (15, 0)):
             for mem in MEMS:
@@ -322,6 +327,8 @@ def build(tests, workdir):
             prefix += "mov %r8,%rax;"
         if re.search(r"%r10\b", joined):
             prefix += "mov %r8,%r10;"
+        if re.search(r"%rdx\b", joined):
+            prefix += "mov %r8,%rdx;"
         if re.search(r"%rcx\b", joined):
             prefix += "mov $4,%ecx;"
         asm.append("HARNESS t%d_o, \"%s%s\"" % (k, prefix, original))
