@@ -59,6 +59,26 @@ PRODUCT_SYSTEM_PROPERTIES += \
     persist.logd.logpersistd.size=32 \
     persist.logd.logpersistd.rotate_kbytes=4096
 
+# Platform settings that Ruby's system build.prop carries and the donor vendor
+# userspace depends on. The desktop audio HAL registers its IModule/bluetooth
+# instance only when bluetooth.hfp.software_datapath.enabled is true, while its
+# VINTF fragment and audio policy XML always declare that module: without the
+# property audioserver waits for it forever and system_server aborts when
+# SoundTrigger cannot reach the audio policy service.
+PRODUCT_SYSTEM_PROPERTIES += \
+    bluetooth.hfp.software_datapath.enabled=true \
+    bluetooth.sco.managed_by_audio=true \
+    bluetooth.power.suspend.hid_wake_up.enabled=true \
+    audio.timecheck.timeout_duration_ms=3500 \
+    audio.timecheck.second_chance_duration_ms=2500 \
+    persist.sys.settings.enable_desktop_ui=true \
+    persist.sys.fuse.passthrough.enable=true \
+    dalvik.vm.boot-dex2oat-threads=4 \
+    dalvik.vm.dex2oat-threads=4 \
+    dalvik.vm.background-dex2oat-threads=4 \
+    ro.surface_flinger.set_idle_timer_ms=1000 \
+    ro.system_settings.service.disable_parallelize_onbootphase=true
+
 # Select Berberis for 64-bit ARM apps on this x86_64-only PS4 product.
 # The native bridge and matching ARM64 runtime are carried from the Ruby system
 # donor and are checked again when the final system candidate is assembled.
