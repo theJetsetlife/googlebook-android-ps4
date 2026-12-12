@@ -1,9 +1,13 @@
 {
   "format": "BOOT28-Ruby-ramdisk-retention-v1",
-  "source_init_boot_sha256": "668c1263e7fefdb8f3a82ae1b62ff2ce0fa42943d20e683f28fb2704f603c0df",
+  "source_init_boot_sha256": "d98a9897d4fe4b619e515440830b4c8483158635be3450d328a7a59bc2d8bed0",
   "retained_entries": {},
   "strategy": "complete-native-eng-ramdisk",
   "original_partition_size_bytes": 8388608,
   "original_boot_header_version": 4,
-  "original_kernel_size_bytes": 0
+  "original_kernel_size_bytes": 0,
+  "superseded_source_init_boot_sha256": {
+    "16452207": "668c1263e7fefdb8f3a82ae1b62ff2ce0fa42943d20e683f28fb2704f603c0df"
+  },
+  "source_ruby_build": "17068098"
 }

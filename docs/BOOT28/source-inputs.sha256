@@ -42,7 +42,7 @@ d287b2d53b448a37a0bdd5cfbfb3e07857b3bca355e8e164226bfd9d62eb4e94  docs/BOOT28/en
 cbcef39fecc33a62d1c2a38de8f4767a811934cc75d03d42a83bc8d2437a0e69  docs/BOOT28/eng-component-policy.template.json
 a8cb13381285f17eea6a3a8c16400417685f746268700fc99367587d2a0334ed  docs/BOOT28/ps4-eng-efi-fs-config.json
 94621089ee1490fa0d01977ccf7ba786765bae9bc1be322849ec36cf55b4ab16  docs/BOOT28/ps4-eng-efi-library-pool.json
-74dc0004ed6578727c2a503f9d4b13d768a45e12920f2c6b66bdefb3495c0279  docs/BOOT28/ps4-eng-ramdisk-retention.json
+bded788819b48ba792cf9d46319debca3d951bc91fe50255b979768252e95eab  docs/BOOT28/ps4-eng-ramdisk-retention.json
 efed59ce0ffe6003ff180b0396299e1f3e3e29db24419cb1ed295943f50817ae  docs/BOOT28/qemu/qemu-11.1.3-osxsave.patch
 d5729bd244c92afb07696bfbc0be8896a4b3853da1d7ab971b86cacbdaee586c  docs/BOOT28/qemu/qemu-11.1.3-vaes-cpuid.patch
 ff794500c1e2c7128477c8f2a890be36704b89b7f89dc44704047de96002820a  docs/BOOT28/ruby-image-bundle-candidate016-2026-12-05.json
