@@ -18,9 +18,11 @@ import subprocess
 import sys
 
 
-PARTITION_SIZE = 1_133_674_496
+# system_a takes the size of the source release's partition, checked against the reviewed layouts.
 EPOCH = 1_230_768_000
 SCRIPT_DIR = Path(__file__).resolve().parent
+sys.path.insert(0, str(SCRIPT_DIR))
+from boot28_eng_lp_geometry import known_sizes  # noqa: E402
 BERBERIS_PROPERTIES = {
     "ro.dalvik.vm.native.bridge": "libndk_translation.so",
     "ro.dalvik.vm.isa.arm64": "x86_64",
@@ -699,6 +701,9 @@ def main():
         }, indent=2))
     shutil.rmtree(verify_tree)
 
+    partition_size = args.system_partition.stat().st_size
+    if partition_size not in known_sizes("system_a"):
+        raise SystemExit("Source system_a size differs from every reviewed Ruby system_a partition")
     image = output / "system-a-avb.img"
     shutil.copyfile(raw_image, image)
     salt = hashlib.sha256((sha256(raw_image) + "\n" + "\n".join(
@@ -706,12 +711,12 @@ def main():
     environment = os.environ.copy()
     environment["PATH"] = str(args.fec.parent) + os.pathsep + environment.get("PATH", "")
     avb_command = ["python3", args.avbtool, "add_hashtree_footer", "--image", image,
-                   "--partition_name", "system", "--partition_size", str(PARTITION_SIZE),
+                   "--partition_name", "system", "--partition_size", str(partition_size),
                    "--hash_algorithm", "sha256", "--salt", salt]
     print("+", " ".join(map(str, avb_command)), flush=True)
     subprocess.run(avb_command, check=True, env=environment)
-    if image.stat().st_size != PARTITION_SIZE:
-        raise SystemExit(f"AVB system candidate is {image.stat().st_size} bytes, expected {PARTITION_SIZE}")
+    if image.stat().st_size != partition_size:
+        raise SystemExit(f"AVB system candidate is {image.stat().st_size} bytes, expected {partition_size}")
 
     avb_info = subprocess.check_output(
         ["python3", args.avbtool, "info_image", "--image", str(image)], text=True)
@@ -742,7 +747,7 @@ def main():
         "static_recompile_cache": dict(recompile.LAST_STATS) if static_recompile else None,
         "host_selinux_xattr_handling": xattr_mode,
         "erofs_metadata_roundtrip": "passed; uid/gid/mode/content/mtime/xattrs match staged tree",
-        "partition_size_bytes": PARTITION_SIZE,
+        "partition_size_bytes": partition_size,
         "replacements": replacement_records,
         "additions": addition_records,
         "erofs_image": {

@@ -16,15 +16,42 @@ SUPER_OFFSET = 1458176 * SECTOR
 SUPER_SIZE = 12884901888
 METADATA_REGION = 1048576
 
-EXPECTED = {
-    "system_a": (2048, 1133674496),
-    "system_b": (2217984, 4406931456),
-    "vendor_a": (10825728, 387108864),
-    "product_a": (11583488, 1971519488),
-    "system_ext_a": (15435776, 252346368),
-    "system_dlkm_a": (15929344, 9232384),
-    "vendor_dlkm_a": (15947776, 18096128),
+# The exact super layouts of the reviewed Ruby releases, (start sector, bytes) per logical partition. The
+# assembled image keeps the source release's layout, so a source with any other layout is refused.
+LAYOUTS = {
+    "16452207": {
+        "system_a": (2048, 1133674496),
+        "system_b": (2217984, 4406931456),
+        "vendor_a": (10825728, 387108864),
+        "product_a": (11583488, 1971519488),
+        "system_ext_a": (15435776, 252346368),
+        "system_dlkm_a": (15929344, 9232384),
+        "vendor_dlkm_a": (15947776, 18096128),
+    },
+    "17068098": {
+        "system_a": (2048, 1134948352),
+        "system_b": (2220032, 4407029760),
+        "vendor_a": (10827776, 480358400),
+        "product_a": (11767808, 1975693312),
+        "system_ext_a": (15628288, 252407808),
+        "system_dlkm_a": (16121856, 9248768),
+        "vendor_dlkm_a": (16140288, 18096128),
+    },
 }
+EXPECTED = LAYOUTS["16452207"]
+
+
+def known_sizes(partition):
+    """Every reviewed size of one logical partition."""
+    return {table[partition][1] for table in LAYOUTS.values()}
+
+
+def release_of(layout):
+    """The reviewed release whose layout this is, or None."""
+    for release, table in LAYOUTS.items():
+        if all(tuple(layout.get(p, ())) == e for p, e in table.items()):
+            return release
+    return None
 
 EMPTY = {
     "vendor_b",
@@ -102,11 +129,9 @@ def validate_layout(layout):
             "Overlapping logical extents",
         )
 
-    for partition, expected in EXPECTED.items():
-        require(
-            tuple(layout[partition]) == expected,
-            f"Unsupported logical geometry: {partition}",
-        )
+    if release_of(layout) is None:
+        differing = sorted(p for p, e in EXPECTED.items() if tuple(layout[p]) != e)
+        require(False, f"Unsupported logical geometry: {differing[0]}")
 
 
 def decode_geometry(data):

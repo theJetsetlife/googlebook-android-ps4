@@ -10,7 +10,10 @@ import unittest
 from boot28_eng_lp_geometry import (
     EXPECTED,
     EMPTY,
+    LAYOUTS,
     checked_digest,
+    known_sizes,
+    release_of,
     validate_layout,
 )
 
@@ -25,6 +28,22 @@ class LogicalGeometryTests(unittest.TestCase):
 
     def test_valid_geometry(self):
         validate_layout(self.layout)
+
+    def test_every_reviewed_release_layout_is_accepted(self):
+        for release, table in LAYOUTS.items():
+            layout = {**table, **{name: (0, 0) for name in EMPTY}}
+            validate_layout(layout)
+            self.assertEqual(release_of(layout), release)
+
+    def test_a_layout_mixing_two_releases_is_refused(self):
+        newer = LAYOUTS["17068098"]
+        self.layout["system_dlkm_a"] = newer["system_dlkm_a"]
+        self.layout["vendor_dlkm_a"] = newer["vendor_dlkm_a"]
+        with self.assertRaises(ValueError):
+            validate_layout(self.layout)
+
+    def test_known_sizes_cover_every_release(self):
+        self.assertEqual(known_sizes("vendor_a"), {387108864, 480358400})
 
     def test_missing_partition(self):
         del self.layout["system_b"]

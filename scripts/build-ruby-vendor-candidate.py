@@ -18,10 +18,13 @@ import subprocess
 import sys
 
 
-PARTITION_SIZE = 387_108_864
+# vendor_a takes the size of the source release's partition (read from its AVB footer and checked
+# against the reviewed layouts in boot28_eng_lp_geometry).
 GBVENDOR_PARTITION_SIZE = 380_633_088
 EPOCH = 1_230_768_000
 SCRIPT_DIR = Path(__file__).resolve().parent
+sys.path.insert(0, str(SCRIPT_DIR))
+from boot28_eng_lp_geometry import known_sizes  # noqa: E402
 
 _HELPERS_SPEC = importlib.util.spec_from_file_location(
     "boot28_vendor_image_helpers", SCRIPT_DIR / "build-product-partition-candidate.py")
@@ -167,10 +170,10 @@ def main():
         args.fec = args.fec.expanduser().resolve(strict=True)
         if not args.fec.is_file():
             raise SystemExit(f"Expected a regular fec tool: {args.fec}")
-    partition_size = (GBVENDOR_PARTITION_SIZE if is_gbvendor else PARTITION_SIZE)
-    if (source_image.stat().st_size > partition_size if is_gbvendor
-            else source_image.stat().st_size != partition_size):
-        raise SystemExit("Source vendor image size differs from the declared Ruby partition")
+    if is_gbvendor and source_image.stat().st_size > GBVENDOR_PARTITION_SIZE:
+        raise SystemExit("Source GBVENDOR image is larger than its partition")
+    if not is_gbvendor and source_image.stat().st_size not in known_sizes("vendor_a"):
+        raise SystemExit("Source vendor image size differs from every reviewed Ruby vendor_a partition")
     replacements = [parse_replacement(item) for item in args.replacement]
     additions = [parse_replacement(item) for item in args.addition]
     upserts = [parse_replacement(item) for item in args.upsert]
@@ -190,7 +193,7 @@ def main():
         avb_info = run(["python3", args.avbtool, "info_image", "--image",
                         source_image], capture=True).stdout
         avb = parse_vendor_avb(avb_info)
-        if avb["partition_size"] != PARTITION_SIZE:
+        if avb["partition_size"] != source_image.stat().st_size:
             raise SystemExit("Source AVB footer has an unexpected vendor partition size")
     erofs_info = subprocess.check_output(
         ["dump.erofs", "-s", str(source_image)], text=True)
@@ -532,13 +535,13 @@ def main():
     environment = os.environ.copy()
     environment["PATH"] = str(args.fec.parent) + os.pathsep + environment.get("PATH", "")
     avb_command = ["python3", args.avbtool, "add_hashtree_footer", "--image", image,
-                   "--partition_name", "vendor", "--partition_size", str(PARTITION_SIZE),
+                   "--partition_name", "vendor", "--partition_size", str(avb["partition_size"]),
                    "--hash_algorithm", avb["hash_algorithm"], "--salt", salt,
                    "--algorithm", "NONE", "--fec_num_roots", str(avb["fec_num_roots"])]
     for key, value in avb["properties"]:
         avb_command += ["--prop", f"{key}:{value}"]
     run(avb_command, env=environment)
-    if image.stat().st_size != PARTITION_SIZE:
+    if image.stat().st_size != avb["partition_size"]:
         raise SystemExit("Rebuilt vendor AVB image does not match its original LP partition size")
     # avbtool resolves a hashtree descriptor's partition image by its logical
     # partition name (vendor.img), even when the input carries the -a suffix.
@@ -565,7 +568,7 @@ def main():
         "vendor_erofs": str(raw_image),
         "vendor_erofs_sha256": sha256(raw_image),
         "vendor_erofs_size_bytes": raw_image.stat().st_size,
-        "partition_size_bytes": PARTITION_SIZE,
+        "partition_size_bytes": avb["partition_size"],
         "filesystem_uuid": filesystem_uuid,
         "mount_point": "/vendor",
         "host_selinux_xattr_handling": (

@@ -23,12 +23,11 @@ SECTOR = 512
 RAW_SIZE = 19_786_646_016
 SUPER_START_SECTOR = 1_458_176
 SUPER_SIZE = 12_884_901_888
-SYSTEM_A_START_SECTOR = 2_048
-SYSTEM_A_SIZE = 1_133_674_496
-VENDOR_A_START_SECTOR = 10_825_728
-VENDOR_A_SIZE = 387_108_864
-PRODUCT_A_START_SECTOR = 11_583_488
-PRODUCT_A_SIZE = 1_971_519_488
+# system_a, vendor_a and product_a: start sector and size come from the source image's LP metadata in
+# main(), which read_lp_layout only accepts for a reviewed Ruby release (boot28_eng_lp_geometry.LAYOUTS).
+SYSTEM_A_START_SECTOR = SYSTEM_A_SIZE = None
+VENDOR_A_START_SECTOR = VENDOR_A_SIZE = None
+PRODUCT_A_START_SECTOR = PRODUCT_A_SIZE = None
 VBMETA_A_START_SECTOR = 27_942_912
 VBMETA_A_SIZE = 4 * 1024 * 1024
 GBVENDOR_START_SECTOR = 37_378_048
@@ -185,6 +184,8 @@ def logical_partition_range(lpdump, super_image, partition_name):
 
 
 def main():
+    global SYSTEM_A_START_SECTOR, SYSTEM_A_SIZE, VENDOR_A_START_SECTOR, VENDOR_A_SIZE
+    global PRODUCT_A_START_SECTOR, PRODUCT_A_SIZE
     from boot28_logging_partition import (
         GBLOG_SIZE,
         GBLOG_START_SECTOR,
@@ -253,6 +254,11 @@ def main():
             raise SystemExit(f"Expected a regular init_boot image: {args.init_boot_image}")
     if args.source_image.stat().st_size != RAW_SIZE:
         raise SystemExit(f"Unexpected source image size: {args.source_image.stat().st_size}")
+    from boot28_eng_lp_geometry import read_lp_layout as source_lp_layout
+    source_layout = source_lp_layout(args.source_image)["partitions"]
+    SYSTEM_A_START_SECTOR, SYSTEM_A_SIZE = source_layout["system_a"]
+    VENDOR_A_START_SECTOR, VENDOR_A_SIZE = source_layout["vendor_a"]
+    PRODUCT_A_START_SECTOR, PRODUCT_A_SIZE = source_layout["product_a"]
     if args.system_image.stat().st_size != SYSTEM_A_SIZE:
         raise SystemExit("system_a image does not fill its declared LP partition capacity")
     if args.vendor_image.stat().st_size != VENDOR_A_SIZE:

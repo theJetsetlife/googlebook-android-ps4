@@ -243,7 +243,7 @@ class ProductExtentTests(unittest.TestCase):
         with mock.patch.object(ASSEMBLER, "run", return_value=output):
             start_sector, size = ASSEMBLER.logical_partition_range("lpdump", "super.img", "product_a")
         self.assertEqual(start_sector, 11583488)
-        self.assertEqual(size, ASSEMBLER.PRODUCT_A_SIZE)
+        self.assertEqual(size, 3850624 * 512)  # the 16452207 product_a extent in the fixture
 
     def test_product_extent_must_be_unambiguous_and_contiguous(self):
         output = SimpleNamespace(stdout="super: 1 .. 3: product_a (1 sectors)\n")
