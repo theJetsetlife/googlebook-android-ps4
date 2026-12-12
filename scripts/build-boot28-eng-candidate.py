@@ -41,8 +41,6 @@ SYSTEM_COMPONENTS = (
     "system/lib64/libFFTEm.so",
     "system/etc/init/timberslide.rc",
     "system/etc/init/udsattestation.rc",
-    "system/etc/init/misctrl.rc",
-    "system/etc/init/bert_collector.rc",
     "system/bin/fsck.exfat",
     "system/bin/mkfs.exfat",
 )

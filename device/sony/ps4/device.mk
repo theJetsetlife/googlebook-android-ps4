@@ -113,8 +113,6 @@ PRODUCT_COPY_FILES += device/sony/ps4/init/init.boot28-ps4.rc:system/etc/init/hw
 PRODUCT_COPY_FILES += \
     device/sony/ps4/system/etc/init/timberslide.rc:system/etc/init/timberslide.rc \
     device/sony/ps4/system/etc/init/udsattestation.rc:system/etc/init/udsattestation.rc \
-    device/sony/ps4/system/etc/init/misctrl.rc:system/etc/init/misctrl.rc \
-    device/sony/ps4/system/etc/init/bert_collector.rc:system/etc/init/bert_collector.rc \
     device/sony/ps4/vendor/etc/init/suspend_notification_service.rc:$(TARGET_COPY_OUT_VENDOR)/etc/init/suspend_notification_service.rc \
     device/sony/ps4/vendor/etc/init/suspend_diagnostics.rc:$(TARGET_COPY_OUT_VENDOR)/etc/init/suspend_diagnostics.rc \
     device/sony/ps4/vendor/etc/init/touchpad-inhibitor-service.rc:$(TARGET_COPY_OUT_VENDOR)/etc/init/touchpad-inhibitor-service.rc \

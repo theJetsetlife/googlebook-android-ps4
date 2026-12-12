@@ -22,8 +22,6 @@ ARTIFACTS = {
     "system/lib64/libFFTEm.so": "target/product/ps4/system/lib64/libFFTEm.so",
     "system/etc/init/timberslide.rc": "target/product/ps4/system/etc/init/timberslide.rc",
     "system/etc/init/udsattestation.rc": "target/product/ps4/system/etc/init/udsattestation.rc",
-    "system/etc/init/misctrl.rc": "target/product/ps4/system/etc/init/misctrl.rc",
-    "system/etc/init/bert_collector.rc": "target/product/ps4/system/etc/init/bert_collector.rc",
     "system/vendor/etc/init/suspend_notification_service.rc":
         "target/product/ps4/system/vendor/etc/init/suspend_notification_service.rc",
     "system/vendor/etc/init/suspend_diagnostics.rc":

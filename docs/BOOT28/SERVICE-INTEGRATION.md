@@ -25,8 +25,7 @@ unpacked system, system_ext, product and vendor trees (185 init services, 56 HAL
 | `vendor.ec-battery-limits-setprop` | Reads charge limits from the EC (group `cros_ec`) | Inapplicable. Only this service is `disabled` in the health rc; `vendor.health-default` and `vendor.charger` stay enabled. |
 | `storage_metrics_service` | Storage metrics through `com.google.android.snapshot.ISnapshot` | Inapplicable (no partition provides `ISnapshot`). Shipped `disabled` (vendor); 1045 service requests in one boot. |
 | `android.system.desktop.security.udsattestation` | Device attestation through the Google Security Chip (`IGsc`) | Inapplicable (no GSC; attestation is never simulated). Shipped `disabled` (system); 1043 `IGsc` requests in one boot. |
-| `misctrl` | ChromeOS messages in the misc partition | Inapplicable. Shipped `disabled` (system); exited 1 ("misctrl message invalid"). |
-| `bert_collector` | ACPI Boot Error Record Table | Inapplicable (firmware has no BERT). Shipped `disabled` (system); exited 1. |
+| `misctrl`, `bert_collector` | ChromeOS misc-partition messages; ACPI Boot Error Record Table | Left as shipped. Both are AOSP modules built from source and `oneshot`: each runs once per boot and exits 1 (no misc message, no ACPI BERT), with no restart. |
 | `apgetty` (system_ext) | Serial getty on `desktop.apgetty.device` | Inapplicable (no serial port registered). `init.boot28-ps4.rc` stops it after its first exit. |
 | `gbrunch.diagnostics` | GBRUNCH startup diagnostics | Redeclared in `init.boot28-ps4.rc` without `console ttyS0`; output goes to the kernel log (netconsole). |
 | `vendor.oemlock-default` | OEM lock state | Left as shipped; no failure observed. |
@@ -138,8 +137,7 @@ first boot log (the service stays up, or restarts).
 | `storage_metrics_service` | Reads `/sys/fs`; takes a protobuf config. Restart-looped on the earlier boot. | Cause not yet read; take it from the first boot log. |
 | `suspend_notification_service` | Opens `/dev/suspend_notifier`, a ChromeOS kernel node. `oneshot`. | Inapplicable unless the node exists. Confirm on first boot; a Java client that waits for it would need a compatibility adapter. |
 | `vendor.ec-battery-limits-setprop` | Sets battery-limit properties through a Rust library. `oneshot`. | Leave; the AC-only profile has no battery. Confirm on first boot. |
-| `misctrl` | Owner located: `/system/bin/misctrl` with `system/etc/init/misctrl.rc` (system partition, `class core`, oneshot, root). It reads the misc-partition control message through `libbootloader_message`, resets it if invalid (`misctrl message invalid, resetting it`), and logs the reserved-space and `ro.misctrl.16kb_before` cases. The PS4 layout has a 4 MB `misc` partition (read from the partition table of the verified SSD). | Leave as is: it has what it needs. Confirm in the first boot log that it exits 0 and the control message is valid. |
-| `bert_collector` | Owner located: `/system/bin/bert_collector` with `system/etc/init/bert_collector.rc` (system partition, `class late_start`, oneshot, user system). It reads the ACPI BERT table under `/sys/firmware/acpi/tables` and sends a record to DropBox. Strings include `No BERT table found`. The PS4 boot exposes no ACPI BERT table. | Inapplicable. A oneshot that finds no table logs and exits; it is not restarted. Confirm that on the first boot log. |
+| `misctrl`, `bert_collector` | ChromeOS misc-partition messages; ACPI Boot Error Record Table | Left as shipped. Both are AOSP modules built from source and `oneshot`: each runs once per boot and exits 1 (no misc message, no ACPI BERT), with no restart. |
 
 ### ChromeOS firmware interface (`crossystem`)
 

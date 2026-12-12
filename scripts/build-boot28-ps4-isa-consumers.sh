@@ -84,8 +84,6 @@ TARGETS=(libprotobuf-cpp-full libprotobuf-cpp-lite pbtombstone service.increment
   out/target/product/ps4/system/etc/init/hw/init.boot28-ps4.rc
   out/target/product/ps4/system/etc/init/timberslide.rc
   out/target/product/ps4/system/etc/init/udsattestation.rc
-  out/target/product/ps4/system/etc/init/misctrl.rc
-  out/target/product/ps4/system/etc/init/bert_collector.rc
   out/target/product/ps4/system/vendor/etc/init/suspend_notification_service.rc
   out/target/product/ps4/system/vendor/etc/init/suspend_diagnostics.rc
   out/target/product/ps4/system/vendor/etc/init/touchpad-inhibitor-service.rc
@@ -361,8 +359,6 @@ ARTIFACTS=(
   target/product/ps4/system/etc/init/hw/init.boot28-ps4.rc
   target/product/ps4/system/etc/init/timberslide.rc
   target/product/ps4/system/etc/init/udsattestation.rc
-  target/product/ps4/system/etc/init/misctrl.rc
-  target/product/ps4/system/etc/init/bert_collector.rc
   target/product/ps4/system/vendor/etc/init/suspend_notification_service.rc
   target/product/ps4/system/vendor/etc/init/suspend_diagnostics.rc
   target/product/ps4/system/vendor/etc/init/touchpad-inhibitor-service.rc

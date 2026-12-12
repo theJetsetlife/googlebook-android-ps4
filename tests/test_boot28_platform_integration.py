@@ -24,8 +24,6 @@ VENDOR_OVERRIDES = {
 
 SYSTEM_OVERRIDES = {
     "udsattestation.rc": "android.system.desktop.security.udsattestation",
-    "misctrl.rc": "misctrl",
-    "bert_collector.rc": "bert_collector",
 }
 
 
