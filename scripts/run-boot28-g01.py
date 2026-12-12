@@ -19,7 +19,9 @@ from boot28_eng_build_inventory import verify_all_host_tools
 REPO = Path(__file__).resolve().parents[1]
 ROOT = Path("/mnt/boot28/cleanroom/android17-full")
 OUT = Path("/mnt/boot28/eng-out")
-SOURCE = Path("/mnt/boot28/g01-source-inputs/source-inputs.json")
+# The Ruby source partitions; BOOT28_G01_SOURCE_INPUTS selects another release's manifest (for example the
+# one written by scripts/boot28-g01-source-inputs.py for a newer Ruby build).
+SOURCE = Path(os.environ.get("BOOT28_G01_SOURCE_INPUTS", "/mnt/boot28/g01-source-inputs/source-inputs.json"))
 KEYS = Path.home() / ".local/share/boot28-signing/engineering-v1"
 LOCK = REPO / "docs/BOOT28/source-inputs.sha256"
 EXPLICIT_SOURCE_INPUTS = {
